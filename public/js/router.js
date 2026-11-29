@@ -5,6 +5,37 @@
 const Router = {
   routes: {},
   _unmountCallbacks: [],
+  _gaTimer: null,
+  _lastGaPath: null,
+
+  _trackPageView(cleanPath, rawPath) {
+    if (typeof window.gtag !== 'function' || !window.__cycloponGaId) return;
+    if (cleanPath === '/admin' || cleanPath.startsWith('/admin/') || cleanPath.startsWith('/r/')) {
+      return;
+    }
+
+    const searchStr = rawPath.includes('?')
+      ? rawPath.split('?')[1].split('#')[0]
+      : (window.location.search ? window.location.search.slice(1) : '');
+    const qs = new URLSearchParams(searchStr);
+    qs.delete('pin');
+    qs.delete('event_pin');
+    qs.delete('token');
+    const safeQuery = qs.toString();
+    const pagePath = safeQuery ? `${cleanPath}?${safeQuery}` : cleanPath;
+
+    if (this._gaTimer) clearTimeout(this._gaTimer);
+    this._gaTimer = setTimeout(() => {
+      if (this._lastGaPath === pagePath) return;
+      this._lastGaPath = pagePath;
+      window.gtag('event', 'page_view', {
+        send_to: window.__cycloponGaId,
+        page_title: document.title,
+        page_path: pagePath,
+        page_location: `${window.location.origin}${pagePath}`
+      });
+    }, 150);
+  },
 
   register(path, handler) {
     this.routes[path] = handler;
@@ -71,6 +102,7 @@ const Router = {
         }
 
         handler(params);
+        this._trackPageView(cleanPath, path);
         return;
       }
     }

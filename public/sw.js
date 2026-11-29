@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cyclopon-v145';
+const CACHE_NAME = 'cyclopon-v146';
 
 // Core shell assets to cache on install
 const SHELL_ASSETS = [
@@ -144,6 +144,17 @@ self.addEventListener('fetch', event => {
         })
         .catch(() => caches.match(request))
     );
+    return;
+  }
+
+  // Google Analytics / Tag Manager — always network-only, never cache
+  if (
+    url.hostname === 'www.googletagmanager.com' ||
+    url.hostname === 'google-analytics.com' ||
+    url.hostname.endsWith('.google-analytics.com') ||
+    url.hostname === 'analytics.google.com' ||
+    url.hostname.endsWith('.analytics.google.com')
+  ) {
     return;
   }
 
