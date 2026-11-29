@@ -184,32 +184,32 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Admin panel ──
   Router.register('/admin', async () => {
     await loadPageDeps(
-      ['/js/pages/admin-dashboard.js?v=93'],
-      ['/css/admin.css?v=94']
+      ['/js/pages/admin-dashboard.js?v=94'],
+      ['/css/admin.css?v=95']
     );
     renderAdminLogin();
   });
 
   Router.register('/admin/dashboard', async () => {
     await loadPageDeps(
-      ['/js/pages/admin-dashboard.js?v=93'],
-      ['/css/admin.css?v=94']
+      ['/js/pages/admin-dashboard.js?v=94'],
+      ['/css/admin.css?v=95']
     );
     renderAdminDashboard();
   });
 
   Router.register('/admin/sos', async () => {
     await loadPageDeps(
-      ['/js/pages/admin-dashboard.js?v=93', '/js/pages/admin-sos.js?v=84'],
-      ['/css/admin.css?v=94']
+      ['/js/pages/admin-dashboard.js?v=94', '/js/pages/admin-sos.js?v=84'],
+      ['/css/admin.css?v=95']
     );
     renderAdminSos();
   });
 
   Router.register('/admin/event-reports', async (params) => {
     await loadPageDeps(
-      ['/js/pages/admin-dashboard.js?v=93', '/js/pages/admin-event-reports.js?v=85'],
-      ['/css/admin.css?v=94']
+      ['/js/pages/admin-dashboard.js?v=94', '/js/pages/admin-event-reports.js?v=85'],
+      ['/css/admin.css?v=95']
     );
     renderAdminEventReports(params);
   });
@@ -220,24 +220,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/admin/logs', async (params) => {
     await loadPageDeps(
-      ['/js/pages/admin-dashboard.js?v=93', '/js/pages/admin-logs.js?v=86'],
-      ['/css/admin.css?v=94']
+      ['/js/pages/admin-dashboard.js?v=94', '/js/pages/admin-logs.js?v=86'],
+      ['/css/admin.css?v=95']
     );
     renderAdminLogs(params);
   });
 
   Router.register('/admin/events/:id', async (params) => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=93', '/js/pages/admin-event.js?v=93'],
-      ['/css/admin.css?v=94']
+      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=94', '/js/pages/admin-event.js?v=93'],
+      ['/css/admin.css?v=95']
     );
     renderAdminEvent(params);
   });
 
   Router.register('/admin/ala-ultra', async () => {
     await loadPageDeps(
-      ['/js/pages/admin-dashboard.js?v=93', '/js/pages/admin-ala-ultra.js?v=9'],
-      ['/css/admin.css?v=94']
+      ['/js/pages/admin-dashboard.js?v=94', '/js/pages/admin-ala-ultra.js?v=9'],
+      ['/css/admin.css?v=95']
     );
     renderAdminAlaUltra();
   });

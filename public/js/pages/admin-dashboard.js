@@ -708,6 +708,7 @@ const AdminSosMonitor = {
 window.AdminSosMonitor = AdminSosMonitor;
 
 let trafficInterval = null;
+let ga4Interval = null;
 
 function stopAdminBackgroundTasks() {
   if (trafficInterval) {
@@ -717,6 +718,14 @@ function stopAdminBackgroundTasks() {
   if (window._adminTrafficInterval) {
     clearInterval(window._adminTrafficInterval);
     window._adminTrafficInterval = null;
+  }
+  if (ga4Interval) {
+    clearInterval(ga4Interval);
+    ga4Interval = null;
+  }
+  if (window._adminGa4Interval) {
+    clearInterval(window._adminGa4Interval);
+    window._adminGa4Interval = null;
   }
   if (window._adminEventMetricInterval) {
     clearInterval(window._adminEventMetricInterval);
@@ -771,7 +780,7 @@ window.logoutAdmin = logoutAdmin;
 
 /* ── Admin Login ── */
 function renderAdminLogin() {
-  loadCss('/css/admin.css?v=88');
+  loadCss('/css/admin.css?v=95');
 
   // Stop any lingering background intervals from dashboard
   stopAdminBackgroundTasks();
@@ -894,7 +903,7 @@ function renderAdminLogin() {
 
 /* ── Admin Dashboard ── */
 async function renderAdminDashboard() {
-  loadCss('/css/admin.css?v=88');
+  loadCss('/css/admin.css?v=95');
 
   // Route guard: check if admin is logged in
   const user = sessionStorage.getItem('adminUser') || localStorage.getItem('adminUser');
@@ -979,6 +988,49 @@ async function renderAdminDashboard() {
               <span>🔥</span> <strong>Halaman Terpopuler Hari Ini:</strong>
               <span id="trafficTopPagesList" style="color:#0D1117;font-weight:700">--</span>
             </div>
+          </div>
+
+          <div class="ga4-panel-block" id="ga4PanelBlock">
+            <div class="ga4-panel-header">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span style="font-family:var(--font-mono);font-size:10.5px;font-weight:900;color:#0D1117;letter-spacing:0.04em">GOOGLE ANALYTICS 4</span>
+                <code style="font-family:var(--font-mono);font-size:10.5px;font-weight:700;background:#F1F5F9;color:#334155;padding:2px 7px;border-radius:4px;border:1px solid #CBD5E1">G-DW7YTBX633</code>
+                <span id="ga4StatusBadge" class="ga4-status-badge status-pending">MEMUAT...</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <button type="button" id="btnRefreshGa4" class="btn btn-outline" style="font-size:11.5px;padding:5px 10px;min-height:32px">↻ Muat Ulang</button>
+                <a href="https://analytics.google.com/" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="font-size:11.5px;padding:5px 10px;min-height:32px;text-decoration:none">Buka GA4 ↗</a>
+              </div>
+            </div>
+            <div class="traffic-metrics-grid" id="ga4MetricsGrid" style="display:none">
+              <div class="traffic-metric-item">
+                <div class="traffic-metric-lbl">Aktif 30 Menit (GA4)</div>
+                <div class="traffic-metric-val" id="ga4RtUsers">0</div>
+                <div class="traffic-metric-sub">Pengguna Realtime</div>
+              </div>
+              <div class="traffic-metric-item">
+                <div class="traffic-metric-lbl">Tayangan 30 Menit (GA4)</div>
+                <div class="traffic-metric-val" id="ga4RtViews">0</div>
+                <div class="traffic-metric-sub">Tampilan Halaman Realtime</div>
+              </div>
+              <div class="traffic-metric-item">
+                <div class="traffic-metric-lbl">Pengguna 7 Hari (GA4)</div>
+                <div class="traffic-metric-val" id="ga4WeekUsers">0</div>
+                <div class="traffic-metric-sub" id="ga4WeekSessionsSub">Sesi: 0</div>
+              </div>
+              <div class="traffic-metric-item">
+                <div class="traffic-metric-lbl">Tayangan 7 Hari (GA4)</div>
+                <div class="traffic-metric-val" id="ga4WeekViews">0</div>
+                <div class="traffic-metric-sub" id="ga4FetchedAtSub">Sinkronisasi GA4 Data API</div>
+              </div>
+            </div>
+            <div class="traffic-sub-bar" id="ga4TopPagesBar" style="display:none">
+              <div style="font-size:12px;color:#4B5563;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <span>📈</span> <strong>Top Halaman 7 Hari (GA4):</strong>
+                <span id="ga4TopPagesList" style="color:#0D1117;font-weight:700">--</span>
+              </div>
+            </div>
+            <div class="ga4-notice-box" id="ga4NoticeBox" style="display:none"></div>
           </div>
         </div>
 
@@ -1361,8 +1413,121 @@ async function renderAdminDashboard() {
   fetchTrafficMetrics();
   trafficInterval = setInterval(fetchTrafficMetrics, 5000);
   window._adminTrafficInterval = trafficInterval;
+
+  async function fetchGa4Metrics(forceRefresh = false) {
+    if (window._isLoggingOut) return;
+    if (!window.location.pathname.startsWith('/admin/dashboard') || !sessionStorage.getItem('adminUser')) {
+      if (ga4Interval) {
+        clearInterval(ga4Interval);
+        ga4Interval = null;
+      }
+      return;
+    }
+
+    const badgeEl = document.getElementById('ga4StatusBadge');
+    const gridEl = document.getElementById('ga4MetricsGrid');
+    const topBarEl = document.getElementById('ga4TopPagesBar');
+    const topListEl = document.getElementById('ga4TopPagesList');
+    const noticeEl = document.getElementById('ga4NoticeBox');
+
+    try {
+      const url = forceRefresh ? '/api/admin/metrics/ga4?refresh=1' : '/api/admin/metrics/ga4';
+      const res = await fetch(url, { credentials: 'include' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data || !data.success) return;
+
+      if (!data.configured) {
+        if (badgeEl) {
+          badgeEl.textContent = 'BELUM DIKONFIGURASI';
+          badgeEl.className = 'ga4-status-badge status-pending';
+        }
+        if (gridEl) gridEl.style.display = 'none';
+        if (topBarEl) topBarEl.style.display = 'none';
+        if (noticeEl) {
+          noticeEl.style.display = 'block';
+          noticeEl.innerHTML = `Koneksi laporan GA4 di dashboard memerlukan <code>GA4_PROPERTY_ID</code> dan kunci Service Account (<code>data/ga4-service-account.json</code> atau <code>GA4_CLIENT_EMAIL</code> &amp; <code>GA4_PRIVATE_KEY</code>) di environment VPS. Status: ${escapeHtml(data.reason || 'belum diatur')}.`;
+        }
+        return;
+      }
+
+      if (data.error) {
+        if (badgeEl) {
+          badgeEl.textContent = 'GAGAL MEMUAT';
+          badgeEl.className = 'ga4-status-badge status-error';
+        }
+        if (gridEl) gridEl.style.display = 'none';
+        if (topBarEl) topBarEl.style.display = 'none';
+        if (noticeEl) {
+          noticeEl.style.display = 'block';
+          noticeEl.textContent = `Gagal menarik data GA4: ${data.error}`;
+        }
+        return;
+      }
+
+      if (badgeEl) {
+        badgeEl.textContent = `TERHUBUNG · PROPERTY ${data.propertyId}`;
+        badgeEl.className = 'ga4-status-badge status-ok';
+      }
+      if (noticeEl) noticeEl.style.display = 'none';
+      if (gridEl) gridEl.style.display = 'grid';
+
+      const rt = data.realtime || {};
+      const wk = data.last7Days || {};
+      const rtUsersEl = document.getElementById('ga4RtUsers');
+      const rtViewsEl = document.getElementById('ga4RtViews');
+      const wkUsersEl = document.getElementById('ga4WeekUsers');
+      const wkViewsEl = document.getElementById('ga4WeekViews');
+      const wkSessionsEl = document.getElementById('ga4WeekSessionsSub');
+      const fetchedAtEl = document.getElementById('ga4FetchedAtSub');
+
+      if (rtUsersEl) rtUsersEl.textContent = Number(rt.activeUsers || 0).toLocaleString();
+      if (rtViewsEl) rtViewsEl.textContent = Number(rt.screenPageViews || 0).toLocaleString();
+      if (wkUsersEl) wkUsersEl.textContent = Number(wk.activeUsers || 0).toLocaleString();
+      if (wkViewsEl) wkViewsEl.textContent = Number(wk.screenPageViews || 0).toLocaleString();
+      if (wkSessionsEl) wkSessionsEl.textContent = `Sesi: ${Number(wk.sessions || 0).toLocaleString()}`;
+      if (fetchedAtEl && data.fetchedAt) {
+        const d = new Date(data.fetchedAt);
+        const tStr = !isNaN(d.getTime())
+          ? d.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false })
+          : '';
+        fetchedAtEl.textContent = tStr ? `Update ${tStr} WIB` : 'Sinkronisasi GA4 Data API';
+      }
+
+      if (wk.topPages && wk.topPages.length && topBarEl && topListEl) {
+        topBarEl.style.display = 'block';
+        topListEl.innerHTML = wk.topPages.map(p => `
+          <span style="background:#FFFFFF;border:1px solid var(--border-subtle);padding:2px 8px;border-radius:4px;margin-right:6px">
+            <code>${escapeHtml(p.path)}</code> (${Number(p.views || 0).toLocaleString()}x)
+          </span>
+        `).join('');
+      } else if (topBarEl) {
+        topBarEl.style.display = 'none';
+      }
+    } catch (err) {
+      if (badgeEl) {
+        badgeEl.textContent = 'OFFLINE';
+        badgeEl.className = 'ga4-status-badge status-error';
+      }
+    }
+  }
+
+  document.getElementById('btnRefreshGa4')?.addEventListener('click', () => {
+    fetchGa4Metrics(true);
+  });
+
+  fetchGa4Metrics(false);
+  ga4Interval = setInterval(() => fetchGa4Metrics(false), 60000);
+  window._adminGa4Interval = ga4Interval;
+
   if (typeof Router !== 'undefined' && typeof Router.onUnmount === 'function') {
     Router.onUnmount(stopTrafficInterval);
+    Router.onUnmount(() => {
+      if (ga4Interval) {
+        clearInterval(ga4Interval);
+        ga4Interval = null;
+      }
+    });
   }
 
   // ── Pre-Deployment Diagnostic Report Controller ──

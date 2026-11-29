@@ -7,6 +7,7 @@ const db = require('../db/database');
 const { getActiveViewersCount, getEventViewersCount, getPeakViewersCount, getUpstreamStatus } = require('../lib/traccar-ws-proxy');
 const { flushQueue } = require('../lib/traffic-queue');
 const { requireAdminAuth } = require('../lib/admin-auth');
+const { getGa4Metrics } = require('../lib/ga4-analytics');
 
 // Protect admin traffic metrics with admin auth
 router.use(requireAdminAuth);
@@ -163,6 +164,22 @@ router.get('/traffic', (req, res) => {
   } catch (err) {
     console.error('[Admin Metrics] Error generating traffic metrics:', err);
     res.status(500).json({ error: 'Gagal mengambil metrik trafik pengunjung' });
+  }
+});
+
+// GET /api/admin/metrics/ga4 — retrieve cached Google Analytics 4 realtime & 7-day summary
+router.get('/ga4', async (req, res) => {
+  try {
+    const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
+    const ga4 = await getGa4Metrics({ forceRefresh });
+    res.json({ success: true, ...ga4 });
+  } catch (err) {
+    console.warn('[Admin Metrics] GA4 Data API error:', err.message);
+    res.json({
+      success: true,
+      configured: true,
+      error: err.message || 'Gagal mengambil data dari Google Analytics 4'
+    });
   }
 });
 

@@ -40,6 +40,10 @@ services:
       - TRACCAR_USER=${TRACCAR_USER:-admin}
       - TRACCAR_PASS=${TRACCAR_PASS:-admin}
       - SESSION_SECRET=${SESSION_SECRET:-change_this_to_a_random_32char_secret}
+      - GA4_PROPERTY_ID=${GA4_PROPERTY_ID:-}
+      - GA4_CLIENT_EMAIL=${GA4_CLIENT_EMAIL:-}
+      - GA4_PRIVATE_KEY=${GA4_PRIVATE_KEY:-}
+      - GA4_SERVICE_ACCOUNT_PATH=${GA4_SERVICE_ACCOUNT_PATH:-}
     volumes:
       - cyclopon_data:/app/data
       - cyclopon_gpx:/app/public/gpx
