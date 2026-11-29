@@ -236,7 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/admin/ala-ultra', async () => {
     await loadPageDeps(
-      ['/js/pages/admin-dashboard.js?v=94', '/js/pages/admin-ala-ultra.js?v=9'],
+      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=94', '/js/pages/admin-ala-ultra.js?v=10'],
       ['/css/admin.css?v=95']
     );
     renderAdminAlaUltra();

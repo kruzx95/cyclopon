@@ -53,6 +53,7 @@ async function renderAdminAlaUltra() {
           </div>
           <div class="page-header-actions" style="display:flex;gap:8px;flex-wrap:wrap">
             <a href="/ala-ala-ultra" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Lihat Formulir Publik</a>
+            <button type="button" id="btnAauQrShare" class="btn btn-outline" style="min-height:44px">QR Link Pendaftaran</button>
             <button type="button" id="btnAauRefresh" class="btn btn-outline">Muat Ulang</button>
             <button type="button" id="btnAauExportExcel" class="btn btn-primary" title="Unduh laporan pendaftaran dalam format Excel (.xlsx)">Export Excel</button>
           </div>
@@ -952,6 +953,231 @@ async function renderAdminAlaUltra() {
     });
   });
 
+  function createAauQrCanvas(targetUrl, cellSize = 24, margin = 64) {
+    if (typeof qrcode !== 'function') {
+      throw new Error('Library generator QR belum siap. Muat ulang halaman lalu coba lagi.');
+    }
+    const qr = qrcode(0, 'M');
+    qr.addData(targetUrl);
+    qr.make();
+    const canvas = document.createElement('canvas');
+    qr.renderToCanvas(canvas, cellSize, margin);
+    return canvas;
+  }
+
+  function triggerPngDownload(canvas, filename) {
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = canvas.toDataURL('image/png');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  function buildAauPosterCanvas(qrSourceCanvas, shareUrl, cfg) {
+    const poster = document.createElement('canvas');
+    poster.width = 760;
+    poster.height = 960;
+    const ctx = poster.getContext('2d');
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, poster.width, poster.height);
+
+    ctx.strokeStyle = '#111815';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(24, 24, poster.width - 48, poster.height - 48);
+
+    ctx.fillStyle = '#111815';
+    ctx.fillRect(24, 24, poster.width - 48, 108);
+
+    ctx.fillStyle = '#E5E0D8';
+    ctx.font = 'bold 16px monospace';
+    ctx.fillText('CYCLOPON · PENDAFTARAN PESERTA', 52, 62);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 30px sans-serif';
+    ctx.fillText('ALA-ALA ULTRA 2027', 52, 104);
+
+    const dateLabel = String(cfg?.event_date_label || 'Minggu, 17 Januari 2027').trim();
+    const distLabel = String(cfg?.event_distance || '130 KM').trim();
+    const locLabel = String(cfg?.event_location || 'Tasikmalaya').trim();
+    const metaLine = `${dateLabel}  |  ${distLabel}  |  ${locLabel}`.slice(0, 56);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#2B4E30';
+    ctx.font = 'bold 18px monospace';
+    ctx.fillText(metaLine, poster.width / 2, 182);
+
+    const qrBoxSize = 460;
+    const qrX = (poster.width - qrBoxSize) / 2;
+    const qrY = 222;
+    ctx.strokeStyle = '#111815';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(qrX - 16, qrY - 16, qrBoxSize + 32, qrBoxSize + 32);
+
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(qrSourceCanvas, qrX, qrY, qrBoxSize, qrBoxSize);
+    ctx.imageSmoothingEnabled = true;
+
+    ctx.fillStyle = '#111815';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText('SCAN QR UNTUK DAFTAR', poster.width / 2, 756);
+
+    ctx.fillStyle = '#334338';
+    ctx.font = '600 17px sans-serif';
+    ctx.fillText('Arahkan kamera HP untuk membuka formulir resmi peserta', poster.width / 2, 794);
+
+    ctx.fillStyle = '#F3F4F6';
+    ctx.fillRect(64, 830, poster.width - 128, 62);
+    ctx.strokeStyle = '#D1D5DB';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(64, 830, poster.width - 128, 62);
+
+    ctx.fillStyle = '#0D1117';
+    ctx.font = 'bold 20px monospace';
+    ctx.fillText(shareUrl, poster.width / 2, 868);
+
+    return poster;
+  }
+
+  function openAauShareQrModal() {
+    const existingModal = document.getElementById('aauQrModal');
+    if (existingModal) existingModal.remove();
+
+    const triggerBtn = document.getElementById('btnAauQrShare');
+    const shareUrl = `${window.location.origin}/ala-ala-ultra`;
+    const cfg = state.config || {};
+    const dateLabel = String(cfg.event_date_label || 'Minggu, 17 Januari 2027').trim();
+    const distLabel = String(cfg.event_distance || '130 KM').trim();
+    const locLabel = String(cfg.event_location || 'Tasikmalaya').trim();
+
+    const modal = document.createElement('div');
+    modal.id = 'aauQrModal';
+    modal.className = 'qr-modal-overlay';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'aauQrModalTitle');
+    modal.innerHTML = `
+      <div class="qr-modal-card" style="max-height:calc(100vh - 32px);overflow-y:auto">
+        <div class="qr-modal-header">
+          <h3 class="qr-modal-title" id="aauQrModalTitle">QR CODE LINK PENDAFTARAN</h3>
+          <button type="button" class="qr-modal-close" id="btnCloseAauQrModal" style="width:44px;height:44px" aria-label="Tutup dialog QR link pendaftaran">✕</button>
+        </div>
+
+        <div class="qr-pass-container">
+          <div class="qr-bib-card">
+            <div class="qr-bib-top">
+              <div>
+                <div class="qr-bib-event-title">CYCLOPON · REGISTRATION SHARE</div>
+                <div style="font-size:10.5px;color:#4B5563;font-family:var(--font-mono);font-weight:700">PUBLIC FORM LINK</div>
+              </div>
+              <span style="font-family:var(--font-mono);font-weight:900;background:#111815;color:#FFFFFF;padding:4px 10px;border-radius:6px;font-size:11.5px">ALA-ALA ULTRA</span>
+            </div>
+
+            <div class="qr-bib-rider-name" style="font-size:19px;margin-bottom:4px">ALA-ALA ULTRA 2027</div>
+            <div style="font-family:var(--font-mono);font-size:11.5px;font-weight:800;color:#2B4E30;margin-bottom:14px">
+              ${escapeHtml(dateLabel)} · ${escapeHtml(distLabel)} · ${escapeHtml(locLabel)}
+            </div>
+
+            <div class="qr-image-wrapper" id="aauQrPreviewContainer"></div>
+
+            <p style="font-size:12.5px;color:#334338;margin:0 0 12px 0;line-height:1.45">
+              Scan QR Code ini dengan kamera HP untuk langsung membuka halaman pendaftaran peserta.
+            </p>
+
+            <div class="qr-credentials-strip" style="flex-direction:column;gap:4px">
+              <span class="qr-cred-label">TAUTAN YANG DISANDIKAN</span>
+              <span class="qr-cred-value" id="aauQrUrlText" style="font-size:12px;word-break:break-all">${escapeHtml(shareUrl)}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="qr-modal-actions" style="flex-wrap:wrap">
+          <button type="button" class="btn btn-primary" id="btnDownloadAauQrPoster" style="flex:1;min-width:155px;font-size:12px;padding:10px 12px;min-height:44px">
+            Unduh Poster QR (PNG)
+          </button>
+          <button type="button" class="btn btn-outline" id="btnDownloadAauQrPlain" style="flex:1;min-width:155px;font-size:12px;padding:10px 12px;min-height:44px">
+            Unduh QR Polos (PNG)
+          </button>
+          <button type="button" class="btn btn-outline" id="btnCopyAauShareUrl" style="width:100%;font-size:12px;padding:10px 12px;min-height:44px">
+            Salin Link Pendaftaran
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const previewContainer = modal.querySelector('#aauQrPreviewContainer');
+    const btnPoster = modal.querySelector('#btnDownloadAauQrPoster');
+    const btnPlain = modal.querySelector('#btnDownloadAauQrPlain');
+    const btnCopy = modal.querySelector('#btnCopyAauShareUrl');
+    const btnClose = modal.querySelector('#btnCloseAauQrModal');
+
+    let highResQrCanvas = null;
+    try {
+      highResQrCanvas = createAauQrCanvas(shareUrl, 24, 64);
+      const previewCanvas = createAauQrCanvas(shareUrl, 6, 8);
+      previewCanvas.style.maxWidth = '184px';
+      previewCanvas.style.maxHeight = '184px';
+      previewCanvas.style.width = '100%';
+      previewCanvas.style.height = 'auto';
+      previewCanvas.setAttribute('aria-label', `QR Code untuk ${shareUrl}`);
+      previewContainer.appendChild(previewCanvas);
+    } catch (err) {
+      previewContainer.innerHTML = `<div style="padding:16px;font-size:12.5px;color:#B91C1C;font-weight:700">${escapeHtml(err.message || 'Gagal membuat QR Code.')}</div>`;
+      btnPoster.disabled = true;
+      btnPlain.disabled = true;
+    }
+
+    const onEsc = (e) => {
+      if (e.key === 'Escape') closeModal();
+    };
+    const closeModal = () => {
+      document.removeEventListener('keydown', onEsc);
+      modal.remove();
+      if (triggerBtn && typeof triggerBtn.focus === 'function') triggerBtn.focus();
+    };
+    document.addEventListener('keydown', onEsc);
+    btnClose.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+    btnClose.focus();
+
+    btnPlain.addEventListener('click', () => {
+      if (!highResQrCanvas) return;
+      try {
+        triggerPngDownload(highResQrCanvas, 'QR-Polos-ALA-ALA-ULTRA-2027.png');
+        if (typeof showToast === 'function') showToast('QR polos (PNG) berhasil diunduh.', 'success');
+      } catch {
+        if (typeof showToast === 'function') showToast('Gagal mengunduh QR polos.', 'error');
+      }
+    });
+
+    btnPoster.addEventListener('click', () => {
+      if (!highResQrCanvas) return;
+      try {
+        const posterCanvas = buildAauPosterCanvas(highResQrCanvas, shareUrl, cfg);
+        triggerPngDownload(posterCanvas, 'Poster-QR-ALA-ALA-ULTRA-2027.png');
+        if (typeof showToast === 'function') showToast('Poster QR pendaftaran (PNG) berhasil diunduh.', 'success');
+      } catch {
+        if (typeof showToast === 'function') showToast('Gagal mengunduh poster QR.', 'error');
+      }
+    });
+
+    btnCopy.addEventListener('click', () => {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(shareUrl).then(() => {
+          if (typeof showToast === 'function') showToast('Link pendaftaran disalin.', 'success');
+        }).catch(() => prompt('Salin link pendaftaran:', shareUrl));
+      } else {
+        prompt('Salin link pendaftaran:', shareUrl);
+      }
+    });
+  }
+
+  document.getElementById('btnAauQrShare')?.addEventListener('click', openAauShareQrModal);
   document.getElementById('btnAauRefresh')?.addEventListener('click', loadAllData);
 
   const exportBtn = document.getElementById('btnAauExportExcel');

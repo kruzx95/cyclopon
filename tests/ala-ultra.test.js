@@ -390,6 +390,16 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
 
     const adminSidebarSrc = fs.readFileSync(path.join(ROOT, 'public/js/pages/admin-dashboard.js'), 'utf8');
     assert.match(adminSidebarSrc, /href="\/admin\/ala-ultra"[\s\S]*?ALA-ALA ULTRA/);
+
+    const appJsSrc = fs.readFileSync(path.join(ROOT, 'public/js/app.js'), 'utf8');
+    assert.match(appJsSrc, /Router\.register\('\/admin\/ala-ultra'[\s\S]*?\/js\/libs\/qrcode\.min\.js/);
+
+    const adminAauSrc = fs.readFileSync(path.join(ROOT, 'public/js/pages/admin-ala-ultra.js'), 'utf8');
+    assert.equal(/—/.test(adminAauSrc), false, 'admin-ala-ultra.js must not contain em dashes (R-02)');
+    assert.match(adminAauSrc, /id="btnAauQrShare"/);
+    assert.match(adminAauSrc, /id="btnDownloadAauQrPoster"/);
+    assert.match(adminAauSrc, /id="btnDownloadAauQrPlain"/);
+    assert.match(adminAauSrc, /id="btnCopyAauShareUrl"/);
   });
 
   await t.test('teardown: clean test registrations, test event, and restore config', async () => {
