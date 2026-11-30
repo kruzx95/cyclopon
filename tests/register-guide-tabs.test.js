@@ -85,5 +85,26 @@ test('Panduan menu is consolidated into Daftar Event (/register) tabs', async (t
     assert.match(registerJs, /filter\(ev => Number\(ev\.active\) === 1\)/);
     assert.match(riderLoginJs, /filter\(e => Number\(e\.active\) === 1\)/);
     assert.equal(/activeEvents\.length \? activeEvents : events/.test(riderLoginJs), false);
+    assert.equal(/[\u{1F300}-\u{1FAFF}\u26A1\u23F3]/u.test(registerJs), false, 'register.js should stay clean without emoji icons');
+  });
+
+  await t.test('all public frontend files remain clean without decorative emojis', () => {
+    const emojiRe = /[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u2300-\u23FF\u2B50\u2B55\u203C\u2049\uFE0F]/gu;
+    const walk = (dir) => {
+      const files = [];
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name === 'libs' || entry.name === 'icons') continue;
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) files.push(...walk(full));
+        else if (/\.(js|html|css)$/.test(entry.name)) files.push(full);
+      }
+      return files;
+    };
+    const rootDir = path.join(__dirname, '..', 'public');
+    for (const file of walk(rootDir)) {
+      const content = fs.readFileSync(file, 'utf8');
+      const matches = (content.match(emojiRe) || []).filter(ch => ch !== '✕' && ch !== '✓');
+      assert.equal(matches.length, 0, `${path.relative(rootDir, file)} still contains emojis: ${[...new Set(matches)].join(' ')}`);
+    }
   });
 });

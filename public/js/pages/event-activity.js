@@ -162,7 +162,7 @@ async function renderEventActivity(params) {
                   </span>
                   ${event.access_pin_required ? `
                     <span class="event-date-chip" style="font-weight:800;color:#B91C1C;background:#FEF2F2;border-color:#FCA5A5">
-                      <span>🔒 DIBATASI (PIN)</span>
+                      <span>DIBATASI (PIN)</span>
                     </span>
                   ` : ''}
                   ${event.gpx_path ? `
@@ -205,14 +205,13 @@ async function renderEventActivity(params) {
           ${(event.access_pin_required && isRosterLocked) ? `
             <div id="activityLockedBanner" style="background:#FEF2F2;border:1.5px solid #FCA5A5;border-radius:12px;padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
               <div style="display:flex;align-items:center;gap:12px">
-                <span style="font-size:26px">🔒</span>
                 <div>
                   <div style="font-weight:900;color:#991B1B;font-size:14px;letter-spacing:-0.01em">Event Ini Dibatasi (PIN Akses Diperlukan)</div>
                   <div style="font-size:12px;color:#7F1D1D;line-height:1.45">Event ini diproteksi dengan PIN Akses di <strong>Kelola Event</strong> oleh panitia. Masukkan PIN Akses untuk membuka data roster peserta lengkap &amp; telemetri live radar.</div>
                 </div>
               </div>
               <button id="btnUnlockEventActivity" class="btn" style="background:#991B1B;color:#FFF;font-weight:800;font-size:12px;padding:9px 18px;border-radius:8px;border:none;cursor:pointer">
-                🔑 Masukkan PIN Akses
+                Masukkan PIN Akses
               </button>
             </div>
           ` : ''}
@@ -228,11 +227,11 @@ async function renderEventActivity(params) {
 
             <div class="activity-tabs-row">
               <button class="activity-tab-btn ${activeTab === 'roster' ? 'active' : ''}" id="tabBtnRoster">
-                <span>👥 Daftar Peserta</span>
+                <span>Daftar Peserta</span>
                 <span class="tab-count-badge" id="tabRosterCount">${riders.length}</span>
               </button>
               <button class="activity-tab-btn ${activeTab === 'route' ? 'active' : ''}" id="tabBtnRoute">
-                <span>🗺️ Rute &amp; Pos CP</span>
+                <span>Rute &amp; Pos CP</span>
                 <span class="tab-count-badge">${checkpoints.length}</span>
               </button>
             </div>
@@ -253,10 +252,10 @@ async function renderEventActivity(params) {
 
               <div class="filter-pills-row">
                 <button class="filter-chip ${activeRoleFilter === 'all' ? 'active' : ''}" data-role="all">Semua (${riders.length})</button>
-                <button class="filter-chip ${activeRoleFilter === 'rider' ? 'active' : ''}" data-role="rider">🚴 Rider</button>
-                <button class="filter-chip ${activeRoleFilter === 'sweeper' ? 'active' : ''}" data-role="sweeper">🧹 Sweeper</button>
-                <button class="filter-chip ${activeRoleFilter === 'marshall' ? 'active' : ''}" data-role="marshall">🏍️ Marshall</button>
-                <button class="filter-chip ${activeRoleFilter === 'medic' ? 'active' : ''}" data-role="medic">🚑 Medis</button>
+                <button class="filter-chip ${activeRoleFilter === 'rider' ? 'active' : ''}" data-role="rider">Rider</button>
+                <button class="filter-chip ${activeRoleFilter === 'sweeper' ? 'active' : ''}" data-role="sweeper">Sweeper</button>
+                <button class="filter-chip ${activeRoleFilter === 'marshall' ? 'active' : ''}" data-role="marshall">Marshall</button>
+                <button class="filter-chip ${activeRoleFilter === 'medic' ? 'active' : ''}" data-role="medic">Medis</button>
               </div>
             </div>
 
@@ -298,7 +297,6 @@ async function renderEventActivity(params) {
                 `;
               }).join('') : `
                 <div style="background:#FFFFFF;border:1.5px dashed #D0C9BF;border-radius:10px;padding:48px 24px;text-align:center;color:#6B7280">
-                  <div style="font-size:36px;margin-bottom:12px">🔍</div>
                   <div style="font-weight:900;color:#0D1117;font-size:16px;letter-spacing:-0.02em;margin-bottom:6px">Tidak Ada Peserta yang Cocok</div>
                   <div style="font-size:13px">${searchQuery ? `Tidak ada hasil pencarian untuk "<strong>${escapeHtml(searchQuery)}</strong>"` : `Belum ada peserta terdaftar. Daftarkan diri Anda melalui <a href="/register?event=${event.id}" data-link style="color:#0D1117;font-weight:800;text-decoration:underline">Pendaftaran Event</a>.`}</div>
                 </div>
@@ -331,7 +329,7 @@ async function renderEventActivity(params) {
                       <div>
                         ${cp.close_time ? `
                           <span class="cp-cot-badge">
-                            <span>⏱️ COT:</span>
+                            <span>COT:</span>
                             <strong>${escapeHtml(cp.close_time)}</strong>
                           </span>
                         ` : '<span style="color:#9CA3AF;font-size:12px;font-family:ui-monospace,monospace">— OPEN —</span>'}
@@ -399,7 +397,7 @@ async function renderEventActivity(params) {
           <div class="kuyy-modal-card">
             <div class="kuyy-modal-header">
               <h3 class="kuyy-modal-title">
-                <span>🚴</span> PENDAFTARAN PESERTA EVENT
+                PENDAFTARAN PESERTA EVENT
               </h3>
               <button id="btnCloseJoinModal" class="kuyy-modal-close-btn" title="Tutup Modal">✕</button>
             </div>
@@ -424,10 +422,10 @@ async function renderEventActivity(params) {
                   <div>
                     <label style="display:block;font-size:11px;font-weight:800;color:#374151;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:5px">Kategori / Peran</label>
                     <select id="joinRole" class="modal-input-field">
-                      <option value="rider">🚴 Rider</option>
-                      <option value="sweeper">🧹 Sweeper</option>
-                      <option value="marshall">🏍️ Marshall</option>
-                      <option value="medic">🚑 Medis</option>
+                      <option value="rider">Rider</option>
+                      <option value="sweeper">Sweeper</option>
+                      <option value="marshall">Marshall</option>
+                      <option value="medic">Medis</option>
                     </select>
                   </div>
                   <div>
@@ -439,7 +437,7 @@ async function renderEventActivity(params) {
                 ${event.access_pin_required ? `
                   <div style="margin-bottom:16px;background:#FEF2F2;border:1px solid #FECACA;border-radius:10px;padding:12px 14px">
                     <label for="joinEventPin" style="display:block;font-size:11px;font-weight:800;color:#991B1B;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:5px">
-                      🔐 PIN AKSES EVENT *
+                      PIN AKSES EVENT *
                     </label>
                     <input id="joinEventPin" required type="password" inputmode="numeric" maxlength="8" class="modal-input-field" placeholder="PIN akses dari panitia" value="${escapeHtml(savedPin || '')}" style="border-color:#F87171;background:#FFF">
                     <p style="font-size:11px;color:#7F1D1D;margin:5px 0 0;line-height:1.4">Event ini dibatasi oleh panitia di Kelola Event. Wajib memasukkan PIN akses resmi.</p>
@@ -466,7 +464,7 @@ async function renderEventActivity(params) {
           <div class="kuyy-modal-card" style="max-width:420px;text-align:center">
             <div class="kuyy-modal-header" style="background:#1C3E24">
               <h3 class="kuyy-modal-title" style="margin:0 auto">
-                <span>🎉</span> PENDAFTARAN BERHASIL!
+                PENDAFTARAN BERHASIL!
               </h3>
             </div>
 
@@ -498,11 +496,11 @@ async function renderEventActivity(params) {
 
               <div style="display:flex;flex-direction:column;gap:8px">
                 <button id="btnLaunchCockpitDirect" class="btn btn-primary" style="padding:12px;font-size:13px;font-weight:800;border-radius:8px;background:#0D1117;color:#FFF">
-                  🚀 Buka Pelacak GPS Rider Sekarang
+                  Buka Pelacak GPS Rider Sekarang
                 </button>
                 <div style="display:flex;gap:8px">
                   <button id="btnDownloadTicketPng" class="btn btn-outline" style="flex:1;padding:10px;font-size:12px;font-weight:700;border-radius:8px;border:1.5px solid #E5E7EB">
-                    📥 Simpan QR (PNG)
+                    Simpan QR (PNG)
                   </button>
                   <button id="btnCloseTicketModal" class="btn btn-outline" style="padding:10px 16px;font-size:12px;border-radius:8px;border:1.5px solid #E5E7EB">
                     Tutup
@@ -578,7 +576,6 @@ async function renderEventActivity(params) {
             `;
           }).join('') : `
             <div style="background:#FFFFFF;border:1.5px dashed #D0C9BF;border-radius:10px;padding:48px 24px;text-align:center;color:#6B7280">
-              <div style="font-size:36px;margin-bottom:12px">🔍</div>
               <div style="font-weight:900;color:#0D1117;font-size:16px;letter-spacing:-0.02em;margin-bottom:6px">Tidak Ada Peserta yang Cocok</div>
               <div style="font-size:13px">Tidak ada hasil pencarian untuk "<strong>${escapeHtml(searchQuery)}</strong>"</div>
             </div>

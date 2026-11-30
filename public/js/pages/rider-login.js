@@ -32,11 +32,11 @@ function renderExistingSession(config) {
   const app = document.getElementById('app');
 
   const roleBadge = rider.role === 'sweeper'
-    ? '<span class="badge" style="background:rgba(249,115,22,0.18);color:#C2410C;border:1px solid #F97316">🧹 Sweeper</span>'
+    ? '<span class="badge" style="background:rgba(249,115,22,0.18);color:#C2410C;border:1px solid #F97316">Sweeper</span>'
     : (rider.role === 'marshall'
-      ? '<span class="badge" style="background:rgba(59,130,246,0.18);color:#1D4ED8;border:1px solid #3B82F6">🏍️ Marshall</span>'
+      ? '<span class="badge" style="background:rgba(59,130,246,0.18);color:#1D4ED8;border:1px solid #3B82F6">Marshall</span>'
       : (rider.role === 'medic'
-        ? '<span class="badge" style="background:rgba(239,68,68,0.18);color:#B91C1C;border:1px solid #EF4444">🚑 Medis</span>'
+        ? '<span class="badge" style="background:rgba(239,68,68,0.18);color:#B91C1C;border:1px solid #EF4444">Medis</span>'
         : ''));
 
   app.innerHTML = `
@@ -80,7 +80,7 @@ function renderExistingSession(config) {
             LANJUTKAN KE RIDER HUB →
           </button>
           <button id="btnSwitchAccount" class="btn" style="padding:10px;font-size:12px;border-radius:8px;background:#FFF;border:1.5px solid #E5E7EB;color:#B91C1C;font-weight:800">
-            🚪 GANTI AKUN / LOGOUT
+            GANTI AKUN / LOGOUT
           </button>
         </div>
       </div>
@@ -145,8 +145,7 @@ async function renderLoginForm() {
         </div>
 
         <!-- QR Scan Hint for Fast Pass -->
-        <div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:12px 14px;margin-bottom:18px;display:flex;align-items:center;gap:12px;text-align:left">
-          <span style="font-size:24px;flex-shrink:0">📷</span>
+        <div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:12px 14px;margin-bottom:18px;text-align:left">
           <div style="font-size:12px;color:#166534;line-height:1.4">
             <strong>Punya Kartu BIB ber-QR?</strong> Cukup arahkan <strong>kamera HP</strong> ke QR Code pada kartu untuk langsung masuk instan tanpa ketik.
           </div>
@@ -160,12 +159,11 @@ async function renderLoginForm() {
               <span class="label-status-tag">Wajib</span>
             </div>
             <div class="modern-select-box">
-              <span class="select-prefix-icon">🏁</span>
               <select class="modern-select" id="eventSelect">
                 ${displayEvents.length
       ? displayEvents.map((ev, idx) => `
                       <option value="${ev.id}" ${idx === 0 ? 'selected' : ''}>
-                        ${escapeHtml(ev.name)} (${escapeHtml(ev.date || 'TBA')}) 🟢
+                        ${escapeHtml(ev.name)} (${escapeHtml(ev.date || 'TBA')})
                       </option>
                     `).join('')
       : '<option value="">Belum ada event aktif</option>'
@@ -200,7 +198,7 @@ async function renderLoginForm() {
               <span class="field-helper-tag">Dari panitia</span>
             </div>
             <div class="modern-bib-box">
-              <span class="bib-hash-badge">🔐</span>
+              <span class="bib-hash-badge">PIN</span>
               <input class="modern-bib-input" id="eventPinInput" type="password"
                      placeholder="PIN event dari panitia" autocomplete="off" inputmode="numeric"
                      maxlength="8">
@@ -264,7 +262,6 @@ async function renderLoginForm() {
 
           <!-- Modern PIN Hint -->
           <div class="modern-pin-hint">
-            <div class="hint-icon-wrap">💡</div>
             <div class="hint-content">
               <strong>Tips PIN:</strong> Gunakan <strong>4 digit terakhir no. WhatsApp</strong> pendaftaran Anda (atau PIN dari panitia).
             </div>
@@ -290,8 +287,8 @@ async function renderLoginForm() {
     <div id="selfRegModal" class="sos-modal-overlay" style="display:none">
       <div class="sos-modal-content" style="border-color:var(--color-sage);max-width:440px;border-radius:24px">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-          <h3 style="font-size:17px;font-weight:900;color:var(--text-primary);margin:0;display:flex;align-items:center;gap:8px">
-            <span>➕</span> Registrasi di Lapangan
+          <h3 style="font-size:17px;font-weight:900;color:var(--text-primary);margin:0">
+            Registrasi di Lapangan
           </h3>
           <button id="btnCloseSelfReg" style="background:#F4F5F4;border:none;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;color:var(--text-secondary);transition:var(--transition)">✕</button>
         </div>
@@ -311,10 +308,10 @@ async function renderLoginForm() {
           <div class="form-group" style="margin-bottom:12px">
             <label style="font-size:11px;font-weight:800;color:var(--text-secondary);letter-spacing:0.04em;text-transform:uppercase">Peran / Role</label>
             <select class="input" id="regRoleSelect" required style="font-size:13px;border-radius:12px">
-              <option value="rider">🚴 Peserta (Rider Biasa)</option>
-              <option value="sweeper">🧹 Sweeper (Penyapu Belakang)</option>
-              <option value="marshall">🏍️ Marshall / Road Captain</option>
-              <option value="medic">🚑 Tim Medis / Evakuasi</option>
+              <option value="rider">Peserta (Rider Biasa)</option>
+              <option value="sweeper">Sweeper (Penyapu Belakang)</option>
+              <option value="marshall">Marshall / Road Captain</option>
+              <option value="medic">Tim Medis / Evakuasi</option>
             </select>
           </div>
 

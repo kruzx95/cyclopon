@@ -24,7 +24,7 @@ async function renderAdminLogs(params = {}) {
         <div class="page-header" style="flex-wrap:wrap;gap:14px">
           <div class="page-header-title-col">
             <span class="page-header-tag">// POST-EVENT RECAP &amp; TELEMETRY AUDIT</span>
-            <h1 style="margin:4px 0">📋 Log &amp; Rekap Evaluasi Event</h1>
+            <h1 style="margin:4px 0">Log &amp; Rekap Evaluasi Event</h1>
             <p style="color:#6B7280;font-size:13px;margin:0">
               Rekapitulasi pasca-event uji coba, audit sinyal &amp; blank spot rider, kronologi insiden, dan rekomendasi pencegahan kendala untuk event besar.
             </p>
@@ -39,27 +39,27 @@ async function renderAdminLogs(params = {}) {
             </div>
 
             <button id="btnRefreshLogs" class="btn btn-outline" style="font-size:12px;padding:6px 10px;display:flex;align-items:center;gap:5px" title="Muat Ulang Data">
-              <span>🔄</span> Refresh
+              Refresh
             </button>
 
             <button id="btnPrintLogs" class="btn btn-outline" style="font-size:12px;padding:6px 10px;display:flex;align-items:center;gap:5px" title="Cetak atau Simpan sebagai PDF">
-              <span>🖨️</span> Cetak / PDF
+              Cetak / PDF
             </button>
 
             <button id="btnDownloadMd" class="btn btn-outline" style="font-size:12px;padding:6px 10px;display:flex;align-items:center;gap:5px" title="Unduh Dokumen Laporan Lengkap (.md)">
-              <span>📥</span> Unduh Dokumen (.md)
+              Unduh Dokumen (.md)
             </button>
 
             <button id="btnDownloadCsv" class="btn btn-outline" style="font-size:12px;padding:6px 10px;display:flex;align-items:center;gap:5px" title="Unduh Data Audit Telemetri Rider (.csv)">
-              <span>📊</span> Unduh CSV
+              Unduh CSV
             </button>
 
             <button id="btnCopyWa" class="btn btn-outline" style="font-size:12px;padding:6px 10px;display:flex;align-items:center;gap:5px;background:#F0FDF4;color:#166534;border-color:#86EFAC" title="Salin Ringkasan untuk Diskusi WA Panitia">
-              <span>📱</span> Salin Ringkasan WA
+              Salin Ringkasan WA
             </button>
 
             <a id="btnLogsLiveMap" href="#" data-link class="btn btn-primary" style="font-size:12px;padding:6px 12px;display:flex;align-items:center;gap:5px" title="Buka Live Map">
-              <span>🗺️</span> Live Map
+              Live Map
             </a>
           </div>
         </div>
@@ -67,7 +67,6 @@ async function renderAdminLogs(params = {}) {
         <!-- Main Logs Content Container -->
         <div id="logsContainer">
           <div class="card" style="padding:40px;text-align:center;color:#6B7280">
-            <div style="font-size:32px;margin-bottom:10px">⏳</div>
             <div style="font-size:14px;font-weight:700">Mengambil data rekap event...</div>
           </div>
         </div>
@@ -137,7 +136,7 @@ async function renderAdminLogs(params = {}) {
       try {
         await navigator.clipboard.writeText(waText);
         const originalText = btnCopyWa.innerHTML;
-        btnCopyWa.innerHTML = '<span>✅</span> Tersalin ke Clipboard!';
+        btnCopyWa.innerHTML = '✓ Tersalin ke Clipboard!';
         btnCopyWa.style.background = '#DCFCE7';
         setTimeout(() => {
           btnCopyWa.innerHTML = originalText;
@@ -161,7 +160,6 @@ async function renderAdminLogs(params = {}) {
         selectEl.innerHTML = '<option value="">Belum ada event</option>';
         containerEl.innerHTML = `
           <div class="card" style="padding:40px;text-align:center;color:#6B7280">
-            <div style="font-size:32px;margin-bottom:8px">🏁</div>
             <div style="font-size:15px;font-weight:800;color:#0D1117">Belum Ada Event Terdaftar</div>
             <p style="font-size:13px;margin:6px 0 16px">Buat event baru terlebih dahulu di menu Dashboard untuk memulai uji coba.</p>
             <a href="/winata/events/new" data-link class="btn btn-primary">+ Buat Event Baru</a>
@@ -207,7 +205,6 @@ async function renderAdminLogs(params = {}) {
 
     containerEl.innerHTML = `
       <div class="card" style="padding:40px;text-align:center;color:#6B7280">
-        <div style="font-size:32px;margin-bottom:10px">⏳</div>
         <div style="font-size:14px;font-weight:700">Menganalisis log telemetri dan riwayat event #${eventId}...</div>
       </div>
     `;
@@ -222,7 +219,6 @@ async function renderAdminLogs(params = {}) {
       console.error('[Admin Logs] Error fetching event recap:', err);
       containerEl.innerHTML = `
         <div class="card" style="padding:30px;text-align:center;color:#B91C1C">
-          <div style="font-size:28px;margin-bottom:8px">⚠️</div>
           <div style="font-weight:800;font-size:15px">Gagal memuat evaluasi event</div>
           <p style="font-size:12.5px;color:#6B7280;margin:4px 0 14px">${escapeHtml(err.message)}</p>
           <button class="btn btn-outline" onclick="location.reload()">Muat Ulang Halaman</button>
@@ -273,9 +269,9 @@ async function renderAdminLogs(params = {}) {
             <span style="font-family:var(--font-mono);font-size:10px;font-weight:800;color:#6B7280;letter-spacing:0.08em">// EVENT IDENTIFIER #${ev.id}</span>
             <h2 style="font-size:18px;font-weight:900;color:#0D1117;margin:2px 0 4px">${escapeHtml(ev.name)}</h2>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#6B7280">
-              <span>📅 Tanggal: <strong style="color:#0D1117">${ev.date}</strong></span>
+              <span>Tanggal: <strong style="color:#0D1117">${ev.date}</strong></span>
               <span>·</span>
-              <span>📍 GPX: <strong style="color:#0D1117">${ev.gpx_path ? 'Terpasang' : 'Belum Ada'}</strong></span>
+              <span>GPX: <strong style="color:#0D1117">${ev.gpx_path ? 'Terpasang' : 'Belum Ada'}</strong></span>
               <span>·</span>
               <span class="badge ${ev.active ? 'badge-active' : 'badge-finished'}">${ev.active ? '● EVENT AKTIF' : 'EVENT SELESAI'}</span>
             </div>
@@ -323,7 +319,7 @@ async function renderAdminLogs(params = {}) {
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #E5E7EB">
           <div>
             <span style="font-family:var(--font-mono);font-size:10px;font-weight:800;color:#6B7280;letter-spacing:0.08em">// LESSONS LEARNED &amp; PRE-RACE CHECKLIST</span>
-            <h2 style="font-size:15px;font-weight:900;color:#0D1117;text-transform:uppercase;margin:0">💡 Temuan &amp; Rekomendasi Pencegahan Masalah</h2>
+            <h2 style="font-size:15px;font-weight:900;color:#0D1117;text-transform:uppercase;margin:0">Temuan &amp; Rekomendasi Pencegahan Masalah</h2>
           </div>
           <span style="font-size:11px;color:#6B7280;font-weight:600">${recs.length} Butir Analisis</span>
         </div>
@@ -333,30 +329,30 @@ async function renderAdminLogs(params = {}) {
             let borderColor = '#E5E7EB';
             let bgHeader = '#F9FAFB';
             let badgeStyle = 'background:#ECFDF5;color:#047857;border-color:#A7F3D0';
-            let icon = '✅';
+            let icon = 'OK';
 
             if (r.type === 'DANGER') {
               borderColor = '#FCA5A5';
               bgHeader = '#FEF2F2';
               badgeStyle = 'background:#FEE2E2;color:#991B1B;border-color:#FCA5A5';
-              icon = '🚨';
+              icon = 'KRITIS';
             } else if (r.type === 'WARNING') {
               borderColor = '#FDE68A';
               bgHeader = '#FFFBEB';
               badgeStyle = 'background:#FEF3C7;color:#92400E;border-color:#FCD34D';
-              icon = '⚠️';
+              icon = 'PERHATIAN';
             } else if (r.type === 'INFO') {
               borderColor = '#BFDBFE';
               bgHeader = '#EFF6FF';
               badgeStyle = 'background:#EFF6FF;color:#1E40AF;border-color:#BFDBFE';
-              icon = 'ℹ️';
+              icon = 'INFO';
             }
 
             return `
               <div style="border:1.5px solid ${borderColor};border-radius:8px;overflow:hidden;background:#FFFFFF">
                 <div style="background:${bgHeader};padding:8px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:1px solid ${borderColor}">
                   <span style="font-size:12px;font-weight:800;color:#111827;display:flex;align-items:center;gap:6px">
-                    <span>${icon}</span> ${escapeHtml(r.title)}
+                    <span style="font-family:var(--font-mono);font-size:10px">[${icon}]</span> ${escapeHtml(r.title)}
                   </span>
                   <span style="font-family:var(--font-mono);font-size:10px;font-weight:800;padding:2px 8px;border-radius:4px;border:1px solid;${badgeStyle}">
                     ${escapeHtml(r.category)}
@@ -365,7 +361,7 @@ async function renderAdminLogs(params = {}) {
                 <div style="padding:12px 14px;font-size:12.5px;color:#374151;display:flex;flex-direction:column;gap:6px">
                   <div><strong>Kondisi Saat Uji Coba:</strong> ${escapeHtml(r.detail)}</div>
                   <div style="background:#F8FAFC;padding:8px 12px;border-radius:6px;border-left:3px solid #0D1117;color:#0D1117">
-                    <strong>🎯 Rekomendasi Tindakan untuk Event Utama:</strong> ${escapeHtml(r.action)}
+                    <strong>Rekomendasi Tindakan untuk Event Utama:</strong> ${escapeHtml(r.action)}
                   </div>
                 </div>
               </div>
@@ -379,7 +375,7 @@ async function renderAdminLogs(params = {}) {
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #E5E7EB">
           <div>
             <span style="font-family:var(--font-mono);font-size:10px;font-weight:800;color:#6B7280;letter-spacing:0.08em">// RIDER TELEMETRY TRANSMISSION AUDIT</span>
-            <h2 style="font-size:15px;font-weight:900;color:#0D1117;text-transform:uppercase;margin:0">🚴 Audit Sinyal &amp; Blank Spot Per Rider</h2>
+            <h2 style="font-size:15px;font-weight:900;color:#0D1117;text-transform:uppercase;margin:0">Audit Sinyal &amp; Blank Spot Per Rider</h2>
           </div>
           <span style="font-size:11px;color:#6B7280;font-weight:600">${riders.length} Peserta Terdaftar</span>
         </div>
@@ -401,11 +397,11 @@ async function renderAdminLogs(params = {}) {
             </thead>
             <tbody>
               ${riders.length === 0 ? '<tr><td colspan="9" style="text-align:center;color:#9CA3AF;padding:20px">Belum ada rider terdaftar.</td></tr>' : riders.map(r => {
-                let statusBadge = '<span class="badge badge-active">🟢 Sinyal Lancar</span>';
+                let statusBadge = '<span class="badge badge-active">Sinyal Lancar</span>';
                 if (r.pings === 0) {
-                  statusBadge = '<span class="badge badge-finished">⚪ Tanpa Data</span>';
+                  statusBadge = '<span class="badge badge-finished">Tanpa Data</span>';
                 } else if (r.hasBlankSpot) {
-                  statusBadge = `<span class="badge badge-medic">⚠️ Blank Spot (~${r.longestGapMinutes}m)</span>`;
+                  statusBadge = `<span class="badge badge-medic">Blank Spot (~${r.longestGapMinutes}m)</span>`;
                 }
 
                 return `
@@ -454,14 +450,14 @@ async function renderAdminLogs(params = {}) {
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #E5E7EB">
           <div>
             <span style="font-family:var(--font-mono);font-size:10px;font-weight:800;color:#6B7280;letter-spacing:0.08em">// EMERGENCY SOS INCIDENTS</span>
-            <h2 style="font-size:15px;font-weight:900;color:#0D1117;text-transform:uppercase;margin:0">🚨 Kronologi Laporan Darurat &amp; SOS</h2>
+            <h2 style="font-size:15px;font-weight:900;color:#0D1117;text-transform:uppercase;margin:0">Kronologi Laporan Darurat &amp; SOS</h2>
           </div>
           <span style="font-size:11px;color:#6B7280;font-weight:600">${alerts.length} Total Laporan</span>
         </div>
 
         ${alerts.length === 0 ? `
           <div style="padding:24px;text-align:center;background:#F9FAFB;border-radius:8px;color:#047857;font-weight:700;font-size:13px">
-            ✅ Tidak ada laporan insiden darurat atau SOS yang tercatat selama event ini.
+            ✓ Tidak ada laporan insiden darurat atau SOS yang tercatat selama event ini.
           </div>
         ` : `
           <div class="table-responsive-wrapper">
@@ -497,7 +493,7 @@ async function renderAdminLogs(params = {}) {
                       ${a.latitude && a.longitude ? `${Number(a.latitude).toFixed(5)}, ${Number(a.longitude).toFixed(5)}` : '—'}
                     </td>
                     <td>
-                      ${a.resolved ? '<span class="badge badge-active">✓ Selesai Ditangani</span>' : '<span class="badge badge-medic">⚠️ Belum Diselesaikan</span>'}
+                      ${a.resolved ? '<span class="badge badge-active">✓ Selesai Ditangani</span>' : '<span class="badge badge-medic">Belum Diselesaikan</span>'}
                     </td>
                   </tr>
                 `).join('')}
@@ -512,7 +508,7 @@ async function renderAdminLogs(params = {}) {
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #E5E7EB">
           <div>
             <span style="font-family:var(--font-mono);font-size:10px;font-weight:800;color:#6B7280;letter-spacing:0.08em">// INFRASTRUCTURE STABILITY SNAPSHOT</span>
-            <h2 style="font-size:15px;font-weight:900;color:#0D1117;text-transform:uppercase;margin:0">🛡️ Audit Beban Server &amp; Pengunjung Web</h2>
+            <h2 style="font-size:15px;font-weight:900;color:#0D1117;text-transform:uppercase;margin:0">Audit Beban Server &amp; Pengunjung Web</h2>
           </div>
         </div>
 
@@ -597,7 +593,7 @@ async function renderAdminLogs(params = {}) {
       recs.forEach((r, idx) => {
         md += `### ${idx + 1}. [${r.category}] ${r.title}\n`;
         md += `- **Kondisi Saat Uji Coba:** ${r.detail}\n`;
-        md += `- **🎯 Rekomendasi Pencegahan:** ${r.action}\n\n`;
+        md += `- **Rekomendasi Pencegahan:** ${r.action}\n\n`;
       });
     }
 
@@ -650,26 +646,26 @@ async function renderAdminLogs(params = {}) {
     const score = kpi.healthScore || 100;
     const verdict = score >= 85 ? 'SIAP UNTUK EVENT BESAR' : (score >= 70 ? 'CUKUP SIAP (ADA CATATAN)' : 'PERLU EVALUASI SEBELUM EVENT');
 
-    let wa = `🏁 *REKAP EVALUASI EVENT CYCLOPON*\n`;
+    let wa = `*REKAP EVALUASI EVENT CYCLOPON*\n`;
     wa += `━━━━━━━━━━━━━━━━━━━━━\n`;
-    wa += `📌 *Event:* ${ev.name || '-'}\n`;
-    wa += `📅 *Tanggal:* ${ev.date || '-'}\n`;
-    wa += `🎯 *Skor Kesiapan:* *${score}/100* (${verdict})\n\n`;
+    wa += `*Event:* ${ev.name || '-'}\n`;
+    wa += `*Tanggal:* ${ev.date || '-'}\n`;
+    wa += `*Skor Kesiapan:* *${score}/100* (${verdict})\n\n`;
 
-    wa += `📊 *Hasil Pantauan Lapangan:*\n`;
+    wa += `*Hasil Pantauan Lapangan:*\n`;
     wa += `• Total Titik GPS: *${kpi.totalPings?.toLocaleString() || 0} titik* (~${kpi.durationMinutes || 0} mnt)\n`;
     wa += `• Rider Terdeteksi: *${kpi.activeRidersWithPings || 0} dari ${kpi.totalRiders || 0} rider*\n`;
     wa += `• Insiden Blank Spot: *${kpi.totalBlankSpotIncidents || 0} kejadian*\n`;
     wa += `• Laporan Darurat SOS: *${kpi.totalAlerts || 0} laporan* (${kpi.unresolvedAlerts || 0} aktif)\n`;
     wa += `• Penonton Web: *${kpi.eventVisitors || 0} pengunjung unik*\n\n`;
 
-    wa += `💡 *Temuan & Solusi Pencegahan Masalah:*\n`;
+    wa += `*Temuan & Solusi Pencegahan Masalah:*\n`;
     if (!recs.length) {
       wa += `_Tidak ada kendala berarti. Sinyal dan server stabil._\n`;
     } else {
       recs.forEach((r, idx) => {
         wa += `${idx + 1}. *[${r.category}]* ${r.title}\n`;
-        wa += `   👉 *Solusi:* ${r.action}\n`;
+        wa += `   Solusi: ${r.action}\n`;
       });
     }
 

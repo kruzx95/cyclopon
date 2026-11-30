@@ -144,7 +144,6 @@ async function renderRiderCockpit() {
     app.innerHTML = `
       <div style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center">
         <div style="max-width:440px;background:var(--card-bg, #fff);border:1px solid var(--border-color, #e5e7eb);border-radius:12px;padding:36px 28px;box-shadow:0 8px 24px rgba(0,0,0,0.06)">
-          <div style="font-size:44px;margin-bottom:14px">🚴</div>
           <h2 style="font-size:20px;font-weight:700;margin-bottom:8px;color:var(--text-primary, #111827)">Sesi Rider Belum Ditemukan</h2>
           <p style="font-size:14px;color:var(--text-secondary, #6b7280);line-height:1.5;margin-bottom:24px">
             Anda belum masuk ke sesi rider aktif. Masuk menggunakan nomor BIB dan PIN atau gunakan tautan personal registrasi Anda untuk mengakses Cockpit Telemetri.
@@ -171,14 +170,14 @@ async function renderRiderCockpit() {
       <div class="cockpit-topbar">
         <!-- Baris 1: Hub (Kiri) & BIB (Kanan) -->
         <div class="cockpit-topbar-row">
-          <a href="/rider/setup" data-link class="cockpit-hub-link" title="Kembali ke Rider Hub">🏠 Hub</a>
+          <a href="/rider/setup" data-link class="cockpit-hub-link" title="Kembali ke Rider Hub">Hub</a>
           <span class="cockpit-bib-badge" title="Nomor Peserta BIB #${rider.bib}">BIB #${rider.bib}</span>
         </div>
 
         <!-- Baris 2: Toggle Layar Melek (Penuh 100%) -->
         <div class="cockpit-wake-row">
           <button id="btnToggleWakeLock" class="cockpit-pill-btn wake-lock-btn" title="Kunci Layar Selalu Menyala (Screen Wake Lock)">
-            <span class="wake-icon">💡</span> <span id="wakeStatusText">Layar Selalu Menyala: AKTIF</span>
+            <span id="wakeStatusText">Layar Selalu Menyala: AKTIF</span>
           </button>
         </div>
 
@@ -194,13 +193,13 @@ async function renderRiderCockpit() {
             <span id="cockpitCpScanLabel">Scan CP</span>
           </button>
           <button type="button" id="btnToggleTheme" class="cockpit-pill-btn tool-btn" title="Ganti Mode Terang / Gelap">
-            <span id="themeIcon">☀️</span> <span id="themeText">Terang</span>
+            <span id="themeText">Terang</span>
           </button>
           <button type="button" id="btnToggleFullscreen" class="cockpit-pill-btn tool-btn" title="Layar Penuh (Fullscreen)">
-            <span>⛶</span> <span>Fullscreen</span>
+            <span>Fullscreen</span>
           </button>
           <button type="button" id="btnCockpitLogout" class="cockpit-pill-btn tool-btn danger" title="Keluar / Logout">
-            <span>🚪</span> <span>Keluar</span>
+            <span>Keluar</span>
           </button>
         </div>
       </div>
@@ -208,21 +207,19 @@ async function renderRiderCockpit() {
       <!-- Off-Route Warning Alert Banner -->
       <div id="cockpitOffRouteAlert" class="cockpit-offroute-banner">
         <div style="display:flex;align-items:center;gap:10px">
-          <span style="font-size:24px">⚠️</span>
           <div>
             <div style="font-size:14px;letter-spacing:0.02em">KELUAR DARI RUTE RESMI!</div>
             <div id="cockpitDeviationText" style="font-size:12px;font-weight:600;opacity:0.9">Deviasi: +0m</div>
           </div>
         </div>
         <button id="btnDismissOffRoute" class="cockpit-offroute-mute-btn" title="Heningkan suara alarm peringatan">
-          🔇 Matikan Suara
+          Matikan Suara
         </button>
       </div>
 
       <!-- Checkpoint Proximity Alert Banner (<200m) -->
       <div id="cockpitCpProximityAlert" class="cockpit-proximity-banner">
         <div style="display:flex;align-items:center;gap:10px">
-          <span style="font-size:24px">📍</span>
           <div>
             <div id="cockpitProximityTitle" style="font-size:14px;letter-spacing:0.02em">MENDEKATI CHECKPOINT!</div>
             <div id="cockpitProximitySub" style="font-size:12px;font-weight:600;opacity:0.95">Jarak tersisa: 150m — Persiapkan kartu brevet / stampel kontrol</div>
@@ -237,7 +234,7 @@ async function renderRiderCockpit() {
       <div class="cockpit-grid">
         <div class="cockpit-stat-box">
           <div class="cockpit-stat-label">
-            <span>📍</span> Jarak Tempuh
+            Jarak Tempuh
           </div>
           <div class="cockpit-stat-value">
             <span id="cockpitDistCovered">0.0</span><span class="cockpit-stat-unit">km</span>
@@ -247,7 +244,7 @@ async function renderRiderCockpit() {
 
         <div class="cockpit-stat-box">
           <div class="cockpit-stat-label">
-            <span>🏁</span> Sisa Jarak
+            Sisa Jarak
           </div>
           <div class="cockpit-stat-value">
             <span id="cockpitDistRemaining">--</span><span class="cockpit-stat-unit">km</span>
@@ -257,7 +254,7 @@ async function renderRiderCockpit() {
 
         <div class="cockpit-stat-box">
           <div class="cockpit-stat-label">
-            <span>⏱️</span> Waktu Bergerak
+            Waktu Bergerak
           </div>
           <div class="cockpit-stat-value" id="cockpitMovingTime" style="font-size:22px">
             00:00:00
@@ -267,7 +264,7 @@ async function renderRiderCockpit() {
 
         <div class="cockpit-stat-box">
           <div class="cockpit-stat-label">
-            <span>⚡</span> Status Sinyal
+            Status Sinyal
           </div>
           <div class="cockpit-stat-value" id="cockpitGpsStatus" style="font-size:18px;color:var(--cockpit-green)">
             GPS Standby
@@ -280,7 +277,6 @@ async function renderRiderCockpit() {
       <div class="cockpit-cp-card" id="cockpitCotCard" style="display:none;margin-top:10px">
         <div class="cockpit-cp-header">
           <div class="cockpit-cp-title">
-            <span>⏱️</span>
             <span id="cockpitCotTitle">Virtual COT</span>
           </div>
           <span id="cockpitCotPill" class="cockpit-cp-status-pill safe">—</span>
@@ -323,7 +319,6 @@ async function renderRiderCockpit() {
       <div class="sos-modal-content">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
           <div style="display:flex;align-items:center;gap:8px">
-            <span style="font-size:22px">🚨</span>
             <h3 style="font-size:17px;font-weight:800;color:#EF4444;margin:0">Kirim Sinyal SOS Darurat</h3>
           </div>
           <button id="btnCloseCockpitSos" style="background:none;border:none;color:var(--cockpit-muted);font-size:20px;cursor:pointer">✕</button>
@@ -335,19 +330,19 @@ async function renderRiderCockpit() {
         <label style="font-size:12px;font-weight:700;color:var(--cockpit-text);display:block;margin-bottom:6px">Pilih Jenis Situasi:</label>
         <div class="sos-type-grid">
           <button type="button" class="sos-type-btn active" data-type="MEDICAL">
-            <strong>🚑 Medis / Cedera</strong>
+            <strong>Medis / Cedera</strong>
             <small>Kram parah / dehidrasi</small>
           </button>
           <button type="button" class="sos-type-btn" data-type="CRASH">
-            <strong>💥 Tabrakan / Jatuh</strong>
+            <strong>Tabrakan / Jatuh</strong>
             <small>Butuh ambulans</small>
           </button>
           <button type="button" class="sos-type-btn" data-type="MECHANICAL">
-            <strong>🚲 Masalah Sepeda</strong>
+            <strong>Masalah Sepeda</strong>
             <small>Patah rantai / ban sobek</small>
           </button>
           <button type="button" class="sos-type-btn" data-type="EVACUATION">
-            <strong>⚠️ Evakuasi DNF</strong>
+            <strong>Evakuasi DNF</strong>
             <small>Menyerah / tidak kuat</small>
           </button>
         </div>
@@ -376,7 +371,7 @@ async function renderRiderCockpit() {
         <div style="display:flex;gap:10px">
           <button type="button" id="btnCancelCockpitSos" class="btn btn-outline" style="flex:1;padding:12px">Batal</button>
           <button type="button" id="btnConfirmCockpitSos" class="btn" style="flex:2;background:#EF4444;color:#FFF;font-weight:800;padding:12px;box-shadow:0 0 15px rgba(239,68,68,0.5)">
-            🚨 KIRIM SEKARANG
+            KIRIM SEKARANG
           </button>
         </div>
       </div>
@@ -485,10 +480,10 @@ async function renderRiderCockpit() {
   btnFullscreen.addEventListener('click', () => {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen().catch(() => {});
-      btnFullscreen.textContent = '✕';
+      btnFullscreen.textContent = 'Keluar Fullscreen';
     } else {
       document.exitFullscreen().catch(() => {});
-      btnFullscreen.textContent = '⛶';
+      btnFullscreen.textContent = 'Fullscreen';
     }
   });
 
@@ -695,7 +690,7 @@ async function renderRiderCockpit() {
         stopOffRouteAlert();
         const btnMute = document.getElementById('btnDismissOffRoute');
         if (btnMute) {
-          btnMute.innerHTML = '🔇 Matikan Suara';
+          btnMute.innerHTML = 'Matikan Suara';
           btnMute.classList.remove('muted');
         }
       }
@@ -739,7 +734,7 @@ async function renderRiderCockpit() {
       }
       if (proxBanner) {
         proxBanner.classList.add('active');
-        if (proxTitle) proxTitle.textContent = `📍 MENDEKATI ${nextCp.name.toUpperCase()}!`;
+        if (proxTitle) proxTitle.textContent = `MENDEKATI ${nextCp.name.toUpperCase()}!`;
         if (proxSub) {
           const meters = Math.max(10, Math.round(distToCp * 1000));
           proxSub.textContent = `Jarak tersisa: ${meters}m (KM ${nextCp.km_distance}) • Siapkan kartu brevet / stampel kontrol`;
@@ -983,24 +978,24 @@ async function renderRiderCockpit() {
       // Rider menonaktifkan suara secara manual
       offRouteMutedByUser = true;
       stopOffRouteAlert();
-      btnDismissOffRoute.innerHTML = '🔕 Terhening';
+      btnDismissOffRoute.innerHTML = 'Terhening';
       btnDismissOffRoute.classList.add('muted');
       const devEl = document.getElementById('cockpitDeviationText');
       if (devEl) {
         devEl.textContent = devEl.textContent.replace(' (Suara diheningkan)', '') + ' (Suara diheningkan)';
       }
-      showToast('🔇 Suara keluar rute diheningkan', 'info');
+      showToast('Suara keluar rute diheningkan', 'info');
     } else {
       // Rider mengaktifkan kembali suara
       offRouteMutedByUser = false;
-      btnDismissOffRoute.innerHTML = '🔇 Matikan Suara';
+      btnDismissOffRoute.innerHTML = 'Matikan Suara';
       btnDismissOffRoute.classList.remove('muted');
       startOffRouteAlert();
       const devEl = document.getElementById('cockpitDeviationText');
       if (devEl) {
         devEl.textContent = devEl.textContent.replace(' (Suara diheningkan)', '');
       }
-      showToast('🔔 Suara keluar rute diaktifkan kembali', 'info');
+      showToast('Suara keluar rute diaktifkan kembali', 'info');
     }
   });
 
@@ -1033,7 +1028,6 @@ async function renderRiderCockpit() {
 
   // ── Auto & Manual Dark / Light Mode ──
   const btnToggleTheme = document.getElementById('btnToggleTheme');
-  const themeIcon = document.getElementById('themeIcon');
   const themeText = document.getElementById('themeText');
   const savedNight = localStorage.getItem('cyclopon_cockpit_night');
   let nightModeActive = false;
@@ -1047,7 +1041,6 @@ async function renderRiderCockpit() {
   const bottomBar = document.querySelector('.cockpit-bottom-bar');
 
   function updateThemeButton(isNight) {
-    if (themeIcon) themeIcon.textContent = isNight ? '☀️' : '🌙';
     if (themeText) themeText.textContent = isNight ? 'Terang' : 'Gelap';
     if (btnToggleTheme) {
       btnToggleTheme.title = isNight ? 'Beralih ke Mode Terang (Siang)' : 'Beralih ke Mode Gelap (Malam/AMOLED)';
@@ -1076,7 +1069,7 @@ async function renderRiderCockpit() {
     } catch (e) {}
     applyNightMode(nightModeActive);
     if (window.showToast) {
-      showToast(nightModeActive ? '🌙 Mode Gelap Aktif' : '☀️ Mode Terang Aktif', 'info');
+      showToast(nightModeActive ? 'Mode Gelap Aktif' : 'Mode Terang Aktif', 'info');
     }
   });
 
@@ -1158,7 +1151,7 @@ async function renderRiderCockpit() {
 
       if (res.ok) {
         const sentLabel = sosTypeLabel(selectedSosType);
-        showToast(`🚨 SOS terkirim: ${sentLabel}${note ? ` — ${note}` : ''}`, 'success');
+        showToast(`SOS terkirim: ${sentLabel}${note ? ` — ${note}` : ''}`, 'success');
         closeSos();
       } else {
         const errJson = await res.json().catch(() => ({}));
@@ -1168,7 +1161,7 @@ async function renderRiderCockpit() {
       showToast('Koneksi terputus saat kirim SOS.', 'error');
     } finally {
       btnConfirmSos.disabled = false;
-      btnConfirmSos.textContent = '🚨 KIRIM SEKARANG';
+      btnConfirmSos.textContent = 'KIRIM SEKARANG';
     }
   });
 }

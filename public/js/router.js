@@ -110,7 +110,7 @@ const Router = {
     // 404 fallback
     document.getElementById('app').innerHTML = `
       <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px;">
-        <div style="font-size:64px;margin-bottom:16px">🚧</div>
+        <div style="font-family:var(--font-mono);font-size:48px;font-weight:800;color:#8B949E;margin-bottom:12px;letter-spacing:0.04em">404</div>
         <h1 style="font-size:24px;font-weight:700;margin-bottom:8px">Halaman tidak ditemukan</h1>
         <p style="color:#8B949E;margin-bottom:24px">Path: ${typeof escapeHtml === 'function' ? escapeHtml(cleanPath) : String(cleanPath).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>
         <a href="/" data-link style="color:var(--color-yellow);text-decoration:none;font-weight:700">← Kembali ke beranda</a>

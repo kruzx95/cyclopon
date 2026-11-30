@@ -88,7 +88,7 @@ function renderRiderSetup() {
           <div class="hub-badges-group">
             ${rider.role && rider.role !== 'rider' ? `
               <span class="hub-role-badge ${rider.role}">
-                ${rider.role === 'sweeper' ? '🧹 SWEEPER' : (rider.role === 'marshall' ? '🏍️ MARSHALL' : rider.role.toUpperCase())}
+                ${rider.role === 'sweeper' ? 'SWEEPER' : (rider.role === 'marshall' ? 'MARSHALL' : rider.role.toUpperCase())}
               </span>
             ` : ''}
             <span class="hub-bib-badge">
@@ -116,7 +116,7 @@ function renderRiderSetup() {
         <div class="rider-welcome-info">
           <div class="rider-greeting-row">
             <h2 class="rider-welcome-name">Halo, ${escapeHtml(rider.name)}</h2>
-            <span class="rider-event-tag">🏁 ${escapeHtml(event.name)}</span>
+            <span class="rider-event-tag">${escapeHtml(event.name)}</span>
           </div>
           <p class="rider-welcome-meta">
             Tanggal: <strong>${escapeHtml(event.date)}</strong> &nbsp;·&nbsp; Status: <span style="color:#047857;font-weight:700">Terdaftar Aktif</span>
@@ -155,7 +155,7 @@ function renderRiderSetup() {
                     <line x1="12" y1="18" x2="12.01" y2="18"/>
                   </svg>
                 </div>
-                <span class="hub-action-tag emerald">⭐ PALING HEMAT BATERAI</span>
+                <span class="hub-action-tag emerald">PALING HEMAT BATERAI</span>
               </div>
               <div class="hub-action-title">Aplikasi Traccar Client</div>
               <p class="hub-action-desc">
@@ -175,7 +175,7 @@ function renderRiderSetup() {
               <!-- Jalur Cadangan Darurat (Direct Port 5055) -->
               <details style="margin: 8px 0 12px; font-size: 11px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 8px 10px;">
                 <summary style="font-weight: 700; color: #92400E; cursor: pointer; user-select: none;">
-                  🛡️ Jalur Cadangan Darurat (Port 5055)
+                  Jalur Cadangan Darurat (Port 5055)
                 </summary>
                 <div style="margin-top: 8px; color: #78350F; line-height: 1.4;">
                   <p style="margin: 0 0 6px;">Gunakan jika jalur utama web padat penonton. Mengirim langsung ke GPS Engine Traccar:</p>
@@ -185,10 +185,10 @@ function renderRiderSetup() {
                   </div>
                   <div style="display:flex;gap:6px;flex-wrap:wrap">
                     <button id="btnCopyFallbackTraccar" class="btn-hub-secondary" style="font-size:10.5px;padding:6px 8px;flex:1">
-                      📋 Salin Fallback URL
+                      Salin Fallback URL
                     </button>
                     <a href="${traccarFallbackDeepLinkUrl}" class="btn-hub-secondary" style="font-size:10.5px;padding:6px 8px;text-align:center;text-decoration:none;flex:1">
-                      ⚡ 1-Klik Fallback
+                      1-Klik Fallback
                     </a>
                   </div>
                 </div>
@@ -196,10 +196,10 @@ function renderRiderSetup() {
             </div>
             <div style="display:flex;flex-direction:column;gap:6px">
               <a href="${traccarDeepLinkUrl}" id="btnHubTraccarDeepLink" class="btn-hub-primary" style="font-size:12px;padding:9px;text-align:center;background:#047857;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;border-radius:8px">
-                <span>⚡ Buka &amp; Setting Otomatis (1-Klik)</span>
+                <span>Buka &amp; Setting Otomatis (1-Klik)</span>
               </a>
               <button id="btnCopyTraccarConfig" class="btn-hub-secondary" style="font-size:11px;padding:8px">
-                📋 Salin URL &amp; Device Identifier
+                Salin URL &amp; Device Identifier
               </button>
               <a href="/register?tab=panduan&section=traccarGuideSection" data-link class="btn-hub-secondary" style="font-size:11px;padding:8px;text-align:center">
                 Lihat Panduan Lengkap →
@@ -252,7 +252,7 @@ function renderRiderSetup() {
                 Buka Live Map →
               </a>
               <button id="btnShareTrackingSetup" class="btn-hub-primary" style="font-size:12px;padding:10px">
-                📲 Bagikan Link Tracking
+                Bagikan Link Tracking
               </button>
             </div>
           </div>
@@ -276,7 +276,7 @@ function renderRiderSetup() {
               </p>
             </div>
             <a href="${gpxDownloadHref}" download class="btn-hub-secondary">
-              📥 Unduh GPX Rute
+              Unduh GPX Rute
             </a>
           </div>
 
@@ -346,7 +346,7 @@ function renderRiderSetup() {
         </p>
         <button id="btnOpenSosModal" class="btn-sos-emergency-trigger">
           <span class="sos-pulse-dot"></span>
-          <span>🚨 KIRIM SINYAL DARURAT (SOS)</span>
+          <span>KIRIM SINYAL DARURAT (SOS)</span>
           <span class="sos-arrow">→</span>
         </button>
       </div>
@@ -358,7 +358,6 @@ function renderRiderSetup() {
       <div class="sos-modal-content">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
           <div style="display:flex;align-items:center;gap:8px">
-            <span style="font-size:22px">🚨</span>
             <h3 style="font-size:17px;font-weight:800;color:#EF4444;margin:0">Kirim Sinyal SOS Darurat</h3>
           </div>
           <button id="btnCloseSosModal" style="background:none;border:none;color:var(--text-secondary);font-size:20px;cursor:pointer">✕</button>
@@ -370,19 +369,19 @@ function renderRiderSetup() {
         <label style="font-size:12px;font-weight:700;color:var(--text-primary);display:block;margin-bottom:6px">Pilih Jenis Situasi:</label>
         <div class="sos-type-grid">
           <button type="button" class="sos-type-btn active" data-type="MEDICAL">
-            <strong>🚑 Medis / Cedera</strong>
+            <strong>Medis / Cedera</strong>
             <small>Kram parah / pusing / luka</small>
           </button>
           <button type="button" class="sos-type-btn" data-type="CRASH">
-            <strong>💥 Tabrakan / Jatuh</strong>
+            <strong>Tabrakan / Jatuh</strong>
             <small>Butuh penanganan ambulans</small>
           </button>
           <button type="button" class="sos-type-btn" data-type="MECHANICAL">
-            <strong>🚲 Kerusakan Sepeda</strong>
+            <strong>Kerusakan Sepeda</strong>
             <small>Patah rantai / frame / roda</small>
           </button>
           <button type="button" class="sos-type-btn" data-type="EVACUATION">
-            <strong>⚠️ Evakuasi DNF</strong>
+            <strong>Evakuasi DNF</strong>
             <small>Tidak bisa lanjut gowes</small>
           </button>
         </div>
@@ -411,7 +410,7 @@ function renderRiderSetup() {
         <div style="display:flex;gap:10px">
           <button type="button" id="btnCancelSos" class="btn btn-outline" style="flex:1;padding:12px">Batal</button>
           <button type="button" id="btnSubmitSos" class="btn" style="flex:2;background:#EF4444;color:#FFF;font-weight:800;padding:12px;box-shadow:0 0 15px rgba(239,68,68,0.5)">
-            🚨 KIRIM SEKARANG
+            KIRIM SEKARANG
           </button>
         </div>
       </div>
@@ -483,7 +482,7 @@ function renderRiderSetup() {
   if (btnShareSetup) {
     btnShareSetup.addEventListener('click', async () => {
       const shareUrl = `${window.location.origin}/watch/${event.id}?bib=${encodeURIComponent(rider.bib)}`;
-      const shareText = `🚴 Pantau posisi gowes saya (${rider.name} - BIB #${rider.bib}) secara langsung di ${event.name} via CycloPon Live Map:\n${shareUrl}`;
+      const shareText = `Pantau posisi gowes saya (${rider.name} - BIB #${rider.bib}) secara langsung di ${event.name} via CycloPon Live Map:\n${shareUrl}`;
 
       if (navigator.share) {
         try {
@@ -611,7 +610,7 @@ function renderRiderSetup() {
 
   btnSubmitSos.addEventListener('click', async () => {
     btnSubmitSos.disabled = true;
-    btnSubmitSos.textContent = '⏳ Mengirim Sinyal GPS...';
+    btnSubmitSos.textContent = 'Mengirim Sinyal GPS...';
 
     const message = document.getElementById('sosMessageInput').value.trim();
 
@@ -668,15 +667,15 @@ function renderRiderSetup() {
 
       closeSosModal();
       const sentLabel = sosTypeLabel(selectedType);
-      showToast(`🚨 SOS terkirim: ${sentLabel}${message ? ` — ${message}` : ''}`, 'success');
+      showToast(`SOS terkirim: ${sentLabel}${message ? ` — ${message}` : ''}`, 'success');
 
-      btnOpenSos.innerHTML = '<span>✅</span><span>SINYAL SOS AKTIF (PANITIA TERNOTIFIKASI)</span>';
+      btnOpenSos.innerHTML = '<span>✓</span><span>SINYAL SOS AKTIF (PANITIA TERNOTIFIKASI)</span>';
       btnOpenSos.style.background = '#10B981';
       btnOpenSos.style.animation = 'none';
     } catch (err) {
       showToast(err.message || 'Gagal mengirim SOS', 'error');
       btnSubmitSos.disabled = false;
-      btnSubmitSos.textContent = '🚨 KIRIM SEKARANG';
+      btnSubmitSos.textContent = 'KIRIM SEKARANG';
     }
   });
 }

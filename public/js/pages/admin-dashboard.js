@@ -320,12 +320,12 @@ const AdminSosMonitor = {
         const summary = `${firstLabel} — ${first.event_name || 'Event'}: ${sosTypeLabel(first.type)} — ${sosDisplayMessage(first)}${extra}`;
 
         this.notifyDesktop(
-          freshAlerts.length > 1 ? `🚨 ${freshAlerts.length} SOS RACE CONTROL` : `🚨 SOS RACE CONTROL: ${firstLabel}`,
+          freshAlerts.length > 1 ? `${freshAlerts.length} SOS RACE CONTROL` : `SOS RACE CONTROL: ${firstLabel}`,
           summary
         );
 
         // Always surface an in-app toast, even when browser notifications are blocked.
-        showToast(`🚨 SOS BARU: ${summary}`, 'error');
+        showToast(`SOS BARU: ${summary}`, 'error');
 
         if (!this.isMuted) {
           this.startSiren();
@@ -347,7 +347,7 @@ const AdminSosMonitor = {
     const badges = document.querySelectorAll('.sidebar-sos-badge');
     badges.forEach(b => {
       if (count > 0) {
-        b.textContent = `🚨 ${count} SOS`;
+        b.textContent = `${count} SOS`;
         b.style.display = 'inline-block';
       } else {
         b.style.display = 'none';
@@ -361,15 +361,15 @@ const AdminSosMonitor = {
 
     document.querySelectorAll('.btn-sos-notif').forEach(btn => {
       if (!supported) {
-        btn.textContent = '🔕 Notifikasi tidak didukung';
+        btn.textContent = 'Notifikasi tidak didukung';
         btn.disabled = true;
         btn.style.opacity = '0.6';
       } else if (granted) {
-        btn.textContent = '🔔 Notifikasi SOS Aktif';
+        btn.textContent = 'Notifikasi SOS Aktif';
         btn.disabled = true;
         btn.style.opacity = '0.7';
       } else {
-        btn.textContent = '🔔 Aktifkan Notifikasi SOS';
+        btn.textContent = 'Aktifkan Notifikasi SOS';
         btn.disabled = false;
         btn.style.opacity = '1';
       }
@@ -399,7 +399,7 @@ const AdminSosMonitor = {
       if (permission === 'granted') {
         showToast('Notifikasi SOS berhasil diaktifkan!', 'success');
         this.notifyDesktop(
-          '✅ Notifikasi SOS Aktif',
+          'Notifikasi SOS Aktif',
           'Admin akan menerima pemberitahuan saat rider menekan tombol SOS.'
         );
       } else {
@@ -443,7 +443,7 @@ const AdminSosMonitor = {
       const waText = encodeURIComponent(`Halo ${latest.rider_name || 'Rider'}, kami Panitia Race Control ${latest.event_name} menerima sinyal SOS Anda (${sosTypeLabel(latest.type)}: ${sosDisplayMessage(latest)}). Apakah Anda membutuhkan bantuan evakuasi/medis?`);
       waBtn = `
         <a href="https://wa.me/${cleanPhone}?text=${waText}" target="_blank" rel="noopener" class="btn-sos-action" style="background:#25D366;color:#FFFFFF">
-          💬 WA Rider
+          WA Rider
         </a>
       `;
     }
@@ -454,7 +454,7 @@ const AdminSosMonitor = {
 
     bar.innerHTML = `
       <div class="sos-bar-content">
-        <span class="sos-bar-badge">🚨 SOS RACE CONTROL</span>
+        <span class="sos-bar-badge">SOS RACE CONTROL</span>
         <div class="sos-bar-text">
           <strong>${riderDisplay} (${escapeHtml(latest.event_name)})</strong>:
           <span>${typeLabel} · ${alertMsg}${extraCount}</span>
@@ -463,13 +463,13 @@ const AdminSosMonitor = {
       <div class="sos-bar-actions">
         ${waBtn}
         <a href="${mapUrl}" target="_blank" rel="noopener" class="btn-sos-action map">
-          🗺️ Buka Peta
+          Buka Peta
         </a>
         <button onclick="AdminSosMonitor.resolveAlert(${latest.id})" class="btn-sos-action resolve">
           ✓ Selesaikan
         </button>
         <button onclick="AdminSosMonitor.toggleMute()" class="btn-sos-action mute">
-          ${this.isMuted ? '🔊 Bunyikan' : '🔇 Heningkan'}
+          ${this.isMuted ? 'Bunyikan' : 'Heningkan'}
         </button>
       </div>
     `;
@@ -495,7 +495,6 @@ const AdminSosMonitor = {
       <div class="dashboard-sos-card">
         <div class="dashboard-sos-header">
           <div style="display:flex;align-items:center;gap:10px">
-            <span style="font-size:24px;animation:pulse-red 1s infinite">🚨</span>
             <div>
               <h2 style="font-size:16px;font-weight:800;color:var(--color-red);margin:0">
                 PERINGATAN SOS AKTIF (${alerts.length} Insiden Menunggu Penanganan)
@@ -507,7 +506,7 @@ const AdminSosMonitor = {
           </div>
           <div style="display:flex;align-items:center;gap:8px">
             <button onclick="AdminSosMonitor.toggleMute()" class="btn btn-outline" style="font-size:12px;padding:6px 12px;color:var(--color-red);border-color:rgba(239,68,68,0.4)">
-              ${this.isMuted ? '🔊 Bunyikan Sirene' : '🔇 Heningkan Sirene'}
+              ${this.isMuted ? 'Bunyikan Sirene' : 'Heningkan Sirene'}
             </button>
           </div>
         </div>
@@ -521,7 +520,7 @@ const AdminSosMonitor = {
             if (a.rider_phone) {
               const cleanPhone = a.rider_phone.replace(/[^0-9]/g, '').replace(/^0/, '62');
               const waText = encodeURIComponent(`Halo ${a.rider_name || 'Rider'}, kami Panitia Race Control ${a.event_name} menerima sinyal SOS Anda (${sosTypeLabel(a.type)}: ${sosDisplayMessage(a)}).`);
-              waBtn = `<a href="https://wa.me/${cleanPhone}?text=${waText}" target="_blank" rel="noopener" class="btn btn-outline" style="padding:6px 12px;font-size:12px;color:#25D366;border-color:rgba(37,211,102,0.4)">💬 WA Rider</a>`;
+              waBtn = `<a href="https://wa.me/${cleanPhone}?text=${waText}" target="_blank" rel="noopener" class="btn btn-outline" style="padding:6px 12px;font-size:12px;color:#25D366;border-color:rgba(37,211,102,0.4)">WA Rider</a>`;
             }
             return `
               <div class="dashboard-sos-item">
@@ -538,14 +537,14 @@ const AdminSosMonitor = {
                     <strong>Kondisi:</strong> ${escapeHtml(sosDisplayMessage(a))}
                   </div>
                   <div style="font-size:11px;color:var(--text-secondary);display:flex;gap:12px;flex-wrap:wrap">
-                    <span>📞 Telp: ${phone}</span>
-                    <span>📍 GPS: ${a.latitude ? a.latitude.toFixed(5) : '-'}, ${a.longitude ? a.longitude.toFixed(5) : '-'}</span>
-                    <span>⏰ Waktu: ${formatSosTime(a.created_at)} WIB</span>
+                    <span>Telp: ${phone}</span>
+                    <span>GPS: ${a.latitude ? a.latitude.toFixed(5) : '-'}, ${a.longitude ? a.longitude.toFixed(5) : '-'}</span>
+                    <span>Waktu: ${formatSosTime(a.created_at)} WIB</span>
                   </div>
                 </div>
                 <div class="dashboard-sos-actions">
                   ${waBtn}
-                  <a href="${mapUrl}" target="_blank" rel="noopener" class="btn btn-outline" style="padding:6px 12px;font-size:12px">🗺️ Live Map</a>
+                  <a href="${mapUrl}" target="_blank" rel="noopener" class="btn btn-outline" style="padding:6px 12px;font-size:12px">Live Map</a>
                   <button onclick="AdminSosMonitor.resolveAlert(${a.id})" class="btn btn-primary" style="padding:6px 14px;font-size:12px;background:#10B981;border-color:#10B981">✓ Tandai Selesai</button>
                 </div>
               </div>
@@ -657,17 +656,17 @@ const AdminSosMonitor = {
   playTestAlarm() {
     this.isMuted = false;
     this.startSiren();
-    showToast('🔊 Sirene darurat panitia aktif selama 3 detik...', 'info');
+    showToast('Sirene darurat panitia aktif selama 3 detik...', 'info');
 
     if ('Notification' in window) {
       if (Notification.permission === 'default') {
         Notification.requestPermission().then(perm => {
           if (perm === 'granted') {
-            this.notifyDesktop('🚨 UJI COBA NOTIFIKASI PANITIA', 'Sistem Peringatan Darurat CycloPon berfungsi sempurna!');
+            this.notifyDesktop('UJI COBA NOTIFIKASI PANITIA', 'Sistem Peringatan Darurat CycloPon berfungsi sempurna!');
           }
         });
       } else if (Notification.permission === 'granted') {
-        this.notifyDesktop('🚨 UJI COBA NOTIFIKASI PANITIA', 'Sistem Peringatan Darurat CycloPon berfungsi sempurna!');
+        this.notifyDesktop('UJI COBA NOTIFIKASI PANITIA', 'Sistem Peringatan Darurat CycloPon berfungsi sempurna!');
       }
     }
 
@@ -828,7 +827,7 @@ function renderAdminLogin() {
             <span>BERANDA</span>
           </a>
           <span class="login-pass-badge">
-            🛡️ RACE CONTROL HQ
+            RACE CONTROL HQ
           </span>
         </div>
 
@@ -847,14 +846,12 @@ function renderAdminLogin() {
           <div style="margin-bottom:14px">
             <label for="adminEmail" style="display:block;font-family:var(--font-mono);font-size:11px;font-weight:800;color:#6B7280;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:6px">USERNAME / EMAIL</label>
             <div class="admin-input-group">
-              <span class="admin-input-icon">👤</span>
               <input class="admin-input-field" type="text" id="adminEmail" placeholder="Username atau email admin" required autocomplete="username">
             </div>
           </div>
           <div style="margin-bottom:16px">
             <label for="adminPassword" style="display:block;font-family:var(--font-mono);font-size:11px;font-weight:800;color:#6B7280;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:6px">PASSWORD</label>
             <div class="admin-input-group">
-              <span class="admin-input-icon">🔒</span>
               <input class="admin-input-field" type="password" id="adminPassword" placeholder="••••••••" required autocomplete="current-password">
             </div>
           </div>
@@ -937,7 +934,6 @@ async function renderAdminDashboard() {
         <div class="traffic-analytics-card" id="trafficAnalyticsCard">
           <div class="traffic-card-header">
             <div style="display:flex;align-items:center;gap:10px">
-              <span style="font-size:20px">📊</span>
               <div>
                 <h2 style="font-size:15px;font-weight:900;color:#0D1117;text-transform:uppercase;letter-spacing:-0.02em;margin:0">Analitik Trafik Pengunjung &amp; Penonton Live</h2>
                 <small style="font-size:11px;color:#6B7280;font-weight:600">Data real-time dari koneksi penonton dan log kunjungan web</small>
@@ -973,15 +969,15 @@ async function renderAdminDashboard() {
           <div class="traffic-sub-bar" id="trafficSurgeBar" style="border-top:1px solid #E5E7EB;margin-top:14px;padding-top:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px">
               <span style="display:inline-flex;align-items:center;gap:5px;color:#0D1117;font-weight:700" title="Batas teknis izin koneksi sistem operasi dibuka hingga 65.535 socket agar server tidak memblokir penonton di angka default 1.024. Daya tahan riil bergantung pada RAM/CPU VPS.">
-                🛡️ <span>Plafon Socket OS:</span> <code style="font-family:var(--font-mono);color:#047857;background:#ECFDF5;padding:1px 6px;border-radius:4px;border:1px solid #A7F3D0">65.535 FD</code>
+                <span>Plafon Socket OS:</span> <code style="font-family:var(--font-mono);color:#047857;background:#ECFDF5;padding:1px 6px;border-radius:4px;border:1px solid #A7F3D0">65.535 FD</code>
               </span>
               <span style="color:#64748B">·</span>
               <span style="display:inline-flex;align-items:center;gap:5px;color:#0D1117;font-weight:700" title="Jumlah titik koordinat GPS yang diterima server per menit (t/m = titik per menit)">
-                📡 <span>Update GPS:</span> <span id="metricTelemetryRate" style="color:#0284C7;font-family:var(--font-mono);font-weight:800">-- titik/mnt</span>
+                <span>Update GPS:</span> <span id="metricTelemetryRate" style="color:#0284C7;font-family:var(--font-mono);font-weight:800">-- titik/mnt</span>
               </span>
               <span style="color:#64748B">·</span>
               <span style="display:inline-flex;align-items:center;gap:5px;color:#0D1117;font-weight:700" title="Jumlah rider yang GPS-nya terdeteksi aktif mengirim sinyal dalam 5 menit terakhir">
-                🚴 <span>Rider Mengirim Sinyal:</span> <span id="metricActiveRiders" style="color:#0D1117;font-family:var(--font-mono);font-weight:800">-- online</span>
+                <span>Rider Mengirim Sinyal:</span> <span id="metricActiveRiders" style="color:#0D1117;font-family:var(--font-mono);font-weight:800">-- online</span>
               </span>
             </div>
             <div id="metricSurgeBadge" style="font-family:var(--font-mono);font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:6px;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0">
@@ -990,7 +986,7 @@ async function renderAdminDashboard() {
           </div>
           <div class="traffic-sub-bar" id="trafficSubBar" style="display:none">
             <div style="font-size:12px;color:#4B5563;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <span>🔥</span> <strong>Halaman Terpopuler Hari Ini:</strong>
+              <strong>Halaman Terpopuler Hari Ini:</strong>
               <span id="trafficTopPagesList" style="color:#0D1117;font-weight:700">--</span>
             </div>
           </div>
@@ -1031,7 +1027,7 @@ async function renderAdminDashboard() {
             </div>
             <div class="traffic-sub-bar" id="ga4TopPagesBar" style="display:none">
               <div style="font-size:12px;color:#4B5563;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                <span>📈</span> <strong>Top Halaman 7 Hari (GA4):</strong>
+                <strong>Top Halaman 7 Hari (GA4):</strong>
                 <span id="ga4TopPagesList" style="color:#0D1117;font-weight:700">--</span>
               </div>
             </div>
@@ -1043,7 +1039,6 @@ async function renderAdminDashboard() {
         <div class="system-health-card" id="systemHealthCard">
           <div class="system-card-header">
             <div style="display:flex;align-items:center;gap:10px">
-              <span style="font-size:20px">⚡</span>
               <div>
                 <h2 style="font-size:15px;font-weight:900;color:#0D1117;text-transform:uppercase;letter-spacing:-0.02em;margin:0">Status Beban &amp; Kesehatan Server VPS</h2>
                 <small style="font-size:11px;color:#6B7280;font-weight:600">Telemetri real-time penggunaan RAM, CPU, Database SQLite &amp; Engine GPS</small>
@@ -1090,12 +1085,12 @@ async function renderAdminDashboard() {
           </div>
           <div class="system-sub-bar" id="systemSubBar">
             <div>
-              <span>🖥️ <strong>Spek Server:</strong> <span id="sysFooterSpec">2 Core CPU · RAM 2 GB</span></span>
+              <span><strong>Spek Server:</strong> <span id="sysFooterSpec">2 Core CPU · RAM 2 GB</span></span>
               <span style="margin:0 6px">·</span>
-              <span>📦 <strong>Runtime:</strong> <span id="sysFooterNode">Node.js · SQLite WAL Mode</span></span>
+              <span><strong>Runtime:</strong> <span id="sysFooterNode">Node.js · SQLite WAL Mode</span></span>
             </div>
             <div>
-              <span>⏳ <strong>Uptime Server:</strong> <span id="sysFooterUptime">--</span></span>
+              <span><strong>Uptime Server:</strong> <span id="sysFooterUptime">--</span></span>
             </div>
           </div>
         </div>
@@ -1104,7 +1099,6 @@ async function renderAdminDashboard() {
         <div class="diagnostic-report-card" id="diagnosticReportCard">
           <div class="diagnostic-card-header">
             <div style="display:flex;align-items:center;gap:10px">
-              <span style="font-size:22px">🔬</span>
               <div>
                 <div style="display:flex;align-items:center;gap:8px">
                   <span style="font-family:var(--font-mono);font-size:10px;font-weight:900;color:#6B7280">// PRE-DEPLOYMENT TRIAL</span>
@@ -1117,10 +1111,10 @@ async function renderAdminDashboard() {
             </div>
             <div class="diagnostic-header-actions">
               <button id="btnRunDiagnostic" class="btn btn-outline" style="font-size:12px;padding:7px 13px;border-color:#0D1117;color:#0D1117;display:inline-flex;align-items:center;gap:6px" title="Jalankan simulasi uji beban telemetri, WebSocket, dan sistem darurat">
-                <span id="btnRunDiagnosticIcon">🚀</span> <span id="btnRunDiagnosticLabel">Jalankan Uji Coba</span>
+                <span id="btnRunDiagnosticLabel">Jalankan Uji Coba</span>
               </button>
               <button id="btnViewFullReport" class="btn btn-primary" style="font-size:12px;padding:7px 14px;display:inline-flex;align-items:center;gap:6px">
-                <span>📄</span> <span>Baca Laporan Lengkap</span>
+                <span>Baca Laporan Lengkap</span>
               </button>
             </div>
           </div>
@@ -1151,12 +1145,12 @@ async function renderAdminDashboard() {
           <div class="diagnostic-footer-bar" id="diagnosticFooterBar">
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:11.5px;color:#4B5563">
               <div>
-                <span>🕒 <strong>Uji Terakhir:</strong> <span id="diagTestedAtText">Memeriksa riwayat...</span></span>
+                <span><strong>Uji Terakhir:</strong> <span id="diagTestedAtText">Memeriksa riwayat...</span></span>
                 <span style="margin:0 6px">·</span>
-                <span>⏱️ <strong>Durasi:</strong> <span id="diagDurationText">-</span></span>
+                <span><strong>Durasi:</strong> <span id="diagDurationText">-</span></span>
               </div>
               <div>
-                <span>🖥️ <strong>Lingkungan:</strong> <span id="diagEnvText">Node.js · SQLite WAL Mode</span></span>
+                <span><strong>Lingkungan:</strong> <span id="diagEnvText">Node.js · SQLite WAL Mode</span></span>
               </div>
             </div>
           </div>
@@ -1261,12 +1255,12 @@ async function renderAdminDashboard() {
         if (ridersEl) ridersEl.textContent = `${sm.activeRidersCount} online`;
         if (surgeBadge) {
           if (sm.surgeLevel === 'HIGH_SURGE') {
-            surgeBadge.textContent = '⚠️ LONJAKAN PENONTON TINGGI';
+            surgeBadge.textContent = 'LONJAKAN PENONTON TINGGI';
             surgeBadge.style.background = '#FEF2F2';
             surgeBadge.style.color = '#B91C1C';
             surgeBadge.style.borderColor = '#FCA5A5';
           } else if (sm.surgeLevel === 'MODERATE') {
-            surgeBadge.textContent = '⚡ TRAFIK PENONTON MENINGKAT';
+            surgeBadge.textContent = 'TRAFIK PENONTON MENINGKAT';
             surgeBadge.style.background = '#FFFBEB';
             surgeBadge.style.color = '#D97706';
             surgeBadge.style.borderColor = '#FDE68A';
@@ -1610,7 +1604,6 @@ async function renderAdminDashboard() {
       <div class="report-modal-card">
         <div class="report-modal-header">
           <div style="display:flex;align-items:center;gap:10px">
-            <span style="font-size:22px">📊</span>
             <div>
               <h3 style="font-size:16px;font-weight:900;color:#0D1117;margin:0">Laporan Diagnostik Kesiapan VPS</h3>
               <small style="font-size:11.5px;color:#6B7280;font-weight:600">${escapeHtml(parsed?.testedAt || 'Hasil Pengujian Terkini')}</small>
@@ -1626,7 +1619,7 @@ async function renderAdminDashboard() {
             <span>Status: <strong>${escapeHtml(parsed?.verdict || 'SIAP')}</strong></span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
-            <button id="btnDownloadReportMd" class="btn btn-outline" style="font-size:12px;padding:7px 12px">📥 Unduh Berkas .md</button>
+            <button id="btnDownloadReportMd" class="btn btn-outline" style="font-size:12px;padding:7px 12px">Unduh Berkas .md</button>
             <button id="btnCloseReportFooter" class="btn btn-primary" style="font-size:12px;padding:7px 14px">Tutup</button>
           </div>
         </div>
@@ -1708,7 +1701,7 @@ async function renderAdminDashboard() {
 
       if (badge) {
         badge.className = `diagnostic-badge ${p.isReady ? 'status-ready' : 'status-warn'}`;
-        badge.textContent = p.isReady ? '🟢 100% SIAP VPS' : '🟡 CATATAN PERBAIKAN';
+        badge.textContent = p.isReady ? '100% SIAP VPS' : 'CATATAN PERBAIKAN';
       }
 
       if (ingestVal) ingestVal.textContent = p.metricsSummary?.ingest || '--';
@@ -1737,9 +1730,8 @@ async function renderAdminDashboard() {
     btnRun.addEventListener('click', async () => {
       if (btnRun.disabled) return;
       btnRun.disabled = true;
-      if (btnRunIcon) btnRunIcon.textContent = '⏳';
       if (btnRunLabel) btnRunLabel.textContent = 'Menjalankan Simulasi...';
-      showToast('🚀 Memulai simulasi uji diagnostik sistem... Harap tunggu sebentar.', 'info');
+      showToast('Memulai simulasi uji diagnostik sistem... Harap tunggu sebentar.', 'info');
 
       try {
         const res = await fetch('/api/admin/reports/run', {
@@ -1749,7 +1741,7 @@ async function renderAdminDashboard() {
         });
         const result = await res.json();
         if (res.ok && result.success) {
-          showToast('✅ Uji diagnostik selesai! Laporan telah diperbarui.', 'success');
+          showToast('Uji diagnostik selesai! Laporan telah diperbarui.', 'success');
           await fetchDiagnosticReport();
         } else {
           showToast(result.error || 'Gagal menjalankan uji diagnostik.', 'error');
@@ -1758,7 +1750,6 @@ async function renderAdminDashboard() {
         showToast('Koneksi terputus saat menjalankan uji diagnostik.', 'error');
       } finally {
         btnRun.disabled = false;
-        if (btnRunIcon) btnRunIcon.textContent = '🚀';
         if (btnRunLabel) btnRunLabel.textContent = 'Jalankan Uji Coba';
       }
     });
@@ -1794,7 +1785,6 @@ async function renderAdminDashboard() {
     if (!Array.isArray(events) || !events.length) {
       grid.innerHTML = `
         <div class="card" style="text-align:center;padding:40px;grid-column:1/-1">
-          <div style="font-size:48px;margin-bottom:12px">🏁</div>
           <p style="color:var(--text-secondary);margin-bottom:16px">Belum ada event. Buat event pertama Anda!</p>
           <button class="btn btn-primary" onclick="Router.navigate('/winata/events/new')">+ Buat Event</button>
         </div>
@@ -1807,12 +1797,12 @@ async function renderAdminDashboard() {
     const indicator = document.getElementById('activeRidersIndicator');
     if (indicator) {
       if (activeEvents.length > 0) {
-        indicator.textContent = `🟢 ${activeRidersCount.toLocaleString()} Rider Aktif (${activeEvents.length} Event Berjalan)`;
+        indicator.textContent = `${activeRidersCount.toLocaleString()} Rider Aktif (${activeEvents.length} Event Berjalan)`;
         indicator.style.color = '#047857';
         indicator.style.background = '#ECFDF5';
         indicator.style.border = '1px solid #A7F3D0';
       } else {
-        indicator.textContent = '⚪ 0 Rider Aktif (Tidak Ada Event Berjalan)';
+        indicator.textContent = '0 Rider Aktif (Tidak Ada Event Berjalan)';
         indicator.style.color = '#6B7280';
         indicator.style.background = '#F3F4F6';
         indicator.style.border = '1px solid #E5E7EB';
@@ -1829,29 +1819,29 @@ async function renderAdminDashboard() {
           </div>
           <div class="event-meta">
             <div class="event-meta-row">
-              <span>📅 Tanggal:</span>
+              <span>Tanggal:</span>
               <strong style="color:#0D1117">${escapeHtml(ev.date)}</strong>
             </div>
             <div class="event-meta-row">
-              <span>📍 Lintasan:</span>
-              <strong style="color:${ev.gpx_path ? '#047857' : '#D97706'}">${ev.gpx_path ? '✅ GPX Terpasang' : '⚠️ Belum Ada GPX'}</strong>
+              <span>Lintasan:</span>
+              <strong style="color:${ev.gpx_path ? '#047857' : '#D97706'}">${ev.gpx_path ? '✓ GPX Terpasang' : 'Belum Ada GPX'}</strong>
             </div>
             <div class="event-meta-row">
-              <span>🔐 Akses Rider:</span>
+              <span>Akses Rider:</span>
               <strong style="color:${ev.access_pin_required ? '#B91C1C' : '#047857'}">${ev.access_pin_required ? 'PIN Aktif (dibatasi)' : 'Terbuka'}</strong>
             </div>
           </div>
         </div>
         <div class="event-actions">
           <button class="btn btn-primary" style="font-size:12px;padding:7px 14px"
-                  onclick="Router.navigate('/winata/events/${ev.id}')">⚙️ Kelola Event</button>
+                  onclick="Router.navigate('/winata/events/${ev.id}')">Kelola Event</button>
           <a class="btn btn-outline" style="font-size:12px;padding:7px 14px"
-             href="/watch/${ev.id}?admin=1" target="_blank" rel="noopener">🗺️ Live Map</a>
+             href="/watch/${ev.id}?admin=1" target="_blank" rel="noopener">Live Map</a>
           <a class="btn btn-outline" style="font-size:12px;padding:7px 14px"
-             href="/events/${ev.id}/results" target="_blank" rel="noopener">🏆 Hasil &amp; Brevet</a>
+             href="/events/${ev.id}/results" target="_blank" rel="noopener">Hasil &amp; Brevet</a>
           <button type="button" class="btn btn-outline btn-delete-event" style="font-size:12px;padding:7px 12px;color:#DC2626;border-color:#FCA5A5"
                   data-event-id="${ev.id}" data-event-name="${escapeHtml(ev.name)}"
-                  title="Hapus Event Ini">🗑️ Hapus</button>
+                  title="Hapus Event Ini">Hapus</button>
         </div>
       </div>
     `).join('');

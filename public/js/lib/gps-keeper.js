@@ -114,7 +114,7 @@ const GpsKeeper = (() => {
       const accStr = latestAccuracy != null ? `±${Math.round(latestAccuracy)}m` : 'GPS';
 
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: `🚴 CycloPon GPS (${speedStr} km/h • KM ${distStr})`,
+        title: `CycloPon GPS (${speedStr} km/h • KM ${distStr})`,
         artist: `BIB #${currentRider.bib} ${currentRider.name}`,
         album: `${currentEvent ? currentEvent.name : 'Live Tracking'} • Akurasi ${accStr}`
       });

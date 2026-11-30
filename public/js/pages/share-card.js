@@ -22,10 +22,10 @@ function renderSharePage() {
   const renderer = window.CardRenderer;
 
   const ROLE_BADGES = {
-    rider: '🚴 Rider',
-    sweeper: '🧹 Sweeper',
-    marshall: '🏍️ Marshall',
-    medic: '🚑 Medis'
+    rider: 'Rider',
+    sweeper: 'Sweeper',
+    marshall: 'Marshall',
+    medic: 'Medis'
   };
 
   app.innerHTML = `
@@ -773,7 +773,7 @@ function renderSharePage() {
       try {
         const blob = await getPngBlob();
         downloadBlob(blob, fileNameForExport());
-        showToast('Poster PNG siap diposting 🚴', 'success');
+        showToast('Poster PNG siap diposting', 'success');
       } catch (err) {
         showToast(err && err.message ? err.message : 'Gagal mengunduh PNG.', 'error');
       } finally {

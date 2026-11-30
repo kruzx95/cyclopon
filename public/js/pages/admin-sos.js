@@ -18,15 +18,15 @@ async function renderAdminSos() {
         <div class="page-header">
           <div class="page-header-title-col">
             <span class="page-header-tag">// EMERGENCY RESPONSE &middot; SOS CONSOLE</span>
-            <h1>🚨 Pusat Peringatan SOS</h1>
+            <h1>Pusat Peringatan SOS</h1>
             <p class="sos-page-subtitle">
               Pantau setiap sinyal darurat yang dikirim rider. Segera hubungi rider, buka lokasi terakhirnya, lalu tandai selesai setelah ditangani.
             </p>
           </div>
           <div class="sos-console-toolbar">
             <button class="btn btn-outline" id="sosRefreshBtn" title="Muat ulang data SOS">↻ Segarkan</button>
-            <button class="btn btn-outline" id="sosMuteBtn" title="Heningkan atau bunyikan sirene">🔇 Heningkan Sirene</button>
-            <button class="btn btn-primary btn-sos-notif" id="sosNotifBtn" title="Aktifkan notifikasi browser">🔔 Aktifkan Notifikasi SOS</button>
+            <button class="btn btn-outline" id="sosMuteBtn" title="Heningkan atau bunyikan sirene">Heningkan Sirene</button>
+            <button class="btn btn-primary btn-sos-notif" id="sosNotifBtn" title="Aktifkan notifikasi browser">Aktifkan Notifikasi SOS</button>
           </div>
         </div>
 
@@ -208,7 +208,6 @@ async function renderAdminSos() {
     if (alerts.length === 0) {
       activeListEl.innerHTML = `
         <div class="sos-empty-state">
-          <div class="sos-empty-icon">✅</div>
           <div>
             <h3>Tidak ada SOS aktif</h3>
             <p>Semua sinyal darurat rider sudah ditangani. Halaman ini otomatis diperbarui setiap 3,5 detik.</p>
@@ -222,7 +221,6 @@ async function renderAdminSos() {
     if (visible.length === 0) {
       activeListEl.innerHTML = `
         <div class="sos-empty-state">
-          <div class="sos-empty-icon">🔎</div>
           <div>
             <h3>Tidak ada hasil</h3>
             <p>Tidak ada insiden yang cocok dengan pencarian "${escapeHtml(searchTerm)}".</p>
@@ -251,18 +249,18 @@ async function renderAdminSos() {
             <strong class="sos-item-name">${name}</strong>
             <span class="sos-item-event">${eventName}</span>
             <span class="sos-item-time" title="${escapeHtml(formatClock(alert.created_at))}">
-              ⏱ ${timeAgo(alert.created_at)} <span class="sos-item-clock">· ${escapeHtml(formatClock(alert.created_at))}</span>
+              ${timeAgo(alert.created_at)} <span class="sos-item-clock">· ${escapeHtml(formatClock(alert.created_at))}</span>
             </span>
           </div>
           <p class="sos-item-message">${message}</p>
           <div class="sos-item-meta">
-            <span>📞 ${phone}</span>
-            <span>📍 ${escapeHtml(gpsText(alert))}</span>
+            <span>Telp: ${phone}</span>
+            <span>GPS: ${escapeHtml(gpsText(alert))}</span>
           </div>
           <div class="sos-item-actions">
-            ${wa ? `<a href="${wa}" target="_blank" rel="noopener" class="btn-sos-action wa">💬 Hubungi Rider</a>` : ''}
-            ${map ? `<a href="${map}" target="_blank" rel="noopener" class="btn-sos-action map">🗺️ Live Map</a>` : ''}
-            ${gps ? `<a href="${gps}" target="_blank" rel="noopener" class="btn-sos-action gps">📌 Lokasi GPS</a>` : ''}
+            ${wa ? `<a href="${wa}" target="_blank" rel="noopener" class="btn-sos-action wa">Hubungi Rider</a>` : ''}
+            ${map ? `<a href="${map}" target="_blank" rel="noopener" class="btn-sos-action map">Live Map</a>` : ''}
+            ${gps ? `<a href="${gps}" target="_blank" rel="noopener" class="btn-sos-action gps">Lokasi GPS</a>` : ''}
             <button type="button" onclick="AdminSosMonitor.resolveAlert(${Number(alert.id)})" class="btn-sos-action resolve">✓ Tandai Selesai</button>
           </div>
         </article>
@@ -277,7 +275,6 @@ async function renderAdminSos() {
       historyHintEl.textContent = 'Belum ada riwayat';
       historyListEl.innerHTML = `
         <div class="sos-empty-state is-compact">
-          <div class="sos-empty-icon">🗂️</div>
           <div>
             <h3>Belum ada riwayat SOS</h3>
             <p>Riwayat akan muncul setelah rider pernah mengirim sinyal darurat.</p>
@@ -302,7 +299,7 @@ async function renderAdminSos() {
           return `
             <div class="sos-history-row">
               <span class="sos-history-status ${resolved ? 'is-resolved' : 'is-active'}">
-                ${resolved ? '✓ SELESAI' : '🚨 AKTIF'}
+                ${resolved ? '✓ SELESAI' : 'AKTIF'}
               </span>
               <span class="sos-history-bib">${bib}</span>
               <span class="sos-history-name">${name}</span>
@@ -311,7 +308,7 @@ async function renderAdminSos() {
               <span class="sos-history-time" title="${escapeHtml(formatClock(alert.created_at))}">
                 ${escapeHtml(formatClock(alert.created_at))} · ${timeAgo(alert.created_at)}
               </span>
-              ${map ? `<a href="${map}" target="_blank" rel="noopener" class="sos-history-link">🗺️ Peta</a>` : '<span></span>'}
+              ${map ? `<a href="${map}" target="_blank" rel="noopener" class="sos-history-link">Peta</a>` : '<span></span>'}
             </div>
           `;
         }).join('')}
@@ -322,8 +319,8 @@ async function renderAdminSos() {
   function syncMuteButton() {
     if (!muteBtn || !window.AdminSosMonitor) return;
     muteBtn.textContent = window.AdminSosMonitor.isMuted
-      ? '🔊 Bunyikan Sirene'
-      : '🔇 Heningkan Sirene';
+      ? 'Bunyikan Sirene'
+      : 'Heningkan Sirene';
   }
 
   // ── Data loading ─────────────────────────────────────────────────────────
@@ -339,7 +336,6 @@ async function renderAdminSos() {
       if (historyListEl) {
         historyListEl.innerHTML = `
           <div class="sos-empty-state is-compact">
-            <div class="sos-empty-icon">⚠️</div>
             <div>
               <h3>Riwayat tidak dapat dimuat</h3>
               <p>Periksa koneksi ke server lalu klik "Segarkan".</p>
@@ -363,7 +359,7 @@ async function renderAdminSos() {
 
   refreshBtn?.addEventListener('click', async () => {
     refreshBtn.disabled = true;
-    refreshBtn.textContent = '⏳ Memuat...';
+    refreshBtn.textContent = 'Memuat...';
     try {
       if (window.AdminSosMonitor) await window.AdminSosMonitor.poll();
       await loadHistory();

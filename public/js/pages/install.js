@@ -65,7 +65,7 @@ function renderInstallPage() {
         <!-- ── Hero Card ── -->
         <section class="install-hero">
           <div>
-            <span class="install-eyebrow">⚡ PROGRESSIVE WEB APP (PWA)</span>
+            <span class="install-eyebrow">PROGRESSIVE WEB APP (PWA)</span>
             <h1 class="install-hero-title">Pasang CycloPon di <span>Layar Utama HP</span></h1>
             <p class="install-hero-desc">
               Akses Live Map, Cockpit Rider, dan Ride Card langsung seperti aplikasi native tanpa perlu mengunduh lewat Play Store atau App Store. Ringan, cepat, dan layar penuh.
@@ -91,15 +91,15 @@ function renderInstallPage() {
         <!-- ── Platform Selector Tabs ── -->
         <div class="install-platform-tabs" role="tablist" aria-label="Pilih jenis perangkat">
           <button type="button" class="install-tab-btn ${defaultTab === 'android' ? 'active' : ''}" data-install-tab="android" role="tab" aria-selected="${defaultTab === 'android'}">
-            <span>🤖 Android (Chrome)</span>
+            <span>Android (Chrome)</span>
             ${isAndroid ? '<span class="install-tab-badge">Perangkat Anda</span>' : ''}
           </button>
           <button type="button" class="install-tab-btn ${defaultTab === 'ios' ? 'active' : ''}" data-install-tab="ios" role="tab" aria-selected="${defaultTab === 'ios'}">
-            <span>🍎 iPhone / iPad (Safari)</span>
+            <span>iPhone / iPad (Safari)</span>
             ${isIOS ? '<span class="install-tab-badge">Perangkat Anda</span>' : ''}
           </button>
           <button type="button" class="install-tab-btn ${defaultTab === 'desktop' ? 'active' : ''}" data-install-tab="desktop" role="tab" aria-selected="${defaultTab === 'desktop'}">
-            <span>💻 Laptop / Desktop</span>
+            <span>Laptop / Desktop</span>
             ${!isIOS && !isAndroid ? '<span class="install-tab-badge">Perangkat Anda</span>' : ''}
           </button>
         </div>
@@ -109,7 +109,6 @@ function renderInstallPage() {
              ══════════════════════════════════════════════════ -->
         <section class="install-panel ${defaultTab === 'android' ? 'active' : ''}" id="installPanel-android" role="tabpanel">
           <div class="install-warning-banner">
-            <span class="install-warning-icon">💡</span>
             <div>
               <strong>Buka melalui Google Chrome:</strong> Jika Anda membuka link CycloPon dari dalam WhatsApp atau Instagram, ketuk menu kanan atas lalu pilih <strong>"Buka di Chrome"</strong> terlebih dahulu.
             </div>
@@ -129,7 +128,6 @@ function renderInstallPage() {
                 <span class="mockup-caption">Tampilan Atas Chrome</span>
                 <div class="mockup-chrome-bar">
                   <div class="mockup-url-pill">
-                    <span>🔒</span>
                     <span>cyclopon.com</span>
                   </div>
                   <span class="mockup-tap-target" title="Ketuk ikon titik tiga">
@@ -164,7 +162,7 @@ function renderInstallPage() {
                     </svg>
                     <span>Tambahkan ke Layar utama / Install</span>
                   </div>
-                  <div class="mockup-menu-row">⚙ Setelan</div>
+                  <div class="mockup-menu-row">Setelan</div>
                 </div>
               </div>
             </article>
@@ -202,7 +200,6 @@ function renderInstallPage() {
              ══════════════════════════════════════════════════ -->
         <section class="install-panel ${defaultTab === 'ios' ? 'active' : ''}" id="installPanel-ios" role="tabpanel">
           <div class="install-warning-banner">
-            <span class="install-warning-icon">⚠️</span>
             <div>
               <strong>Wajib Menggunakan Browser Safari:</strong> Apple iOS hanya mengizinkan instalasi aplikasi web melalui browser bawaan <strong>Safari</strong>. Jika Anda membuka dari WhatsApp, ketuk ikon kompas Safari di pojok kanan bawah terlebih dahulu.
             </div>
@@ -213,7 +210,7 @@ function renderInstallPage() {
             <article class="install-step-card">
               <div class="install-step-head">
                 <span class="install-step-num">1</span>
-                <h2 class="install-step-title">Ketuk Ikon Share (⬆)</h2>
+                <h2 class="install-step-title">Ketuk Ikon Share</h2>
               </div>
               <p class="install-step-desc">
                 Pada bilah menu bagian bawah browser Safari, ketuk ikon <strong>Share</strong> (kotak dengan tanda panah mengarah ke atas).
@@ -230,8 +227,8 @@ function renderInstallPage() {
                       <line x1="12" y1="2" x2="12" y2="15"></line>
                     </svg>
                   </span>
-                  <span style="font-size:13px">📖</span>
-                  <span style="font-size:13px">❏</span>
+                  <span style="font-size:11px;font-weight:700">Bookmark</span>
+                  <span style="font-size:11px;font-weight:700">Tab</span>
                 </div>
               </div>
             </article>
@@ -248,7 +245,7 @@ function renderInstallPage() {
               <div class="install-visual-box" aria-hidden="true">
                 <span class="mockup-caption">Menu Share iOS</span>
                 <div class="mockup-menu-list">
-                  <div class="mockup-menu-row">❐ Copy Link</div>
+                  <div class="mockup-menu-row">Copy Link</div>
                   <div class="mockup-menu-row highlight">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                       <rect x="3" y="3" width="18" height="18" rx="4"></rect>
@@ -257,7 +254,7 @@ function renderInstallPage() {
                     </svg>
                     <span>Add to Home Screen</span>
                   </div>
-                  <div class="mockup-menu-row">★ Add Bookmark</div>
+                  <div class="mockup-menu-row">Add Bookmark</div>
                 </div>
               </div>
             </article>
@@ -309,7 +306,6 @@ function renderInstallPage() {
                 <span class="mockup-caption">Address Bar Browser Desktop</span>
                 <div class="mockup-chrome-bar">
                   <div class="mockup-url-pill">
-                    <span>🔒</span>
                     <span>https://cyclopon.com</span>
                   </div>
                   <span class="mockup-tap-target" title="Klik ikon Install">
@@ -354,19 +350,19 @@ function renderInstallPage() {
         <!-- ── Helpful Tips ── -->
         <section class="install-tips-grid" aria-label="Pertanyaan umum instalasi PWA">
           <div class="install-tip-card">
-            <h3 class="install-tip-title">📱 Link Dibuka dari WhatsApp?</h3>
+            <h3 class="install-tip-title">Link Dibuka dari WhatsApp?</h3>
             <p class="install-tip-text">
               Browser bawaan WhatsApp tidak mendukung tombol Install. Ketuk menu pojok kanan lalu pilih <strong>Buka di Chrome / Safari</strong> terlebih dahulu.
             </p>
           </div>
           <div class="install-tip-card">
-            <h3 class="install-tip-title">⚡ Bedanya dengan Traccar Client?</h3>
+            <h3 class="install-tip-title">Bedanya dengan Traccar Client?</h3>
             <p class="install-tip-text">
               Aplikasi web <strong>CycloPon</strong> dipakai untuk melihat Live Map, Cockpit, &amp; SOS. Untuk pelacakan GPS latar belakang saat layar mati, tetap aktifkan juga aplikasi <strong>Traccar Client</strong> sesuai Panduan.
             </p>
           </div>
           <div class="install-tip-card">
-            <h3 class="install-tip-title">🔄 Selalu Otomatis Update</h3>
+            <h3 class="install-tip-title">Selalu Otomatis Update</h3>
             <p class="install-tip-text">
               Anda tidak perlu update manual seperti app store. Setiap ada pembaruan peta atau fitur baru, aplikasi PWA otomatis memperbarui diri di latar belakang.
             </p>
@@ -433,7 +429,7 @@ function renderInstallPage() {
     if (window.__deferredInstallPrompt) {
       actionSlot.innerHTML = `
         <button type="button" class="btn-pwa-direct" id="btnTriggerPwaInstall">
-          <span>📲 Install Aplikasi Sekarang</span>
+          <span>Install Aplikasi Sekarang</span>
         </button>
         <div class="install-status-note">Siap dipasang langsung ke perangkat Anda dalam 1 klik.</div>
       `;

@@ -354,7 +354,7 @@ function formatCaption(model) {
   }
   if (model.stats.elevGainM > 0) parts.push(`${model.stats.elevGainM} m elevasi`);
   const title = model.title || 'Ride Card';
-  return `${title} — ${parts.join(' · ')}. Dibuat dengan CycloPon 🚴`;
+  return `${title} — ${parts.join(' · ')}. Dibuat dengan CycloPon`;
 }
 
 function normalizeTrackPoint(raw) {

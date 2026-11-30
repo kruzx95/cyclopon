@@ -32,7 +32,7 @@ async function renderAdminEventReports(params = {}) {
         <div class="page-header" style="flex-wrap:wrap;gap:16px">
           <div class="page-header-title-col">
             <span class="page-header-tag">// TELEMETRY AUDIT &amp; INCIDENT INVESTIGATION</span>
-            <h1 style="margin:4px 0">📑 Laporan &amp; Riwayat Event</h1>
+            <h1 style="margin:4px 0">Laporan &amp; Riwayat Event</h1>
             <p style="color:#6B7280;font-size:13px;margin:0">
               Audit history pergerakan rider, pelacakan posisi terakhir (Last Known Position), dan investigasi rider idle atau hilang kontak.
             </p>
@@ -47,15 +47,15 @@ async function renderAdminEventReports(params = {}) {
             </div>
 
             <button id="btnRefreshReport" class="btn btn-outline" style="font-size:12px;padding:7px 12px;display:flex;align-items:center;gap:6px" title="Muat Ulang Data">
-              <span>🔄</span> Refresh
+              Refresh
             </button>
 
             <button id="btnExportCsv" class="btn btn-primary" style="font-size:12px;padding:7px 14px;display:flex;align-items:center;gap:6px" title="Unduh Rekapitulasi CSV">
-              <span>📥</span> Unduh CSV
+              Unduh CSV
             </button>
 
             <a id="btnLiveMapLink" href="/watch/1" data-link class="btn btn-outline" style="font-size:12px;padding:7px 12px;display:flex;align-items:center;gap:6px" title="Buka Live Map">
-              <span>🗺️</span> Live Map
+              Live Map
             </a>
           </div>
         </div>
@@ -69,25 +69,25 @@ async function renderAdminEventReports(params = {}) {
           </div>
 
           <div class="card" style="padding:14px;border-left:4px solid #10B981">
-            <div style="font-size:11px;font-weight:800;color:#059669;text-transform:uppercase;letter-spacing:0.04em">🟢 Aktif Gowes</div>
+            <div style="font-size:11px;font-weight:800;color:#059669;text-transform:uppercase;letter-spacing:0.04em">Aktif Gowes</div>
             <div id="statMovingRiders" style="font-size:24px;font-weight:900;color:#059669;margin-top:4px">0</div>
             <div style="font-size:11px;color:#6B7280;margin-top:2px">Sinyal &le; 90 detik</div>
           </div>
 
           <div class="card" style="padding:14px;border-left:4px solid #F59E0B">
-            <div style="font-size:11px;font-weight:800;color:#D97706;text-transform:uppercase;letter-spacing:0.04em">🟠 Sedang Idle</div>
+            <div style="font-size:11px;font-weight:800;color:#D97706;text-transform:uppercase;letter-spacing:0.04em">Sedang Idle</div>
             <div id="statIdleRiders" style="font-size:24px;font-weight:900;color:#D97706;margin-top:4px">0</div>
             <div style="font-size:11px;color:#6B7280;margin-top:2px">Diam / 90s - 5m</div>
           </div>
 
           <div class="card" style="padding:14px;border-left:4px solid #64748B">
-            <div style="font-size:11px;font-weight:800;color:#64748B;text-transform:uppercase;letter-spacing:0.04em">⚪ Hilang Kontak</div>
+            <div style="font-size:11px;font-weight:800;color:#64748B;text-transform:uppercase;letter-spacing:0.04em">Hilang Kontak</div>
             <div id="statOfflineRiders" style="font-size:24px;font-weight:900;color:#475569;margin-top:4px">0</div>
             <div style="font-size:11px;color:#6B7280;margin-top:2px">Blank Spot &gt; 5m</div>
           </div>
 
           <div class="card" style="padding:14px;border-left:4px solid #EF4444">
-            <div style="font-size:11px;font-weight:800;color:#DC2626;text-transform:uppercase;letter-spacing:0.04em">🚨 Darurat SOS</div>
+            <div style="font-size:11px;font-weight:800;color:#DC2626;text-transform:uppercase;letter-spacing:0.04em">Darurat SOS</div>
             <div id="statSosAlerts" style="font-size:24px;font-weight:900;color:#DC2626;margin-top:4px">0</div>
             <div style="font-size:11px;color:#6B7280;margin-top:2px">Butuh penanganan</div>
           </div>
@@ -97,7 +97,6 @@ async function renderAdminEventReports(params = {}) {
         <div class="card" style="margin-bottom:24px;padding:0;overflow:hidden;border:1px solid #E5E7EB;box-shadow:0 4px 12px rgba(0,0,0,0.04)">
           <div style="padding:14px 18px;background:#F9FAFB;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
             <div style="display:flex;align-items:center;gap:10px">
-              <span style="font-size:18px">🗺️</span>
               <div>
                 <h3 style="margin:0;font-size:14px;font-weight:800;color:#111827">Peta Posisi Terakhir &amp; Jejak Lintasan (Last Known Position)</h3>
                 <span id="mapSubtitle" style="font-size:11px;color:#6B7280">Memuat rute dan titik jejak rider...</span>
@@ -111,21 +110,20 @@ async function renderAdminEventReports(params = {}) {
                   Semua Posisi
                 </button>
                 <button type="button" class="map-filter-btn" data-map-filter="attention" style="border:none;background:transparent;color:#4B5563;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer">
-                  ⚠️ Idle &amp; Hilang Kontak
+                  Idle &amp; Hilang Kontak
                 </button>
               </div>
 
               <button id="btnResetMapZoom" class="btn btn-outline" style="font-size:11px;padding:5px 9px">
-                🔍 Reset Zoom
+                Reset Zoom
               </button>
 
               <button id="btnToggleReportReplay" class="btn btn-outline" style="font-size:11px;padding:5px 11px;font-weight:800;display:inline-flex;align-items:center;gap:6px;background:#FFFFFF;border:1.5px solid #0D1117;color:#0D1117;cursor:pointer" title="Buka Kontrol Replay Time Machine">
-                <span>⏱️</span>
                 <span id="btnReportReplayText">Replay Perjalanan</span>
               </button>
 
               <button id="btnResetEventGps" class="btn btn-outline" style="font-size:11px;padding:5px 9px;color:#EF4444;border-color:rgba(239,68,68,0.4)" title="Bersihkan seluruh riwayat jejak GPS untuk event ini (Reset Data Uji Coba)">
-                🗑️ Reset Jejak GPS
+                Reset Jejak GPS
               </button>
 
               <button id="btnClearTrail" class="btn btn-outline" style="font-size:11px;padding:5px 9px;display:none">
@@ -138,7 +136,7 @@ async function renderAdminEventReports(params = {}) {
             <div id="reportMap" style="width:100%;height:100%"></div>
             
             <div id="mapTrailBadge" style="display:none;position:absolute;bottom:14px;left:14px;z-index:1000;background:rgba(13,17,23,0.92);color:#FFFFFF;padding:6px 12px;border-radius:8px;font-size:11.5px;font-weight:800;border:1px solid rgba(255,255,255,0.2);box-shadow:0 4px 12px rgba(0,0,0,0.3)">
-              <span>📍 Menampilkan jejak rekam pergerakan rider</span>
+              <span>Menampilkan jejak rekam pergerakan rider</span>
             </div>
 
             <!-- Time Machine Replay Floating Control Bar for Admin Audit -->
@@ -177,7 +175,7 @@ async function renderAdminEventReports(params = {}) {
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:12px">
             <div>
               <h2 style="font-size:15px;font-weight:800;color:#111827;margin:0">
-                📋 Daftar Status &amp; Posisi Terakhir Setiap Rider
+                Daftar Status &amp; Posisi Terakhir Setiap Rider
               </h2>
               <p style="font-size:12px;color:#6B7280;margin:2px 0 0 0">
                 Klik tombol <strong>"Fokus di Peta"</strong> untuk langsung melihat titik koordinat dan rute perjalanan rider yang bersangkutan.
@@ -191,10 +189,10 @@ async function renderAdminEventReports(params = {}) {
 
               <div style="display:flex;gap:4px;flex-wrap:wrap">
                 <button type="button" class="tbl-filter-pill active" data-filter="all">Semua</button>
-                <button type="button" class="tbl-filter-pill" data-filter="idle">🟠 Idle</button>
-                <button type="button" class="tbl-filter-pill" data-filter="offline">⚪ Hilang Kontak</button>
-                <button type="button" class="tbl-filter-pill" data-filter="sos">🚨 SOS</button>
-                <button type="button" class="tbl-filter-pill" data-filter="moving">🟢 Gowes</button>
+                <button type="button" class="tbl-filter-pill" data-filter="idle">Idle</button>
+                <button type="button" class="tbl-filter-pill" data-filter="offline">Hilang Kontak</button>
+                <button type="button" class="tbl-filter-pill" data-filter="sos">SOS</button>
+                <button type="button" class="tbl-filter-pill" data-filter="moving">Gowes</button>
               </div>
             </div>
           </div>
@@ -307,7 +305,7 @@ async function renderAdminEventReports(params = {}) {
 
       selectEl.innerHTML = allEvents.map(ev => `
         <option value="${ev.id}">
-          ${ev.name} (${ev.date}) ${ev.active ? '🟢 AKTIF' : '⚪ SELESAI'}
+          ${ev.name} (${ev.date}) · ${ev.active ? 'AKTIF' : 'SELESAI'}
         </option>
       `).join('');
 
@@ -440,13 +438,13 @@ async function renderAdminEventReports(params = {}) {
 
       let statusKey = 'nodata';
       let statusText = 'Belum Ada Data';
-      let statusBadge = '⚪';
+      let statusBadge = '●';
       let statusClass = 'status-nodata';
 
       if (sosAlert) {
         statusKey = 'sos';
-        statusText = `🚨 SOS: ${sosTypeMeta(sosAlert.type).label}`;
-        statusBadge = '🚨';
+        statusText = `SOS: ${sosTypeMeta(sosAlert.type).label}`;
+        statusBadge = '●';
         statusClass = 'status-sos';
       } else if (lastPoint) {
         const elapsedSec = Math.max(0, Math.floor((Date.now() - new Date(lastPoint.recorded_at).getTime()) / 1000));
@@ -456,23 +454,23 @@ async function renderAdminEventReports(params = {}) {
           if (speed > 2) {
             statusKey = 'moving';
             statusText = `Gowes (${speed.toFixed(1)} km/h)`;
-            statusBadge = '🟢';
+            statusBadge = '●';
             statusClass = 'status-moving';
           } else {
             statusKey = 'idle';
             statusText = 'Berhenti / Diam';
-            statusBadge = '🟠';
+            statusBadge = '●';
             statusClass = 'status-idle';
           }
         } else if (elapsedSec <= 300) {
           statusKey = 'idle';
           statusText = `Idle (${Math.round(elapsedSec / 60)}m lalu)`;
-          statusBadge = '🟠';
+          statusBadge = '●';
           statusClass = 'status-idle';
         } else {
           statusKey = 'offline';
           statusText = `Hilang Kontak (${formatTimeAgo(lastPoint.recorded_at)})`;
-          statusBadge = '⚪';
+          statusBadge = '●';
           statusClass = 'status-offline';
         }
       }
@@ -521,11 +519,11 @@ async function renderAdminEventReports(params = {}) {
 
       let statusPill = '';
       if (sosAlert) {
-        statusPill = `<div style="position:absolute;top:-36px;left:50%;transform:translateX(-50%);background:#EF4444;color:#FFF;font-size:9px;font-weight:900;padding:2px 7px;border-radius:100px;white-space:nowrap;box-shadow:0 0 10px #EF4444">🚨 SOS</div>`;
+        statusPill = `<div style="position:absolute;top:-36px;left:50%;transform:translateX(-50%);background:#EF4444;color:#FFF;font-size:9px;font-weight:900;padding:2px 7px;border-radius:100px;white-space:nowrap;box-shadow:0 0 10px #EF4444">SOS</div>`;
       } else if (isOffline) {
-        statusPill = `<div style="position:absolute;top:-36px;left:50%;transform:translateX(-50%);background:#475569;color:#F1F5F9;font-size:8px;font-weight:800;padding:1px 6px;border-radius:100px;white-space:nowrap;border:1px solid rgba(255,255,255,0.25)">⚪ HILANG KONTAK</div>`;
+        statusPill = `<div style="position:absolute;top:-36px;left:50%;transform:translateX(-50%);background:#475569;color:#F1F5F9;font-size:8px;font-weight:800;padding:1px 6px;border-radius:100px;white-space:nowrap;border:1px solid rgba(255,255,255,0.25)">HILANG KONTAK</div>`;
       } else if (isIdle) {
-        statusPill = `<div style="position:absolute;top:-36px;left:50%;transform:translateX(-50%);background:#D97706;color:#FFF;font-size:8px;font-weight:800;padding:1px 6px;border-radius:100px;white-space:nowrap;box-shadow:0 2px 6px rgba(217,119,6,0.3)">⏸️ IDLE</div>`;
+        statusPill = `<div style="position:absolute;top:-36px;left:50%;transform:translateX(-50%);background:#D97706;color:#FFF;font-size:8px;font-weight:800;padding:1px 6px;border-radius:100px;white-space:nowrap;box-shadow:0 2px 6px rgba(217,119,6,0.3)">IDLE</div>`;
       }
 
       const icon = L.divIcon({
@@ -570,10 +568,10 @@ async function renderAdminEventReports(params = {}) {
           </div>
 
           <div style="font-size:12px;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">
-            <div>📍 Jarak: <strong>${(lastPoint.distance_km || 0).toFixed(1)} km</strong></div>
-            <div>⚡ Speed: <strong>${(lastPoint.speed || 0).toFixed(1)} km/h</strong></div>
-            <div>⏱️ Waktu: <strong>${formatClockTime(lastPoint.recorded_at)}</strong></div>
-            <div>🔋 Sisa: <strong>${lastPoint.battery != null ? lastPoint.battery + '%' : '-'}</strong></div>
+            <div>Jarak: <strong>${(lastPoint.distance_km || 0).toFixed(1)} km</strong></div>
+            <div>Speed: <strong>${(lastPoint.speed || 0).toFixed(1)} km/h</strong></div>
+            <div>Waktu: <strong>${formatClockTime(lastPoint.recorded_at)}</strong></div>
+            <div>Baterai: <strong>${lastPoint.battery != null ? lastPoint.battery + '%' : '-'}</strong></div>
           </div>
 
           <div style="font-size:11px;background:#F9FAFB;padding:6px 8px;border-radius:6px;color:#4B5563;margin-bottom:12px;font-family:var(--font-mono)">
@@ -583,11 +581,11 @@ async function renderAdminEventReports(params = {}) {
           <div style="display:flex;gap:6px;flex-direction:column">
             <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer"
                style="display:flex;align-items:center;justify-content:center;gap:6px;background:#2563EB;color:#FFF;padding:7px 10px;border-radius:6px;font-size:11.5px;font-weight:700;text-decoration:none;text-align:center">
-              <span>🚗</span> Buka di Google Maps
+              Buka di Google Maps
             </a>
             <button onclick="window.drawRiderBreadcrumbs(${rider.id})"
                     style="display:flex;align-items:center;justify-content:center;gap:6px;background:#F3F4F6;border:1px solid #D1D5DB;color:#374151;padding:6px 10px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer">
-              <span>📈</span> Tampilkan Jejak Lintasan
+              Tampilkan Jejak Lintasan
             </button>
           </div>
         </div>
@@ -633,7 +631,7 @@ async function renderAdminEventReports(params = {}) {
     if (clearBtn) clearBtn.style.display = 'inline-block';
     if (badgeEl) {
       badgeEl.style.display = 'block';
-      badgeEl.innerHTML = `📍 Jejak Rekam GPS: <strong>#${escapeHtml(item.rider.bib)} ${escapeHtml(item.rider.name)}</strong> (${latlngs.length} titik)`;
+      badgeEl.innerHTML = `Jejak Rekam GPS: <strong>#${escapeHtml(item.rider.bib)} ${escapeHtml(item.rider.name)}</strong> (${latlngs.length} titik)`;
     }
 
     showToast(`✓ Menampilkan jejak lintasan #${item.rider.bib} (${latlngs.length} titik)`, 'success');
@@ -678,7 +676,7 @@ async function renderAdminEventReports(params = {}) {
     if (replayBar) replayBar.style.display = 'block';
 
     const btnReplayText = document.getElementById('btnReportReplayText');
-    if (btnReplayText) btnReplayText.textContent = '⏹ Hentikan Replay';
+    if (btnReplayText) btnReplayText.textContent = 'Hentikan Replay';
 
     const btnToggle = document.getElementById('btnToggleReportReplay');
     if (btnToggle) {
@@ -708,7 +706,7 @@ async function renderAdminEventReports(params = {}) {
     if (badgeEl) badgeEl.style.display = 'none';
 
     applyReportReplayFrame(reportReplayCurrentTime);
-    showToast('Mode Time Machine Replay aktif! Geser slider atau tekan Play ⏱️', 'info');
+    showToast('Mode Time Machine Replay aktif! Geser slider atau tekan Play', 'info');
   }
 
   function applyReportReplayFrame(timestampMs) {
@@ -806,7 +804,7 @@ async function renderAdminEventReports(params = {}) {
       if (btnPlay) btnPlay.textContent = '▶';
     } else {
       isReportReplayPlaying = true;
-      if (btnPlay) btnPlay.textContent = '⏸';
+      if (btnPlay) btnPlay.textContent = 'Pause';
 
       const durationMs = reportReplayMaxTime - reportReplayMinTime;
       const stepMs = Math.max(1000, 1000 * reportReplaySpeed * 2.5);
@@ -978,10 +976,10 @@ async function renderAdminEventReports(params = {}) {
             <div style="display:inline-flex;gap:6px;justify-content:flex-end">
               ${hasCoords ? `
                 <button type="button" onclick="window.focusRiderOnMap(${rider.id})" class="btn btn-outline" style="font-size:11px;padding:5px 9px" title="Fokuskan di Peta">
-                  🎯 Fokus di Peta
+                  Fokus di Peta
                 </button>
                 <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="font-size:11px;padding:5px 9px;text-decoration:none" title="Buka Navigasi Google Maps">
-                  🚗 Google Maps
+                  Google Maps
                 </a>
               ` : `
                 <span style="font-size:11px;color:#9CA3AF">Tanpa Sinyal</span>
@@ -1037,7 +1035,7 @@ async function renderAdminEventReports(params = {}) {
   // Reset Event GPS History Button
   document.getElementById('btnResetEventGps')?.addEventListener('click', async () => {
     const totalPts = eventHistory ? eventHistory.length : 0;
-    if (!confirm(`⚠️ PERINGATAN: Apakah Anda yakin ingin MENGHAPUS SEMUA titik jejak GPS (${totalPts} titik) untuk event ini?\n\nFitur ini berguna untuk membersihkan jejak uji coba/lama sebelum memulai gowes baru.`)) {
+    if (!confirm(`PERINGATAN: Apakah Anda yakin ingin MENGHAPUS SEMUA titik jejak GPS (${totalPts} titik) untuk event ini?\n\nFitur ini berguna untuk membersihkan jejak uji coba/lama sebelum memulai gowes baru.`)) {
       return;
     }
 

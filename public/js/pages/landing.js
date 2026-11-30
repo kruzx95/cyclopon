@@ -317,7 +317,7 @@ function renderLanding() {
       }
       if (dossierCode) {
         if (topEvent.access_pin_required) {
-          dossierCode.innerHTML = '<span style="color:#FCA5A5;font-weight:900">🔒 DIBATASI (PIN)</span>';
+          dossierCode.innerHTML = '<span style="color:#FCA5A5;font-weight:900">DIBATASI (PIN)</span>';
         } else {
           dossierCode.textContent = topEvent.active ? 'LIVE EVENT' : 'STAGE 01';
         }
@@ -346,7 +346,7 @@ function renderLanding() {
       const guideRosterBtn = document.getElementById('btnGuideOpenRoster');
       if (guideRosterBtn) {
         guideRosterBtn.setAttribute('href', `/events/${topEvent.id}`);
-        guideRosterBtn.innerHTML = `<span>👥 Buka Roster (${escapeHtml(topEvent.name)})</span><span>→</span>`;
+        guideRosterBtn.innerHTML = `<span>Buka Roster (${escapeHtml(topEvent.name)})</span><span>→</span>`;
         guideRosterBtn.onclick = (e) => {
           if (topEvent.access_pin_required) {
             const saved = sessionStorage.getItem('event_pin_' + topEvent.id);
@@ -503,7 +503,7 @@ function renderLanding() {
                 ` : ''}
                 ${ev.access_pin_required ? `
                   <span class="event-date-chip" style="font-weight:800;color:#B91C1C;background:#FEF2F2;border-color:#FCA5A5">
-                    <span>🔒 DIBATASI (PIN)</span>
+                    <span>DIBATASI (PIN)</span>
                   </span>
                 ` : ''}
                 ${ev.gpx_path ? `

@@ -52,7 +52,7 @@ async function renderRegisterPage(params) {
       <div class="register-container">
         <!-- Hero Section -->
         <div class="register-hero">
-          <div class="register-hero-tag">⚡ PENDAFTARAN PESERTA INSTAN</div>
+          <div class="register-hero-tag">PENDAFTARAN PESERTA INSTAN</div>
           <h1 class="register-hero-title">Gabung &amp; Pantau <span>Live di Peta</span></h1>
           <p class="register-hero-lead register-hero-desc">
             Cukup masukkan nama &amp; nomor WhatsApp. Nomor BIB diterbitkan otomatis, dan aplikasi Traccar Client ponsel Anda langsung siap disetting dalam 1 klik.
@@ -110,7 +110,6 @@ async function renderRegisterPage(params) {
           <div class="ticket-pass">
             <div class="ticket-pass-header">
               <div class="ticket-event-tag">
-                <span class="ticket-event-icon">🏁</span>
                 <span class="ticket-event-label" id="resEventLabel">Nama Event</span>
               </div>
               <span class="ticket-role-badge rider" id="resRoleBadge">PESERTA</span>
@@ -145,7 +144,6 @@ async function renderRegisterPage(params) {
           <!-- Traccar Auto-Setup Hub -->
           <div class="traccar-setup-box">
             <div class="traccar-setup-header">
-              <div class="traccar-setup-icon">📱</div>
               <div>
                 <div class="traccar-setup-title">Hubungkan GPS Traccar Client Ponsel</div>
                 <div class="traccar-setup-desc">
@@ -162,15 +160,15 @@ async function renderRegisterPage(params) {
               </div>
               <div class="interval-grid">
                 <button type="button" class="interval-pill-btn active" data-interval="45">
-                  <span class="interval-btn-sec">⚡ 45 Detik</span>
+                  <span class="interval-btn-sec">45 Detik</span>
                   <span class="interval-btn-desc">Standar Endurance (Hemat Baterai)</span>
                 </button>
                 <button type="button" class="interval-pill-btn" data-interval="30">
-                  <span class="interval-btn-sec">🚴 30 Detik</span>
+                  <span class="interval-btn-sec">30 Detik</span>
                   <span class="interval-btn-desc">Sedang</span>
                 </button>
                 <button type="button" class="interval-pill-btn" data-interval="15">
-                  <span class="interval-btn-sec">🔋 15 Detik</span>
+                  <span class="interval-btn-sec">15 Detik</span>
                   <span class="interval-btn-desc">Balap Sprint</span>
                 </button>
               </div>
@@ -182,7 +180,6 @@ async function renderRegisterPage(params) {
                 <span class="method-step-num">1</span> METODE TERCEPAT (1-KLIK)
               </div>
               <a id="btnTraccarDeepLink" href="#" class="btn-launch-traccar" target="_blank" rel="noopener noreferrer">
-                <span class="btn-launch-icon">⚡</span>
                 <div class="btn-launch-text">
                   <div class="btn-launch-main">Buka &amp; Setting Otomatis di Traccar Client</div>
                   <div class="btn-launch-sub">Langsung membuka aplikasi &amp; mengonfigurasi Server URL + Device ID</div>
@@ -275,7 +272,7 @@ async function renderRegisterPage(params) {
         <!-- Registration Form Card -->
         <div id="regFormCard" class="register-card">
           <div class="form-section-title">
-            <span>📝</span> Formulir Pendaftaran Rider
+            Formulir Pendaftaran Rider
           </div>
 
           <form id="riderRegForm" autocomplete="off">
@@ -285,8 +282,7 @@ async function renderRegisterPage(params) {
                 Pilih Event <span class="req">*</span>
               </label>
               <div class="reg-field-wrap">
-                <span class="reg-field-icon">🏁</span>
-                <select id="regEventSelect" class="form-select-reg" required>
+                <select id="regEventSelect" class="form-select-reg grp-input-plain" required>
                   <option value="">Memuat daftar event...</option>
                 </select>
                 <span class="reg-select-chevron">
@@ -304,8 +300,7 @@ async function renderRegisterPage(params) {
                 <span class="hint">(Sesuai KTP / Nama Panggilan Komunitas)</span>
               </label>
               <div class="reg-field-wrap">
-                <span class="reg-field-icon">👤</span>
-                <input type="text" id="regName" class="form-input-reg" placeholder="Contoh: Budi Santoso" required maxlength="60">
+                <input type="text" id="regName" class="form-input-reg grp-input-plain" placeholder="Contoh: Budi Santoso" required maxlength="60">
               </div>
             </div>
 
@@ -316,8 +311,7 @@ async function renderRegisterPage(params) {
                 <span class="hint">(Untuk konfirmasi panitia &amp; 4-digit PIN)</span>
               </label>
               <div class="reg-field-wrap">
-                <span class="reg-field-icon">📱</span>
-                <input type="tel" id="regPhone" class="form-input-reg" placeholder="Contoh: 081234567890" required pattern="[0-9+ -]{9,16}">
+                <input type="tel" id="regPhone" class="form-input-reg grp-input-plain" placeholder="Contoh: 081234567890" required pattern="[0-9+ -]{9,16}">
               </div>
             </div>
 
@@ -327,12 +321,11 @@ async function renderRegisterPage(params) {
                 Kategori Keikutsertaan
               </label>
               <div class="reg-field-wrap">
-                <span class="reg-field-icon">🚴</span>
-                <select id="regRole" class="form-select-reg">
+                <select id="regRole" class="form-select-reg grp-input-plain">
                   <option value="rider" selected>Peserta Balap / Touring (Rider)</option>
-                  <option value="sweeper">🧹 Official Sweeper (Penyapu Belakang)</option>
-                  <option value="marshall">🛡️ Race Marshall (Petugas Lintasan)</option>
-                  <option value="medic">🚑 Tim Medis / Evakuasi</option>
+                  <option value="sweeper">Official Sweeper (Penyapu Belakang)</option>
+                  <option value="marshall">Race Marshall (Petugas Lintasan)</option>
+                  <option value="medic">Tim Medis / Evakuasi</option>
                 </select>
                 <span class="reg-select-chevron">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -349,10 +342,7 @@ async function renderRegisterPage(params) {
                 <span class="hint">(Khusus event yang dikunci panitia)</span>
               </label>
               <div class="reg-field-wrap">
-                <span class="reg-field-icon" aria-hidden="true">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                </span>
-                <input type="password" id="regEventPin" class="form-input-reg" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Masukkan PIN akses dari panitia">
+                <input type="password" id="regEventPin" class="form-input-reg grp-input-plain" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Masukkan PIN akses dari panitia">
               </div>
               <p style="margin:6px 0 0;font-size:11.5px;line-height:1.45;color:#475569">
                 Event ini sedang dikunci panitia. Jika seharusnya terbuka untuk umum, panitia dapat mengosongkan PIN Akses Event di Panel Panitia.
@@ -361,7 +351,6 @@ async function renderRegisterPage(params) {
 
             <!-- Privacy Guarantee Banner -->
             <div class="privacy-notice">
-              <span style="font-size:16px">🔒</span>
               <span><strong>Jaminan Privasi:</strong> Nomor WhatsApp Anda dirahasiakan dan <strong>tidak akan ditampilkan di daftar publik</strong>. Hanya digunakan panitia untuk keperluan briefing atau darurat event.</span>
             </div>
 
@@ -370,7 +359,7 @@ async function renderRegisterPage(params) {
 
             <!-- Submit Button -->
             <button type="submit" id="btnSubmitReg" class="btn-submit-reg">
-              <span>⚡</span> DAFTAR EVENT SEKARANG →
+              DAFTAR EVENT SEKARANG
             </button>
           </form>
         </div>
@@ -379,12 +368,11 @@ async function renderRegisterPage(params) {
         <div class="roster-section">
           <div class="roster-header-row">
             <h2 class="roster-title">
-              <span>📋</span> Daftar Peserta Terdaftar
+              Daftar Peserta Terdaftar
               <span class="roster-count-badge" id="rosterCountBadge">0 Rider</span>
             </h2>
             <div class="roster-search-box">
-              <span class="roster-search-icon">🔍</span>
-              <input type="text" id="rosterSearchInput" class="roster-search-input" placeholder="Cari nama atau nomor BIB...">
+              <input type="text" id="rosterSearchInput" class="roster-search-input grp-search-plain" placeholder="Cari nama atau nomor BIB...">
             </div>
           </div>
 
@@ -922,7 +910,7 @@ async function renderRegisterPage(params) {
     }
 
     btnSubmit.disabled = true;
-    btnSubmit.innerHTML = `<span>⏳</span> Mendaftarkan...`;
+    btnSubmit.textContent = 'Mendaftarkan...';
 
     try {
       const res = await fetch('/api/auth/rider/register', {
@@ -994,7 +982,7 @@ async function renderRegisterPage(params) {
       errMsg.style.display = 'block';
     } finally {
       btnSubmit.disabled = false;
-      btnSubmit.innerHTML = `<span>⚡</span> DAFTAR EVENT SEKARANG →`;
+      btnSubmit.textContent = 'DAFTAR EVENT SEKARANG';
     }
   });
 

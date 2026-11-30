@@ -39,22 +39,22 @@ function escapeHtml(str) {
  */
 const SOS_TYPE_META = {
   MEDICAL: {
-    icon: '🚑',
+    icon: '',
     label: 'Medis / Cedera',
     defaultMessage: 'Rider mengalami cedera atau masalah medis dan membutuhkan bantuan segera.'
   },
   CRASH: {
-    icon: '💥',
+    icon: '',
     label: 'Tabrakan / Jatuh',
     defaultMessage: 'Rider mengalami tabrakan atau jatuh dan membutuhkan bantuan segera.'
   },
   MECHANICAL: {
-    icon: '🚲',
+    icon: '',
     label: 'Kerusakan Sepeda',
     defaultMessage: 'Rider mengalami kerusakan sepeda dan membutuhkan bantuan mekanik.'
   },
   EVACUATION: {
-    icon: '⚠️',
+    icon: '',
     label: 'Evakuasi / DNF',
     defaultMessage: 'Rider meminta evakuasi dan tidak dapat melanjutkan perjalanan.'
   }
@@ -68,19 +68,19 @@ const SOS_TYPE_META = {
 function sosTypeMeta(type) {
   const key = String(type == null ? '' : type).trim().toUpperCase();
   return SOS_TYPE_META[key] || {
-    icon: '🚨',
+    icon: '',
     label: key || 'Darurat',
     defaultMessage: 'Rider mengirim sinyal darurat dan membutuhkan bantuan.'
   };
 }
 
 /**
- * Friendly label with icon, e.g. "💥 Tabrakan / Jatuh".
+ * Friendly label for an SOS alert type, e.g. "Tabrakan / Jatuh".
  * @param {string} type
  */
 function sosTypeLabel(type) {
   const meta = sosTypeMeta(type);
-  return `${meta.icon} ${meta.label}`;
+  return meta.icon ? `${meta.icon} ${meta.label}` : meta.label;
 }
 
 /**
@@ -345,7 +345,6 @@ function promptEventAccess(event, onSuccess, options = {}) {
     <div class="event-pin-modal-card">
       <div class="event-pin-modal-header">
         <div style="display:flex;align-items:center;gap:10px">
-          <span style="font-size:24px">🔒</span>
           <div>
             <div style="font-family:ui-monospace,monospace;font-size:10px;font-weight:800;color:#B91C1C;letter-spacing:0.06em">// EVENT DIBATASI</div>
             <h3 style="font-size:17px;font-weight:900;color:#0D1117;margin:2px 0 0;letter-spacing:-0.02em">Akses Event Terkunci</h3>

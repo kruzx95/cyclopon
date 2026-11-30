@@ -1,5 +1,5 @@
 async function renderLiveMap(params) {
-  loadCss('/css/map.css?v=94');
+  loadCss('/css/map.css?v=95');
 
   const eventId = params.eventId;
   const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
@@ -104,7 +104,7 @@ async function renderLiveMap(params) {
             </div>
           </div>
           ${isAdmin ? `
-            <span class="badge badge-admin-mode" style="background:#0D1117;color:#FFF;border:1.5px solid #0D1117;font-size:10px;padding:3px 8px;border-radius:4px;font-weight:900;letter-spacing:0.06em;font-family:monospace">🛡️ PANITIA</span>
+            <span class="badge badge-admin-mode" style="background:#0D1117;color:#FFF;border:1.5px solid #0D1117;font-size:10px;padding:3px 8px;border-radius:4px;font-weight:900;letter-spacing:0.06em;font-family:monospace">PANITIA</span>
           ` : ''}
         </div>
 
@@ -128,11 +128,11 @@ async function renderLiveMap(params) {
       <!-- ── Dynamic Safety & Emergency Alert Bar ── -->
       <div id="liveEmergencyBar" class="live-emergency-bar" style="display:none">
         <div class="emergency-info-cluster">
-          <span class="emergency-badge">🚨 SOS DARURAT</span>
+          <span class="emergency-badge">SOS DARURAT</span>
           <span id="emergencyText">Memuat informasi darurat...</span>
         </div>
         <div class="emergency-actions">
-          <button class="btn-emergency-focus" id="btnFocusEmergency">🎯 Fokus Lokasi</button>
+          <button class="btn-emergency-focus" id="btnFocusEmergency">Fokus Lokasi</button>
           ${isAdmin ? `<button class="btn-emergency-resolve" id="btnResolveEmergency">✓ Selesai</button>` : ''}
         </div>
       </div>
@@ -148,7 +148,6 @@ async function renderLiveMap(params) {
         <div class="modal-card export-replay-modal">
           <div class="modal-header" style="padding:16px 20px;border-bottom:1px solid #E2E8F0;display:flex;align-items:center;justify-content:space-between">
             <div style="display:flex;align-items:center;gap:10px">
-              <span style="font-size:24px">🎥</span>
               <div>
                 <h3 style="margin:0;font-size:16px;font-weight:900;color:#0D1117">Ekspor Video Replay</h3>
                 <div style="font-size:11.5px;color:#64748B">Rekam pergerakan rute selayaknya screen recorder untuk dibagikan</div>
@@ -161,12 +160,10 @@ async function renderLiveMap(params) {
               <label style="font-size:11px;font-weight:800;text-transform:uppercase;color:#64748B;display:block;margin-bottom:8px">// PILIH METODE PEREKAMAN</label>
               <div class="export-mode-grid">
                 <div class="export-mode-card active" id="cardModeScreen">
-                  <div class="mode-icon">🖥️</div>
                   <div class="mode-title">Rekam Layar Peta</div>
                   <div class="mode-desc">Merekam langsung seluruh tampilan peta Leaflet dengan animasi marker halus, speedometer, dan leaderboard.</div>
                 </div>
                 <div class="export-mode-card" id="cardModeCanvas">
-                  <div class="mode-icon">📱</div>
                   <div class="mode-title">Video Animasi Story</div>
                   <div class="mode-desc">Video 15-20 detik format Story (9:16) vertikal elegan ala Strava/Relive. Cocok untuk HP &amp; medsos.</div>
                 </div>
@@ -176,7 +173,7 @@ async function renderLiveMap(params) {
             <div style="margin-bottom:16px" id="exportRiderFilterWrap">
               <label for="exportRiderSelect" style="font-size:11px;font-weight:800;text-transform:uppercase;color:#64748B;display:block;margin-bottom:8px">// TARGET REKAMAN (RIDER)</label>
               <select id="exportRiderSelect" style="width:100%;padding:9px 12px;border:1.5px solid #CBD5E1;border-radius:8px;font-size:13px;font-weight:700;color:#0D1117;background:#FFF;cursor:pointer">
-                <option value="all">🏁 Semua Rider (Race Overview)</option>
+                <option value="all">Semua Rider (Race Overview)</option>
               </select>
             </div>
 
@@ -201,7 +198,7 @@ async function renderLiveMap(params) {
           <div class="modal-footer" style="padding:14px 20px;display:flex;justify-content:flex-end;gap:10px;border-top:1px solid #E2E8F0;background:#F8FAFC">
             <button type="button" class="btn" id="btnCancelExportModal" style="padding:8px 16px;border-radius:6px;border:1px solid #CBD5E1;background:#FFF;font-weight:700">Batal</button>
             <button type="button" class="btn" id="btnStartExportVideo" style="padding:8px 18px;border-radius:6px;background:#E11D48;border:1px solid #BE123C;color:#FFF;font-weight:800">
-              🔴 Mulai Merekam
+              Mulai Merekam
             </button>
           </div>
         </div>
@@ -304,9 +301,9 @@ async function renderLiveMap(params) {
           <!-- ── Time Machine Replay Control Bar (Admin Only) ── -->
           <div id="replayControlBar" class="replay-control-bar" style="display:none">
             <div class="replay-bar-inner">
-              <button id="btnReplayPrevCp" class="replay-btn replay-nav-btn" title="Lompat ke Pos Checkpoint Sebelumnya" aria-label="CP Sebelumnya">⏮ CP</button>
-              <button id="btnReplayPlay" class="replay-play-btn" title="Play / Pause Replay" aria-label="Play / Pause">⏸</button>
-              <button id="btnReplayNextCp" class="replay-btn replay-nav-btn" title="Lompat ke Pos Checkpoint Berikutnya" aria-label="CP Berikutnya">CP ⏭</button>
+              <button id="btnReplayPrevCp" class="replay-btn replay-nav-btn" title="Lompat ke Pos Checkpoint Sebelumnya" aria-label="CP Sebelumnya">&laquo; CP</button>
+              <button id="btnReplayPlay" class="replay-play-btn" title="Play / Pause Replay" aria-label="Play / Pause">Pause</button>
+              <button id="btnReplayNextCp" class="replay-btn replay-nav-btn" title="Lompat ke Pos Checkpoint Berikutnya" aria-label="CP Berikutnya">CP &raquo;</button>
               <div class="replay-time-display">
                 <span class="replay-badge">WAKTU REPLAY</span>
                 <span id="replayClock" class="replay-clock">--:--:--</span>
@@ -324,8 +321,8 @@ async function renderLiveMap(params) {
                 <button class="replay-speed-btn" data-speed="16">16×</button>
                 <button class="replay-speed-btn" data-speed="32">32×</button>
               </div>
-              <button id="btnToggleReplayAutoSkip" class="replay-btn replay-skip-btn active" title="Otomatis lewati jeda waktu tanpa pergerakan (jam mati)">⏩ Skip Jeda</button>
-              <button id="btnExportReplayVideo" class="replay-btn replay-export-btn" title="Rekam & Ekspor Video Replay">🎥 Rekam Video</button>
+              <button id="btnToggleReplayAutoSkip" class="replay-btn replay-skip-btn active" title="Otomatis lewati jeda waktu tanpa pergerakan (jam mati)">Skip Jeda</button>
+              <button id="btnExportReplayVideo" class="replay-btn replay-export-btn" title="Rekam & Ekspor Video Replay">Rekam Video</button>
               <button id="btnExitReplay" class="replay-btn replay-exit-btn" title="Keluar dari Replay">✕ Kembali Live</button>
             </div>
           </div>
@@ -350,10 +347,10 @@ async function renderLiveMap(params) {
           <div id="riderPocketActivePill" class="rider-pocket-floating-pill" style="display:none">
             <div class="pocket-pill-info">
               <span class="pulse-dot-green"></span>
-              <span>🎒 <strong>Mode Kantong Aktif</strong></span>
+              <span><strong>Mode Kantong Aktif</strong></span>
             </div>
             <a href="/rider/cockpit" data-link class="btn-pocket-return-cockpit">
-              🚴 Cockpit →
+              Cockpit →
             </a>
           </div>
 
@@ -391,7 +388,7 @@ async function renderLiveMap(params) {
 
               <div class="elev-header-controls">
                 <button class="elev-tab-btn" id="btnToggleClimbsDrawer" title="Buka / Tutup Daftar Tanjakan Resmi">
-                  ⛰️ Tanjakan (<span id="climbCountBadge">0</span>)
+                  Tanjakan (<span id="climbCountBadge">0</span>)
                 </button>
                 <div class="elev-badge-pill">
                   <span>Elevation</span>
@@ -408,7 +405,7 @@ async function renderLiveMap(params) {
             <!-- ── Climb List Panel (ClimbPro Drawer) ── -->
             <div class="climb-list-panel collapsed" id="climbListPanel">
               <div class="climb-list-header">
-                <span>⛰️ DAFTAR TANJAKAN RESMI (CLIMBPRO)</span>
+                <span>DAFTAR TANJAKAN RESMI (CLIMBPRO)</span>
                 <span id="climbListSub" style="font-size:11px;font-weight:600;color:var(--text-secondary)">0 tanjakan terdeteksi</span>
               </div>
               <div class="climb-cards-grid" id="climbCardsContainer"></div>
@@ -429,29 +426,28 @@ async function renderLiveMap(params) {
             <!-- Sort Toggle Button Group -->
             <div class="sidebar-sort-group">
               <button class="sort-tab-btn active" id="btnSortRank" title="Urutkan berdasarkan posisi terdepan lomba">
-                🏆 Live Rank
+                Live Rank
               </button>
               <button class="sort-tab-btn" id="btnSortBib" title="Urutkan tetap berdasarkan nomor BIB">
-                🔢 No. BIB
+                No. BIB
               </button>
             </div>
             <div class="sidebar-search-box">
-              <span class="search-icon-placeholder">🔍</span>
               <input type="text" class="sidebar-search-input" id="riderSearchInput" placeholder="Cari nama atau nomor BIB...">
               <button id="btnClearSearch" class="clear-search-btn" style="display:none" title="Hapus pencarian">✕</button>
             </div>
             <!-- Status Filter Pills -->
             <div class="sidebar-filter-pills" id="sidebarFilterPills">
               <button class="status-filter-pill active" data-filter="all">Semua</button>
-              <button class="status-filter-pill" data-filter="moving">⚡ Gowes</button>
-              <button class="status-filter-pill" data-filter="idle">⏸️ Diam</button>
-              <button class="status-filter-pill" data-filter="offroute">⚠️ Nyasar</button>
-              <button class="status-filter-pill" data-filter="finished">🏁 Finish</button>
+              <button class="status-filter-pill" data-filter="moving">Gowes</button>
+              <button class="status-filter-pill" data-filter="idle">Diam</button>
+              <button class="status-filter-pill" data-filter="offroute">Nyasar</button>
+              <button class="status-filter-pill" data-filter="finished">Finish</button>
             </div>
           </div>
           <div class="leaderboard" id="leaderboard">
             <div style="padding:28px 16px;text-align:center;color:var(--text-secondary);font-size:13px">
-              ⏳ Menunggu sinyal GPS aktif dari rider...
+              Menunggu sinyal GPS aktif dari rider...
             </div>
           </div>
         </aside>
@@ -609,7 +605,7 @@ async function renderLiveMap(params) {
   } catch (err) {
     app.innerHTML = `
       <div style="padding:60px 20px;text-align:center;color:var(--text-secondary)">
-        <h2 style="font-size:24px;color:var(--color-red);margin-bottom:12px">⚠️ Gagal Memuat Peta</h2>
+        <h2 style="font-size:24px;color:var(--color-red);margin-bottom:12px">Gagal Memuat Peta</h2>
         <p>${err.message}</p>
         <a href="/" data-link style="display:inline-block;margin-top:20px;color:var(--color-yellow);text-decoration:none">← Kembali ke Beranda</a>
       </div>
@@ -1049,7 +1045,7 @@ async function renderLiveMap(params) {
       });
 
       const ridersText = activeRiders.length
-        ? `<div class="climb-card-riders">🚴 ${activeRiders.join(', ')} sedang menanjak</div>`
+        ? `<div class="climb-card-riders">${activeRiders.join(', ')} sedang menanjak</div>`
         : `<div class="climb-card-riders empty">Belum ada rider di tanjakan ini</div>`;
 
       return `
@@ -1059,7 +1055,7 @@ async function renderLiveMap(params) {
             <span class="climb-cat-pill" style="background:${climb.color}">${climb.category}</span>
           </div>
           <div class="climb-card-metrics">
-            <span>📏 ${climb.lengthKm} km · ↗ +${climb.elevGain}m</span>
+            <span>${climb.lengthKm} km · +${climb.elevGain}m</span>
             <span>Avg: ${climb.avgGrade}% · Max: ${climb.maxGrade}%</span>
           </div>
           ${ridersText}
@@ -1309,7 +1305,7 @@ async function renderLiveMap(params) {
         ctx.fillStyle = climb.color;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
-        ctx.fillText(`⛰️ C${climb.id}`, xEnd, yTop - 4);
+        ctx.fillText(`C${climb.id}`, xEnd, yTop - 4);
       });
     }
 
@@ -1345,7 +1341,7 @@ async function renderLiveMap(params) {
       ctx.fillStyle = prog.isOffRoute ? '#EF4444' : '#FFFFFF';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
-      ctx.fillText(prog.isOffRoute ? `⚠️ #${rider.bib}` : `#${rider.bib}`, rx, ry - 6);
+      ctx.fillText(prog.isOffRoute ? `! #${rider.bib}` : `#${rider.bib}`, rx, ry - 6);
     });
 
     // ── Checkpoint Markers on Elevation Profile ──
@@ -1381,7 +1377,7 @@ async function renderLiveMap(params) {
         ctx.fillStyle = '#334338';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
-        ctx.fillText(`🚩 CP${idx + 1} (${cp.km_distance}k)`, cpx, padT + 12);
+        ctx.fillText(`CP${idx + 1} (${cp.km_distance}k)`, cpx, padT + 12);
       });
     }
 
@@ -1541,7 +1537,7 @@ async function renderLiveMap(params) {
   function cotDivIcon() {
     return L.divIcon({
       className: '',
-      html: `<div style="width:34px;height:34px;border-radius:50%;background:#DC2626;border:2.5px solid #FFF;box-shadow:0 3px 12px rgba(220,38,38,0.5);display:flex;align-items:center;justify-content:center;font-size:16px">⏱️</div>`,
+      html: `<div style="width:34px;height:34px;border-radius:50%;background:#DC2626;border:2.5px solid #FFF;box-shadow:0 3px 12px rgba(220,38,38,0.5);display:flex;align-items:center;justify-content:center;font-family:ui-monospace,monospace;font-size:10px;font-weight:900;color:#FFF;letter-spacing:0.03em">COT</div>`,
       iconSize: [34, 34],
       iconAnchor: [17, 17]
     });
@@ -1615,7 +1611,7 @@ async function renderLiveMap(params) {
       }
 
       const popup = `
-        <div style="font-family:ui-monospace,monospace;font-size:10.5px;font-weight:800;color:#991B1B;letter-spacing:0.06em">⏱️ COT VIRTUAL</div>
+        <div style="font-family:ui-monospace,monospace;font-size:10.5px;font-weight:800;color:#991B1B;letter-spacing:0.06em">COT VIRTUAL</div>
         <div style="font-weight:900;font-size:15px;color:#0D1117;margin-top:2px">km ${Number(data.distance_km || 0).toFixed(1)}</div>
         <div style="font-size:12px;color:#4B5563;margin-top:2px">${data.pace ? `${data.pace} km/jam` : '—'} · ${cotStatusLabel(data.status)}</div>
         <div style="font-size:12px;color:#4B5563;margin-top:2px">Mulai ${data.start_time || '—'} WIB · Selesai ±${data.end_time || '—'} WIB</div>
@@ -1625,11 +1621,11 @@ async function renderLiveMap(params) {
 
       let bannerMsg = null;
       if (data.evaluation && data.evaluation.state === 'deferred') {
-        bannerMsg = '⚠️ Penilaian DNF ditunda — telemetri rider belum segar';
+        bannerMsg = 'Penilaian DNF ditunda — telemetri rider belum segar';
       } else if (data.status === 'NOT_STARTED') {
-        bannerMsg = `⏱️ COT Virtual mulai ${data.start_time || '—'} WIB · selesai ±${data.end_time || '—'} WIB · ${data.pace} km/jam`;
+        bannerMsg = `COT Virtual mulai ${data.start_time || '—'} WIB · selesai ±${data.end_time || '—'} WIB · ${data.pace} km/jam`;
       } else if (data.status === 'FINISHED') {
-        bannerMsg = `⏱️ COT Virtual selesai ±${data.end_time || '—'} WIB — sudah mencapai garis finish`;
+        bannerMsg = `COT Virtual selesai ±${data.end_time || '—'} WIB — sudah mencapai garis finish`;
       }
 
       if (cotBannerEl && cotBannerTextEl) {
@@ -1690,7 +1686,6 @@ async function renderLiveMap(params) {
                 gap: 4px;
                 cursor: pointer;
               ">
-                <span>🚩</span>
                 <span>${escapeHtml(cp.name)}</span>
                 <span style="color:#FFFFFF;background:#2B4E30;padding:1px 5px;border-radius:4px;font-size:10px">${cp.km_distance}K</span>
               </div>
@@ -1758,19 +1753,19 @@ async function renderLiveMap(params) {
 
     if (role === 'sweeper') {
       const hasWord = shortName.toLowerCase().includes('sweep');
-      const label = hasWord ? `🧹 ${shortName}` : (shortName ? `🧹 Sweeper ${shortName}` : '🧹 Sweeper');
+      const label = hasWord ? shortName : (shortName ? `Sweeper ${shortName}` : 'Sweeper');
       const color = rider.color || '#F97316';
       return { label, color, isRole: true };
     }
     if (role === 'marshall') {
       const hasWord = shortName.toLowerCase().includes('marshal');
-      const label = hasWord ? `🏍️ ${shortName}` : (shortName ? `🏍️ Marshall ${shortName}` : '🏍️ Marshall');
+      const label = hasWord ? shortName : (shortName ? `Marshall ${shortName}` : 'Marshall');
       const color = rider.color || '#3B82F6';
       return { label, color, isRole: true };
     }
     if (role === 'medic') {
       const hasWord = shortName.toLowerCase().includes('med');
-      const label = hasWord ? `🚑 ${shortName}` : (shortName ? `🚑 Medis ${shortName}` : '🚑 Medis');
+      const label = hasWord ? shortName : (shortName ? `Medis ${shortName}` : 'Medis');
       const color = rider.color || '#EF4444';
       return { label, color, isRole: true };
     }
@@ -1806,7 +1801,7 @@ async function renderLiveMap(params) {
           border:1.5px solid #FFFFFF;
           box-shadow:0 2px 8px rgba(234,88,12,0.6);
           pointer-events:none;z-index:15;
-        ">⏱️ OVER COT</div>`;
+        ">OVER COT</div>`;
     } else if (isOffRoute) {
       statusTag = `<div style="
           position:absolute;top:-36px;left:50%;transform:translateX(-50%);
@@ -1814,7 +1809,7 @@ async function renderLiveMap(params) {
           padding:1px 6px;border-radius:100px;white-space:nowrap;
           box-shadow:0 2px 6px rgba(239,68,68,0.5);
           pointer-events:none;z-index:10;
-        ">⚠️ NYASAR</div>`;
+        ">NYASAR</div>`;
     } else if (isOffline) {
       statusTag = `<div style="
           position:absolute;top:-36px;left:50%;transform:translateX(-50%);
@@ -1823,7 +1818,7 @@ async function renderLiveMap(params) {
           border:1px solid rgba(255,255,255,0.25);
           box-shadow:0 2px 6px rgba(0,0,0,0.3);
           pointer-events:none;z-index:10;
-        ">⚪ NONAKTIF</div>`;
+        ">NONAKTIF</div>`;
     } else if (isIdle) {
       statusTag = `<div style="
           position:absolute;top:-36px;left:50%;transform:translateX(-50%);
@@ -1831,7 +1826,7 @@ async function renderLiveMap(params) {
           padding:1px 6px;border-radius:100px;white-space:nowrap;
           box-shadow:0 2px 6px rgba(217,119,6,0.4);
           pointer-events:none;z-index:10;
-        ">⏸️ DIAM</div>`;
+        ">DIAM</div>`;
     }
 
     return L.divIcon({
@@ -1878,11 +1873,11 @@ async function renderLiveMap(params) {
   }
 
   function getRiderStatus(timestamp) {
-    if (!timestamp) return { text: 'Offline', color: '#94A3B8', dot: '⚪' };
+    if (!timestamp) return { text: 'Offline', color: '#94A3B8', dot: '●' };
     const elapsedSec = Math.max(0, Math.floor((Date.now() - new Date(timestamp).getTime()) / 1000));
-    if (elapsedSec <= 90) return { text: 'Online', color: '#10B981', dot: '🟢' };
-    if (elapsedSec <= 300) return { text: 'Idle', color: '#D1A980', dot: '🟠' };
-    return { text: 'Blank Spot', color: '#94A3B8', dot: '⚪' };
+    if (elapsedSec <= 90) return { text: 'Online', color: '#10B981', dot: '●' };
+    if (elapsedSec <= 300) return { text: 'Idle', color: '#D1A980', dot: '●' };
+    return { text: 'Blank Spot', color: '#94A3B8', dot: '●' };
   }
 
   // ── Load GPX route & Komoot Stats ──
@@ -1927,7 +1922,7 @@ async function renderLiveMap(params) {
               <div class="route-flag-btn btn-loop">
                 <span class="route-flag-chip chip-start">▶</span>
                 <span class="route-flag-label">START / FINISH</span>
-                <span class="route-flag-chip chip-finish">🏁</span>
+                <span class="route-flag-chip chip-finish">■</span>
               </div>
             `,
             iconSize: [0, 0],
@@ -1950,7 +1945,7 @@ async function renderLiveMap(params) {
             className: 'route-flag-marker',
             html: `
               <div class="route-flag-btn btn-finish">
-                <span class="route-flag-chip">🏁</span>
+                <span class="route-flag-chip">■</span>
                 <span class="route-flag-label">FINISH</span>
               </div>
             `,
@@ -2107,9 +2102,9 @@ async function renderLiveMap(params) {
           };
 
           const clockStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          const cotMsg = cotStatus === 'IN_TIME' ? '✅ Lolos COT' : '⏱️ Melebihi COT';
+          const cotMsg = cotStatus === 'IN_TIME' ? 'Lolos COT' : 'Melebihi COT';
           if (!isReplayActive) {
-            showToast(`🚩 #${rider.bib} ${rider.name} tiba di ${cp.name} (${clockStr}) — ${cotMsg}!`, cotStatus === 'IN_TIME' ? 'success' : 'warning');
+            showToast(`#${rider.bib} ${rider.name} tiba di ${cp.name} (${clockStr}) — ${cotMsg}!`, cotStatus === 'IN_TIME' ? 'success' : 'warning');
           }
         }
       });
@@ -2251,7 +2246,7 @@ async function renderLiveMap(params) {
     const status = getRiderStatus(fixTime);
     const batBadge = telem.batteryLevel != null
       ? `<span class="battery-pill ${telem.batteryLevel < 20 ? 'battery-low' : 'battery-good'}">
-           ${telem.batteryLevel < 20 ? '🪫' : '🔋'} ${telem.batteryLevel}%
+           BAT ${telem.batteryLevel}%
          </span>`
       : '';
 
@@ -2262,7 +2257,7 @@ async function renderLiveMap(params) {
             <div class="popup-rider-name">${escapeHtml(rider.name)}</div>
             <div class="popup-rider-bib" style="color:${rider.color || 'var(--color-yellow)'}">
               BIB #${escapeHtml(rider.bib)}
-              ${rider.role === 'sweeper' ? '<span style="background:#F97316;color:#FFF;font-size:10px;padding:1px 5px;border-radius:3px;font-weight:700;margin-left:4px">🧹 SWEEPER</span>' : (rider.role === 'marshall' ? '<span style="background:#3B82F6;color:#FFF;font-size:10px;padding:1px 5px;border-radius:3px;font-weight:700;margin-left:4px">🏍️ MARSHALL</span>' : (rider.role === 'medic' ? '<span style="background:#EF4444;color:#FFF;font-size:10px;padding:1px 5px;border-radius:3px;font-weight:700;margin-left:4px">🚑 MEDIS</span>' : ''))}
+              ${rider.role === 'sweeper' ? '<span style="background:#F97316;color:#FFF;font-size:10px;padding:1px 5px;border-radius:3px;font-weight:700;margin-left:4px">SWEEPER</span>' : (rider.role === 'marshall' ? '<span style="background:#3B82F6;color:#FFF;font-size:10px;padding:1px 5px;border-radius:3px;font-weight:700;margin-left:4px">MARSHALL</span>' : (rider.role === 'medic' ? '<span style="background:#EF4444;color:#FFF;font-size:10px;padding:1px 5px;border-radius:3px;font-weight:700;margin-left:4px">MEDIS</span>' : ''))}
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:6px">
@@ -2275,21 +2270,21 @@ async function renderLiveMap(params) {
 
         ${telem.isOffRoute ? `
           <div class="popup-offroute-warning" style="background:rgba(239,68,68,0.2);color:#B91C1C;border:1px solid #EF4444;border-radius:6px;padding:6px 10px;font-size:11px;font-weight:800;margin-bottom:10px;text-align:center">
-            ⚠️ PERINGATAN: KELUAR DARI RUTE RESMI (+${telem.deviationMeters} meter)
+            PERINGATAN: KELUAR DARI RUTE RESMI (+${telem.deviationMeters} meter)
           </div>
         ` : ''}
 
         <div class="popup-metrics-grid">
           <div class="popup-metric-box">
-            <div class="popup-metric-label">📏 Jarak Ditempuh</div>
+            <div class="popup-metric-label">Jarak Ditempuh</div>
             <div class="popup-metric-value">${displayKm} <span class="popup-metric-unit">km</span></div>
             <div class="popup-metric-sub">${calc.progressPct}% dari total rute</div>
           </div>
 
           <div class="popup-metric-box">
-            <div class="popup-metric-label">🎯 Sisa Jarak</div>
+            <div class="popup-metric-label">Sisa Jarak</div>
             <div class="popup-metric-value">${telem.remainingKm} <span class="popup-metric-unit">km</span></div>
-            <div class="popup-metric-sub">${telem.isOffRoute ? `⚠️ Deviasi +${telem.deviationMeters}m` : 'Sesuai rute resmi'}</div>
+            <div class="popup-metric-sub">${telem.isOffRoute ? `Deviasi +${telem.deviationMeters}m` : 'Sesuai rute resmi'}</div>
           </div>
 
 
@@ -2297,7 +2292,7 @@ async function renderLiveMap(params) {
 
         ${checkpoints && checkpoints.length ? `
           <div class="popup-cp-splits">
-            <div class="popup-cp-title">🚩 CHECKPOINTS & CUT-OFF TIME</div>
+            <div class="popup-cp-title">CHECKPOINTS & CUT-OFF TIME</div>
             <div class="popup-cp-grid">
               ${checkpoints.map((cp, idx) => {
       const rawCpName = String(cp.name || '').trim();
@@ -2316,7 +2311,7 @@ async function renderLiveMap(params) {
         const qrMark = sp.source === 'qr_scan' ? ' · QR' : '';
         return `<div class="cp-split-chip ${isPass ? 'split-pass' : 'split-fail'}" title="${escapeHtml(cp.name)}">
                     <span>${escapeHtml(cpChipLabel)}: <strong>${escapeHtml(tStr)}</strong>${qrMark}</span>
-                    <span>${isPendingVerify ? '⏳' : (isPass ? '✓' : '⚠️ COT')}</span>
+                    <span>${isPendingVerify ? 'Pending' : (isPass ? '✓' : 'COT')}</span>
                   </div>`;
       } else {
         return `<div class="cp-split-chip split-pending" title="${escapeHtml(cp.name)}">
@@ -2332,10 +2327,10 @@ async function renderLiveMap(params) {
           <span>Update: <strong>${formatTimeAgo(fixTime)}</strong></span>
           <div style="display:flex;align-items:center;gap:6px">
             <a href="/api/og/preview/${eventId}?bib=${encodeURIComponent(rider.bib)}" target="_blank" class="popup-og-btn" style="color:var(--text-secondary);text-decoration:none;font-size:11px;font-weight:700;padding:5px 8px;border-radius:6px;border:1px solid var(--border);background:rgba(255,255,255,0.05);display:inline-flex;align-items:center;gap:3px" title="Lihat kartu infografis medsos">
-              🖼️ Info Graph
+              Info Graph
             </a>
             <button class="popup-share-link-btn" data-bib="${escapeHtml(rider.bib)}" data-name="${escapeHtml(rider.name)}" onclick="window.shareRiderLink(this.dataset.bib, this.dataset.name)" title="Salin / Bagikan Link Tracking Rider Ini">
-              🔗 Bagikan
+              Bagikan
             </button>
           </div>
         </div>
@@ -2373,7 +2368,7 @@ async function renderLiveMap(params) {
             const remVal = popupEl.querySelector('.popup-metric-box:nth-child(2) .popup-metric-value');
             if (remVal) remVal.innerHTML = `${telem.remainingKm} <span class="popup-metric-unit">km</span>`;
             const remSub = popupEl.querySelector('.popup-metric-box:nth-child(2) .popup-metric-sub');
-            if (remSub) remSub.textContent = telem.isOffRoute ? `⚠️ Deviasi +${telem.deviationMeters}m` : 'Sesuai rute resmi';
+            if (remSub) remSub.textContent = telem.isOffRoute ? `Deviasi +${telem.deviationMeters}m` : 'Sesuai rute resmi';
 
             const etaBox = popupEl.querySelector('.popup-metric-box.full-width');
             if (etaBox) etaBox.remove();
@@ -2392,7 +2387,7 @@ async function renderLiveMap(params) {
             const existingWarn = popupEl.querySelector('.popup-offroute-warning');
             if (telem.isOffRoute) {
               if (existingWarn) {
-                existingWarn.textContent = `⚠️ PERINGATAN: KELUAR DARI RUTE RESMI (+${telem.deviationMeters} meter)`;
+                existingWarn.textContent = `PERINGATAN: KELUAR DARI RUTE RESMI (+${telem.deviationMeters} meter)`;
               } else {
                 marker.setPopupContent(popupHtml);
               }
@@ -2515,12 +2510,12 @@ async function renderLiveMap(params) {
           : ''));
 
     const batChip = batteryLevel != null
-      ? `<span class="battery-pill ${batteryLevel < 20 ? 'battery-low' : 'battery-good'}">${batteryLevel < 20 ? '🪫' : '🔋'} ${batteryLevel}%</span>`
+      ? `<span class="battery-pill ${batteryLevel < 20 ? 'battery-low' : 'battery-good'}">BAT ${batteryLevel}%</span>`
       : '';
 
     const cpHtml = (checkpoints && checkpoints.length) ? `
       <div class="sheet-cp-section">
-        <div class="sheet-cp-title">🚩 CHECKPOINTS &amp; CUT-OFF TIME</div>
+        <div class="sheet-cp-title">CHECKPOINTS &amp; CUT-OFF TIME</div>
         <div class="sheet-cp-grid">
           ${checkpoints.map((cp, idx) => {
       const rawCpName = String(cp.name || '').trim();
@@ -2539,7 +2534,7 @@ async function renderLiveMap(params) {
         const qrMark = sp.source === 'qr_scan' ? ' · QR' : '';
         return `<div class="cp-split-chip ${isPass ? 'split-pass' : 'split-fail'}" title="${escapeHtml(cp.name)}">
                   <span>${escapeHtml(cpChipLabel)}: <strong>${escapeHtml(tStr)}</strong>${qrMark}</span>
-                  <span>${isPendingVerify ? '⏳' : (isPass ? '✓' : '⚠️ COT')}</span>
+                  <span>${isPendingVerify ? 'Pending' : (isPass ? '✓' : 'COT')}</span>
                 </div>`;
       }
       return `<div class="cp-split-chip split-pending" title="${escapeHtml(cp.name)}">
@@ -2581,20 +2576,20 @@ async function renderLiveMap(params) {
 
       ${isOffRoute ? `
         <div class="sheet-offroute-banner">
-          ⚠️ Keluar dari rute resmi (+${deviationMeters} m)
+          Keluar dari rute resmi (+${deviationMeters} m)
         </div>
       ` : ''}
 
       <div class="sheet-metrics-grid">
         <div class="sheet-metric-box">
-          <div class="popup-metric-label">📏 Jarak Ditempuh</div>
+          <div class="popup-metric-label">Jarak Ditempuh</div>
           <div class="popup-metric-value">${displayKm} <span class="popup-metric-unit">km</span></div>
           <div class="popup-metric-sub">${progressPct}% dari total rute</div>
         </div>
         <div class="sheet-metric-box">
-          <div class="popup-metric-label">🎯 ${isFinished ? 'Status Rute' : 'Sisa Jarak'}</div>
+          <div class="popup-metric-label">${isFinished ? 'Status Rute' : 'Sisa Jarak'}</div>
           <div class="popup-metric-value">${isFinished ? 'FINISH' : `${remainingKm} <span class="popup-metric-unit">km</span>`}</div>
-          <div class="popup-metric-sub">${isFinished ? 'Tiba di garis finish' : (isOffRoute ? `⚠️ Deviasi +${deviationMeters}m` : 'Sesuai rute resmi')}</div>
+          <div class="popup-metric-sub">${isFinished ? 'Tiba di garis finish' : (isOffRoute ? `Deviasi +${deviationMeters}m` : 'Sesuai rute resmi')}</div>
         </div>
       </div>
 
@@ -2605,10 +2600,10 @@ async function renderLiveMap(params) {
           ${ICONS.leaderboard} Daftar
         </button>
         <a href="/api/og/preview/${eventId}?bib=${encodeURIComponent(rider.bib)}" target="_blank" class="sheet-action-btn sheet-btn-og">
-          🖼️ Info Graph
+          Info Graph
         </a>
         <button type="button" class="sheet-action-btn sheet-btn-share" id="btnSheetShareRider">
-          🔗 Bagikan
+          Bagikan
         </button>
       </div>
     `;
@@ -2804,7 +2799,7 @@ async function renderLiveMap(params) {
         return numA - numB;
       });
     } else {
-      // 🏆 Live Rank Mode:
+      // Live Rank Mode:
       // Group 1: Competitive active racers (Finished first, then active by distance)
       // Group 2: DNF racers (sorted by last distance reached)
       // Group 3: Support staff (Sweeper, Marshall, Medic at the bottom)
@@ -2884,8 +2879,8 @@ async function renderLiveMap(params) {
         leaderboardEl.appendChild(emptyNotice);
       }
       emptyNotice.innerHTML = searchQuery || currentStatusFilter !== 'all'
-        ? '🔍 Tidak ada rider yang cocok dengan filter atau pencarian.'
-        : '⏳ Menunggu sinyal GPS aktif dari rider...';
+        ? 'Tidak ada rider yang cocok dengan filter atau pencarian.'
+        : 'Menunggu sinyal GPS aktif dari rider...';
       emptyNotice.style.display = 'block';
       return;
     } else {
@@ -2906,13 +2901,13 @@ async function renderLiveMap(params) {
       let rankDisplay = '';
       let rankClass = 'leaderboard-rank';
       if (isSupport) {
-        rankDisplay = e.rider.role === 'sweeper' ? '🧹' : (e.rider.role === 'medic' ? '🚑' : '🛡️');
+        rankDisplay = e.rider.role === 'sweeper' ? 'SWP' : (e.rider.role === 'medic' ? 'MED' : 'MRS');
         rankClass += ' rank-support';
       } else if (isDnf) {
         rankDisplay = 'COT';
         rankClass += ' rank-dnf';
       } else if (raceRank) {
-        rankDisplay = raceRank <= 3 ? ['🥇', '🥈', '🥉'][raceRank - 1] : `#${raceRank}`;
+        rankDisplay = `#${raceRank}`;
         if (raceRank <= 3) rankClass += ' top';
       } else {
         rankDisplay = `#${i + 1}`;
@@ -2960,7 +2955,7 @@ async function renderLiveMap(params) {
           cpDisplayHtml = `
             <div class="leaderboard-cp-row">
               <span class="cp-pill ${isPass ? 'cp-in-time' : 'cp-over-cot'}" title="${escapeHtml(latSp.cp_name || 'CP')}">
-                🚩 <span class="val-cp-text">${escapeHtml(cleanCpName)} · ${tStr} ${isPass ? '✓ In Time' : '⚠️ COT'}</span>
+                <span class="val-cp-text">${escapeHtml(cleanCpName)} · ${tStr} ${isPass ? '✓ In Time' : 'COT'}</span>
               </span>
             </div>
           `;
@@ -2980,7 +2975,7 @@ async function renderLiveMap(params) {
               <span class="leaderboard-name" title="${escapeHtml(e.rider.name)}">${escapeHtml(e.rider.name)}</span>
               ${e.rider.role === 'sweeper' ? '<span class="badge" style="background:#F97316;color:#FFF;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:700">SWEEPER</span>' : (e.rider.role === 'marshall' ? '<span class="badge" style="background:#3B82F6;color:#FFF;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:700">MARSHALL</span>' : (e.rider.role === 'medic' ? '<span class="badge" style="background:#EF4444;color:#FFF;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:700">MEDIS</span>' : ''))}
               <button class="btn-compare-rider ${comparingRiderId === e.rider.id ? 'active' : ''}" onclick="event.stopPropagation(); triggerCompareRider(${e.rider.id})" title="Bandingkan rider">
-                ⚔️ ${comparingRiderId === e.rider.id ? 'Batal' : 'VS'}
+                ${comparingRiderId === e.rider.id ? 'Batal' : 'VS'}
               </button>
             </div>
             <div class="leaderboard-telemetry-row">
@@ -2988,12 +2983,12 @@ async function renderLiveMap(params) {
                 <span class="val-status-dot" style="color:${status.color}">${status.dot}</span>
                 <span class="val-timeago">${formatTimeAgo(e.lastTime)}</span>
               </span>
-              ${e.isFinished ? '<span class="telemetry-pill eta-pill eta-finished">🏁 FINISH</span>' : ''}
+              ${e.isFinished ? '<span class="telemetry-pill eta-pill eta-finished">FINISH</span>' : ''}
               <span class="offroute-pill" style="display:${e.isOffRoute ? 'inline-flex' : 'none'}">
-                ⚠️ NYASAR (+<span class="val-deviation">${e.deviationMeters}</span>m)
+                NYASAR (+<span class="val-deviation">${e.deviationMeters}</span>m)
               </span>
               <span class="battery-pill ${e.batteryLevel != null && e.batteryLevel < 20 ? 'battery-low' : 'battery-good'}" style="display:${e.batteryLevel != null ? 'inline-flex' : 'none'}">
-                <span class="val-bat-icon">${e.batteryLevel != null && e.batteryLevel < 20 ? '🪫' : '🔋'}</span><span class="val-bat">${e.batteryLevel != null ? e.batteryLevel : ''}</span>%
+                <span class="val-bat-icon">BAT </span><span class="val-bat">${e.batteryLevel != null ? e.batteryLevel : ''}</span>%
               </span>
             </div>
             ${cpDisplayHtml}
@@ -3013,7 +3008,7 @@ async function renderLiveMap(params) {
         const btnComp = card.querySelector('.btn-compare-rider');
         if (btnComp) {
           btnComp.className = `btn-compare-rider ${comparingRiderId === e.rider.id ? 'active' : ''}`;
-          btnComp.innerHTML = `⚔️ ${comparingRiderId === e.rider.id ? 'Batal' : 'VS'}`;
+          btnComp.innerHTML = `${comparingRiderId === e.rider.id ? 'Batal' : 'VS'}`;
         }
 
         const rankEl = card.querySelector('.leaderboard-rank');
@@ -3038,7 +3033,7 @@ async function renderLiveMap(params) {
             if (telemRow) {
               const span = document.createElement('span');
               span.className = 'telemetry-pill eta-pill eta-finished';
-              span.innerHTML = '🏁 FINISH';
+              span.innerHTML = 'FINISH';
               telemRow.prepend(span);
             }
           }
@@ -3058,7 +3053,7 @@ async function renderLiveMap(params) {
           batPill.style.display = e.batteryLevel != null ? 'inline-flex' : 'none';
           batPill.className = `battery-pill ${e.batteryLevel != null && e.batteryLevel < 20 ? 'battery-low' : 'battery-good'}`;
           const valBatIcon = batPill.querySelector('.val-bat-icon');
-          if (valBatIcon) valBatIcon.textContent = e.batteryLevel != null && e.batteryLevel < 20 ? '🪫' : '🔋';
+          if (valBatIcon) valBatIcon.textContent = 'BAT ';
           const valBat = batPill.querySelector('.val-bat');
           if (valBat) valBat.textContent = e.batteryLevel != null ? e.batteryLevel : '';
         }
@@ -3084,7 +3079,7 @@ async function renderLiveMap(params) {
             cpRow.style.display = 'flex';
             cpRow.innerHTML = `
               <span class="cp-pill ${isPass ? 'cp-in-time' : 'cp-over-cot'}" title="${escapeHtml(latSp.cp_name || 'CP')}">
-                🚩 <span class="val-cp-text">${escapeHtml(cleanCpName)} · ${tStr} ${isPass ? '✓ In Time' : '⚠️ COT'}</span>
+                <span class="val-cp-text">${escapeHtml(cleanCpName)} · ${tStr} ${isPass ? '✓ In Time' : 'COT'}</span>
               </span>
             `;
           } else {
@@ -3264,7 +3259,7 @@ async function renderLiveMap(params) {
   // Global helper to share a rider tracking link
   window.shareRiderLink = async (bib, name) => {
     const shareUrl = `${window.location.origin}/watch/${eventId}?bib=${encodeURIComponent(bib)}`;
-    const shareText = `🚴 Pantau posisi gowes ${name} (BIB #${bib}) secara real-time di CycloPon Live Map:\n${shareUrl}`;
+    const shareText = `Pantau posisi gowes ${name} (BIB #${bib}) secara real-time di CycloPon Live Map:\n${shareUrl}`;
 
     if (navigator.share) {
       try {
@@ -3373,7 +3368,7 @@ async function renderLiveMap(params) {
 
           if (alertLat && alertLng) {
             const sosIcon = L.divIcon({
-              html: `<div class="sos-map-marker-beacon">🚨</div>`,
+              html: `<div class="sos-map-marker-beacon" style="font-size:9px;font-weight:900;color:#FFF">SOS</div>`,
               className: '',
               iconSize: [28, 28],
               iconAnchor: [14, 14]
@@ -3384,14 +3379,14 @@ async function renderLiveMap(params) {
                 </button>
             ` : `
                 <div style="font-size:11px;color:#EF4444;font-weight:600;margin-top:4px">
-                  🛡️ Panitia & tim medis sedang dalam penanganan
+                  Panitia & tim medis sedang dalam penanganan
                 </div>
             `;
 
             const m = L.marker([alertLat, alertLng], { icon: sosIcon, zIndexOffset: 3000 }).addTo(map);
             m.bindPopup(`
               <div style="color:#080A0F;padding:4px">
-                <strong style="color:#EF4444;font-size:13px">🚨 SINYAL SOS DARURAT</strong><br>
+                <strong style="color:#EF4444;font-size:13px">SINYAL SOS DARURAT</strong><br>
                 <strong>#${a.rider_bib || '?'} ${a.rider_name || 'Rider'}</strong><br>
                 <span>Jenis: <strong>${escapeHtml(sosTypeLabel(a.type))}</strong></span><br>
                 <p style="margin:4px 0 8px 0;font-size:12px">${escapeHtml(sosDisplayMessage(a))}</p>
@@ -3618,7 +3613,7 @@ async function renderLiveMap(params) {
 
     const statusLabel = cotStatus === 'MOVING' ? 'BERGERAK' : (cotStatus === 'NOT_STARTED' ? 'BELUM MULAI' : 'SELESAI');
     const popupContent = `
-      <div style="font-family:ui-monospace,monospace;font-size:10.5px;font-weight:800;color:#991B1B;letter-spacing:0.06em">⏱️ COT VIRTUAL (REPLAY)</div>
+      <div style="font-family:ui-monospace,monospace;font-size:10.5px;font-weight:800;color:#991B1B;letter-spacing:0.06em">COT VIRTUAL (REPLAY)</div>
       <div style="font-weight:900;font-size:15px;color:#0D1117;margin-top:2px">km ${cotDistanceKm.toFixed(1)}</div>
       <div style="font-size:12px;color:#4B5563;margin-top:2px">${cotConfig.pace} km/jam · ${statusLabel}</div>
       <div style="font-size:11px;color:#6B7280;margin-top:4px">Waktu Replay: ${new Date(targetTimeMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} WIB</div>
@@ -3827,7 +3822,7 @@ async function renderLiveMap(params) {
     }
     if (!target) target = replayCpFrames[0];
     seekReplay(target.frameIdx);
-    showToast(`🚩 Lompat ke ${target.name} (${target.km} km)`, 'info');
+    showToast(`Lompat ke ${target.name} (${target.km} km)`, 'info');
   }
 
   function jumpToNextCheckpoint() {
@@ -3844,7 +3839,7 @@ async function renderLiveMap(params) {
     }
     if (!target) target = replayCpFrames[replayCpFrames.length - 1];
     seekReplay(target.frameIdx);
-    showToast(`🚩 Lompat ke ${target.name} (${target.km} km)`, 'info');
+    showToast(`Lompat ke ${target.name} (${target.km} km)`, 'info');
   }
 
   function startReplayTimer() {
@@ -3888,7 +3883,7 @@ async function renderLiveMap(params) {
             const skipMinutes = Math.round((emptyCount * 30) / 60);
             const nowTime = Date.now();
             if (nowTime - lastAutoSkipToastMs > 5000) {
-              showToast(`⏩ Melompati jeda kosong (${skipMinutes} menit)...`, 'info');
+              showToast(`Melompati jeda kosong (${skipMinutes} menit)...`, 'info');
               lastAutoSkipToastMs = nowTime;
             }
             seekReplay(nextActiveIdx);
@@ -3909,7 +3904,7 @@ async function renderLiveMap(params) {
     replayIsPlaying = !replayIsPlaying;
     const playBtn = document.getElementById('btnReplayPlay');
     if (playBtn) {
-      playBtn.innerHTML = replayIsPlaying ? '⏸' : '▶';
+      playBtn.innerHTML = replayIsPlaying ? 'Pause' : 'Play';
       playBtn.title = replayIsPlaying ? 'Pause Replay' : 'Lanjutkan Replay';
     }
     if (replayIsPlaying) {
@@ -3986,7 +3981,7 @@ async function renderLiveMap(params) {
     const dot = document.getElementById('liveDot');
     const statusText = document.getElementById('liveStatusText');
     if (dot) { dot.className = 'live-dot'; dot.style.background = '#D97706'; }
-    if (statusText) { statusText.textContent = '⏪ REPLAY'; }
+    if (statusText) { statusText.textContent = 'REPLAY'; }
 
     // 2. RISK 2: Backup and clear splitsCache so checkpoints aren't falsely marked
     originalSplitsBackup = { ...splitsCache };
@@ -4060,7 +4055,7 @@ async function renderLiveMap(params) {
     if (replayControlBar) {
       replayControlBar.style.display = 'block';
       const playBtn = document.getElementById('btnReplayPlay');
-      if (playBtn) playBtn.innerHTML = '⏸';
+      if (playBtn) playBtn.innerHTML = 'Pause';
 
       const startDate = new Date(replayFrames[0].timeMs);
       const endDate = new Date(replayFrames[replayFrames.length - 1].timeMs);
@@ -4088,7 +4083,7 @@ async function renderLiveMap(params) {
     // 5. Apply first frame and start timer
     applyReplayFrame(0);
     startReplayTimer();
-    showToast('Mode Replay Aktif 🎬 Putar rekaman perlombaan', 'success');
+    showToast('Mode Replay Aktif — Putar rekaman perlombaan', 'success');
   }
 
   function stopReplay(isFinished = false) {
@@ -4151,7 +4146,7 @@ async function renderLiveMap(params) {
     updateFloatingControlsBottom();
 
     if (isFinished) {
-      showToast('🏁 Replay selesai — kembali ke Live Tracking', 'info');
+      showToast('Replay selesai — kembali ke Live Tracking', 'info');
     } else {
       showToast('Kembali ke Live Tracking', 'info');
     }
@@ -4187,7 +4182,7 @@ async function renderLiveMap(params) {
     btnToggleReplayAutoSkip.addEventListener('click', () => {
       replayAutoSkipEnabled = !replayAutoSkipEnabled;
       btnToggleReplayAutoSkip.classList.toggle('active', replayAutoSkipEnabled);
-      showToast(replayAutoSkipEnabled ? '⏩ Auto-skip jam mati diaktifkan' : '⏸ Auto-skip dimatikan', 'info');
+      showToast(replayAutoSkipEnabled ? 'Auto-skip jam mati diaktifkan' : 'Auto-skip dimatikan', 'info');
     });
   }
 
@@ -4242,7 +4237,7 @@ async function renderLiveMap(params) {
     const riderSelect = document.getElementById('exportRiderSelect');
     if (riderSelect) {
       const curVal = riderSelect.value || 'all';
-      riderSelect.innerHTML = '<option value="all">🏁 Semua Rider (Race Overview)</option>';
+      riderSelect.innerHTML = '<option value="all">Semua Rider (Race Overview)</option>';
       if (Array.isArray(riders) && riders.length) {
         riders.forEach(r => {
           const opt = document.createElement('option');
@@ -4350,7 +4345,7 @@ async function renderLiveMap(params) {
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
           }, 3000);
-          showToast('🎉 Video Replay berhasil disimpan!', 'success');
+          showToast('Video Replay berhasil disimpan!', 'success');
         }
         activeScreenRecorder = null;
       };
@@ -4381,7 +4376,7 @@ async function renderLiveMap(params) {
       if (!replayIsPlaying) {
         toggleReplayPlayPause();
       }
-      showToast('🔴 Perekaman Replay Aktif! Klik [■ Selesai & Unduh] saat ingin selesai.', 'info');
+      showToast('Perekaman Replay Aktif! Klik [■ Selesai & Unduh] saat ingin selesai.', 'info');
     } catch (err) {
       console.warn('Screen recording cancelled or failed:', err);
       if (err.name !== 'NotAllowedError') {
@@ -4511,7 +4506,7 @@ async function renderLiveMap(params) {
 
       closeExportModal();
       if (btnStartExportVideo) btnStartExportVideo.disabled = false;
-      showToast('🎉 Video Animasi Story berhasil diunduh!', 'success');
+      showToast('Video Animasi Story berhasil diunduh!', 'success');
     };
 
     recorder.start();
@@ -4753,7 +4748,7 @@ async function renderLiveMap(params) {
 
       ctx.fillStyle = '#E2E8F0';
       ctx.font = '700 20px ui-monospace, monospace';
-      ctx.fillText(`🕒 ${clockStr}`, 380, dashY + 128);
+      ctx.fillText(clockStr, 380, dashY + 128);
 
       // Progress Bar at bottom
       ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
@@ -4772,7 +4767,7 @@ async function renderLiveMap(params) {
         ctx.fillStyle = '#10B981';
         ctx.font = '900 36px -apple-system, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('🏁 FINISHER SUMMARY', mapX + mapW / 2, mapY + 270);
+        ctx.fillText('FINISHER SUMMARY', mapX + mapW / 2, mapY + 270);
 
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '800 22px ui-monospace, monospace';
@@ -4849,7 +4844,7 @@ async function renderLiveMap(params) {
 
     modalContent.innerHTML = `
       <div class="h2h-header">
-        <div class="h2h-title">⚔️ Head-to-Head Perbandingan Rider</div>
+        <div class="h2h-title">Head-to-Head Perbandingan Rider</div>
         <button class="h2h-close-btn" id="btnCloseH2h">✕</button>
       </div>
 
@@ -4874,7 +4869,7 @@ async function renderLiveMap(params) {
       </div>
 
       <div class="h2h-gap-highlight">
-        🏆 ${gapLeader}
+        ${gapLeader}
       </div>
 
       <div class="h2h-stats-list">
@@ -4900,7 +4895,7 @@ async function renderLiveMap(params) {
       </div>
 
       <div class="h2h-actions">
-        <button class="btn btn-primary" style="flex:1" id="btnFocusBothRiders">🎯 Lihat Kedua Rider di Peta</button>
+        <button class="btn btn-primary" style="flex:1" id="btnFocusBothRiders">Lihat Kedua Rider di Peta</button>
         <button class="btn btn-outline" style="flex:1" id="btnCloseH2hFooter">Tutup</button>
       </div>
     `;

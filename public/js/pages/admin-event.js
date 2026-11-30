@@ -74,8 +74,8 @@ async function renderAdminEvent(params) {
           </div>
           ${!isNew ? `
             <div class="page-header-actions">
-              <a class="btn btn-outline" style="font-size:12.5px;padding:7px 14px" href="/events/${eventId}/results" target="_blank">🏆 Hasil &amp; Brevet</a>
-              <a class="btn btn-primary" style="font-size:12.5px;padding:7px 14px" href="/watch/${eventId}?admin=1" target="_blank">🗺️ Live Map</a>
+              <a class="btn btn-outline" style="font-size:12.5px;padding:7px 14px" href="/events/${eventId}/results" target="_blank">Hasil &amp; Brevet</a>
+              <a class="btn btn-primary" style="font-size:12.5px;padding:7px 14px" href="/watch/${eventId}?admin=1" target="_blank">Live Map</a>
             </div>
           ` : ''}
         </div>
@@ -132,8 +132,8 @@ async function renderAdminEvent(params) {
               <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <span class="badge ${event.active ? 'badge-active' : 'badge-finished'}">${event.active ? '● EVENT AKTIF' : 'EVENT SELESAI'}</span>
                 ${event.access_pin
-        ? '<span class="badge badge-medic">🔒 AKSES DIBATASI</span>'
-        : '<span class="badge badge-active">🔓 AKSES TERBUKA</span>'}
+        ? '<span class="badge badge-medic">AKSES DIBATASI</span>'
+        : '<span class="badge badge-active">AKSES TERBUKA</span>'}
               </div>
             ` : ''}
           </div>
@@ -164,7 +164,7 @@ async function renderAdminEvent(params) {
 
             <div class="form-group" style="margin-top:16px;padding-top:16px;border-top:1px dashed #E5E7EB">
               <label style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
-                ⏱️ Virtual COT — Garis Potong Bergerak
+                Virtual COT — Garis Potong Bergerak
               </label>
               <div style="padding:12px;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:10px">
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px">
@@ -189,7 +189,6 @@ async function renderAdminEvent(params) {
                      title="Dihitung dari jam mulai + (panjang rute ÷ kecepatan)"
                      style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;height:42px;padding:0 14px;border:1.5px dashed #CBD5E1;border-radius:8px;background:#FFFFFF;transition:background 0.15s ease,border-color 0.15s ease">
                   <span style="display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:11px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;color:#6B7280">
-                    <span aria-hidden="true" style="font-size:13px;opacity:0.85">🕒</span>
                     Estimasi Jam Berakhir
                   </span>
                   <span id="evCotEndPreviewText" style="font-family:var(--font-mono);font-size:14px;font-weight:900;letter-spacing:0.01em;color:#94A3B8">—</span>
@@ -203,7 +202,7 @@ async function renderAdminEvent(params) {
 
             <div class="form-group" style="margin-top:16px;padding-top:16px;border-top:1px dashed #E5E7EB">
               <label style="display:flex;align-items:center;gap:8px">
-                🔐 PIN Akses Event — Batasi Rider Uji Coba
+                PIN Akses Event — Batasi Rider Uji Coba
               </label>
               <div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;margin-top:6px">
                 <input class="input" id="evAccessPin" inputmode="numeric" autocomplete="off" maxlength="8"
@@ -211,10 +210,10 @@ async function renderAdminEvent(params) {
                        placeholder="Kosongkan untuk akses terbuka"
                        style="flex:1;min-width:180px;font-family:var(--font-mono);font-weight:800;letter-spacing:0.12em">
                 <button class="btn btn-outline" type="button" id="btnGenerateEventPin" style="padding:10px 14px;font-size:12.5px" title="Buat PIN acak 6 digit">
-                  🎲 Acak
+                  Acak
                 </button>
                 <button class="btn btn-outline" type="button" id="btnClearEventPin" style="padding:10px 14px;font-size:12.5px" title="Hapus PIN dan buka akses untuk semua rider">
-                  🔓 Buka Akses
+                  Buka Akses
                 </button>
               </div>
               <p style="color:#6B7280;font-size:12px;margin:8px 0 0">
@@ -229,7 +228,7 @@ async function renderAdminEvent(params) {
               </button>
               ${!isNew ? `
                 <button type="button" class="btn btn-outline" id="btnDeleteCurrentEvent" style="color:#DC2626;border-color:#FCA5A5;padding:10px 16px;font-size:12.5px" title="Hapus event secara permanen">
-                  🗑️ Hapus Event
+                  Hapus Event
                 </button>
               ` : ''}
             </div>
@@ -248,13 +247,12 @@ async function renderAdminEvent(params) {
           </div>
           ${event.gpx_path
         ? `<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
-                <span style="color:#047857;font-size:13px;font-weight:700">✅ GPX sudah di-upload: <code style="background:#F3F4F6;padding:2px 8px;border-radius:4px;color:#0D1117;border:1px solid #E5E7EB">${escapeHtml(event.gpx_path)}</code></span>
-                <a href="/api/events/${event.id}/gpx/download" download class="btn btn-outline" style="font-size:12px;padding:4px 10px;text-decoration:none;display:inline-flex;align-items:center;gap:5px">📥 Unduh GPX</a>
+                <span style="color:#047857;font-size:13px;font-weight:700">✓ GPX sudah di-upload: <code style="background:#F3F4F6;padding:2px 8px;border-radius:4px;color:#0D1117;border:1px solid #E5E7EB">${escapeHtml(event.gpx_path)}</code></span>
+                <a href="/api/events/${event.id}/gpx/download" download class="btn btn-outline" style="font-size:12px;padding:4px 10px;text-decoration:none;display:inline-flex;align-items:center;gap:5px">Unduh GPX</a>
               </div>`
-        : `<p style="color:#D97706;font-size:13px;font-weight:700;margin-bottom:14px">⚠️ Belum ada file GPX. Upload rute agar tampil di Live Map.</p>`
+        : `<p style="color:#D97706;font-size:13px;font-weight:700;margin-bottom:14px">Belum ada file GPX. Upload rute agar tampil di Live Map.</p>`
       }
           <label class="gpx-drop-zone" for="gpxFileInput">
-            <div style="font-size:32px;margin-bottom:8px">📁</div>
             <p style="font-weight:800;color:#0D1117;margin-bottom:4px">Klik atau drag file .gpx ke sini</p>
             <p style="color:#6B7280;font-size:12px;margin:0">Maksimal 10MB</p>
             <input type="file" id="gpxFileInput" accept=".gpx">
@@ -276,7 +274,7 @@ async function renderAdminEvent(params) {
             </div>
             <div class="cot-header-actions">
               <button class="btn btn-outline" id="btnCotRefresh" style="font-size:12.5px;padding:7px 14px">↻ Muat Ulang</button>
-              <button class="btn btn-outline" id="btnCotReset" style="font-size:12.5px;padding:7px 14px;color:#B91C1C;border-color:#FCA5A5" title="Reset posisi marker dan hapus seluruh status DNF Virtual COT">🔄 Reset Sesi COT</button>
+              <button class="btn btn-outline" id="btnCotReset" style="font-size:12.5px;padding:7px 14px;color:#B91C1C;border-color:#FCA5A5" title="Reset posisi marker dan hapus seluruh status DNF Virtual COT">Reset Sesi COT</button>
             </div>
           </div>
           <div id="cotMonitor">
@@ -374,7 +372,7 @@ async function renderAdminEvent(params) {
           <!-- Sponsor Strip Display Settings -->
           <div class="sponsor-strip-config-bar">
             <div class="sponsor-strip-config-desc">
-              <span class="sponsor-strip-config-tag">⚙️ TAMPILAN DI LIVE MAP</span>
+              <span class="sponsor-strip-config-tag">TAMPILAN DI LIVE MAP</span>
               <span class="sponsor-strip-config-sub">Atur tampilan bilah sponsor yang melayang:</span>
             </div>
             <div class="sponsor-strip-config-controls">
@@ -466,13 +464,13 @@ async function renderAdminEvent(params) {
                 Tarik dari Grup
               </a>
               <button class="btn btn-outline btn-print-qrs" style="font-size:12px;padding:7px 12px;font-weight:700" id="btnPrintAllQrs" title="Cetak Kartu BIB / QR Code semua peserta untuk event ini">
-                🖨️ Cetak Semua QR (Batch BIB)
+                Cetak Semua QR (Batch BIB)
               </button>
               <a class="btn btn-outline btn-template-rider" style="font-size:12px;padding:7px 12px" href="/api/admin/riders/events/${eventId}/template" download="template_riders_cyclopon.csv" title="Unduh contoh template Excel/CSV">
-                📥 Template CSV
+                Template CSV
               </a>
               <button class="btn btn-outline btn-import-rider" style="font-size:12px;padding:7px 12px" id="btnShowImportRider" title="Impor data peserta massal dari file atau teks CSV">
-                📁 Import CSV
+                Import CSV
               </button>
               <button class="btn btn-primary btn-add-rider" style="font-size:12px;padding:7px 14px" id="btnShowAddRider">
                 + Tambah Manual
@@ -751,7 +749,7 @@ async function renderAdminEvent(params) {
         ${cotStatCard('DNF AKTIF', activeDnf.length, activeDnf.length > 0 ? '#B91C1C' : '#047857')}
       </div>
       ${marker.status === 'FINISHED' ? '<p style="font-size:12.5px;color:#374151;margin-bottom:10px">Marker sudah mencapai finish — tidak ada evaluasi DNF baru.</p>' : ''}
-      ${data.evaluation && data.evaluation.state === 'deferred' ? '<p style="font-size:12.5px;color:#92400E;margin-bottom:10px">⚠️ Penilaian DNF ditunda: telemetri event belum segar.</p>' : ''}
+      ${data.evaluation && data.evaluation.state === 'deferred' ? '<p style="font-size:12.5px;color:#92400E;margin-bottom:10px">Penilaian DNF ditunda: telemetri event belum segar.</p>' : ''}
       ${candidateBlock}
       ${staleBlock}
       <div class="table-responsive-wrapper">
@@ -795,7 +793,6 @@ async function renderAdminEvent(params) {
       <div class="qr-modal-card" style="max-width:480px;max-height:90vh;overflow-y:auto">
         <div class="qr-modal-header" style="background:#0D1117;display:flex;justify-content:space-between;align-items:center">
           <div style="display:flex;align-items:center;gap:8px">
-            <span style="font-size:18px">🔄</span>
             <h3 style="margin:0;font-size:15px;font-weight:800;color:#FFFFFF">Reset Sesi Virtual COT</h3>
           </div>
           <button class="qr-modal-close" id="btnCloseCotReset" title="Tutup" style="background:none;border:none;color:#9CA3AF;font-size:18px;cursor:pointer">✕</button>
@@ -807,7 +804,7 @@ async function renderAdminEvent(params) {
 
           <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px">
             <div style="padding:14px;border:1.5px solid #FCA5A5;background:#FEF2F2;border-radius:10px">
-              <div style="font-weight:800;font-size:13px;color:#991B1B;margin-bottom:4px">🚀 Mulai Ulang Sekarang (KM 0.0)</div>
+              <div style="font-weight:800;font-size:13px;color:#991B1B;margin-bottom:4px">Mulai Ulang Sekarang (KM 0.0)</div>
               <p style="font-size:12px;color:#7F1D1D;margin:0 0 10px 0;line-height:1.4">
                 Menggeser jam mulai COT ke waktu saat ini (WIB), mengembalikan marker ke awal rute (KM 0.0), dan membersihkan seluruh DNF Virtual COT. Jika COT sedang nonaktif, mode akan otomatis diaktifkan ke live.
               </p>
@@ -817,7 +814,7 @@ async function renderAdminEvent(params) {
             </div>
 
             <div style="padding:14px;border:1.5px solid #E5E7EB;background:#F9FAFB;border-radius:10px">
-              <div style="font-weight:800;font-size:13px;color:#374151;margin-bottom:4px">⏹️ Matikan COT & Hapus DNF</div>
+              <div style="font-weight:800;font-size:13px;color:#374151;margin-bottom:4px">Matikan COT & Hapus DNF</div>
               <p style="font-size:12px;color:#6B7280;margin:0 0 10px 0;line-height:1.4">
                 Menonaktifkan mode COT (off), menyembunyikan marker dari peta, dan membersihkan seluruh catatan DNF Virtual COT.
               </p>
@@ -957,7 +954,7 @@ async function renderAdminEvent(params) {
     const file = e.target.files[0];
     if (!file) return;
     const statusEl = document.getElementById('gpxStatus');
-    statusEl.textContent = '⏳ Mengupload...';
+    statusEl.textContent = 'Mengupload...';
     statusEl.style.color = 'var(--text-secondary)';
 
     const formData = new FormData();
@@ -966,12 +963,12 @@ async function renderAdminEvent(params) {
     const data = await res.json();
 
     if (res.ok) {
-      statusEl.textContent = `✅ Upload berhasil: ${data.gpx_path}`;
+      statusEl.textContent = `✓ Upload berhasil: ${data.gpx_path}`;
       statusEl.style.color = 'var(--color-green)';
       refreshCotMonitor();
       showToast('File GPX berhasil di-upload!', 'success');
     } else {
-      statusEl.textContent = `❌ ${data.error}`;
+      statusEl.textContent = `${data.error}`;
       statusEl.style.color = 'var(--color-red)';
     }
   });
@@ -1557,7 +1554,7 @@ async function renderAdminEvent(params) {
     container.innerHTML = `
       <div class="add-rider-panel" style="border-color:var(--color-sage)">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-          <h3 style="font-size:14px;font-weight:700">📁 Import Massal Rider & Panitia (CSV)</h3>
+          <h3 style="font-size:14px;font-weight:700">Import Massal Rider & Panitia (CSV)</h3>
           <button class="btn btn-outline" id="cancelImportRider" style="padding:4px 10px;font-size:12px">✕ Tutup</button>
         </div>
         <p style="font-size:12px;color:var(--text-secondary);margin-bottom:14px;line-height:1.45">
@@ -1574,8 +1571,8 @@ async function renderAdminEvent(params) {
         </div>
         <p id="importStatus" style="font-size:13px;min-height:18px;margin-bottom:10px"></p>
         <div style="display:flex;gap:8px">
-          <button class="btn btn-primary" id="btnExecuteImport" type="button">🚀 Mulai Proses Import</button>
-          <a class="btn btn-outline" href="/api/admin/riders/events/${eventId}/template" download="template_riders_cyclopon.csv">📥 Unduh Template CSV</a>
+          <button class="btn btn-primary" id="btnExecuteImport" type="button">Mulai Proses Import</button>
+          <a class="btn btn-outline" href="/api/admin/riders/events/${eventId}/template" download="template_riders_cyclopon.csv">Unduh Template CSV</a>
         </div>
       </div>
     `;
@@ -1598,14 +1595,14 @@ async function renderAdminEvent(params) {
       const csvData = textInput.value.trim();
 
       if (!csvData) {
-        statusEl.textContent = '❌ Masukkan atau pilih file CSV terlebih dahulu.';
+        statusEl.textContent = 'Masukkan atau pilih file CSV terlebih dahulu.';
         statusEl.style.color = 'var(--color-red)';
         return;
       }
 
       btn.disabled = true;
       btn.textContent = 'Memproses Import...';
-      statusEl.textContent = '⏳ Sedang mengimpor data peserta...';
+      statusEl.textContent = 'Sedang mengimpor data peserta...';
       statusEl.style.color = 'var(--text-secondary)';
 
       try {
@@ -1621,16 +1618,16 @@ async function renderAdminEvent(params) {
           showToast(`Berhasil import ${data.imported} peserta! (${data.skipped} dilewati)`, 'success');
           await renderAdminEvent({ id: eventId });
         } else {
-          statusEl.textContent = `❌ ${data.error || 'Gagal mengimpor data.'}`;
+          statusEl.textContent = `${data.error || 'Gagal mengimpor data.'}`;
           statusEl.style.color = 'var(--color-red)';
           btn.disabled = false;
-          btn.textContent = '🚀 Mulai Proses Import';
+          btn.textContent = 'Mulai Proses Import';
         }
       } catch {
-        statusEl.textContent = '❌ Gagal terhubung ke server.';
+        statusEl.textContent = 'Gagal terhubung ke server.';
         statusEl.style.color = 'var(--color-red)';
         btn.disabled = false;
-        btn.textContent = '🚀 Mulai Proses Import';
+        btn.textContent = 'Mulai Proses Import';
       }
     });
   });
@@ -1643,7 +1640,7 @@ async function renderAdminEvent(params) {
     container.innerHTML = `
       <div class="add-rider-panel">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-          <h3 style="font-size:14px;font-weight:700">➕ Tambah Rider / Panitia Lapangan Manual</h3>
+          <h3 style="font-size:14px;font-weight:700">Tambah Rider / Panitia Lapangan Manual</h3>
           <button class="btn btn-outline" id="cancelAddRider" style="padding:4px 10px;font-size:12px">✕ Tutup</button>
         </div>
         <form id="addRiderForm">
@@ -1651,10 +1648,10 @@ async function renderAdminEvent(params) {
             <div class="form-group">
               <label>Peran / Role</label>
               <select class="input" id="rRole">
-                <option value="rider">🚴 Peserta (Rider)</option>
-                <option value="sweeper">🧹 Sweeper (Penyapu Belakang)</option>
-                <option value="marshall">🏍️ Marshall / Road Captain</option>
-                <option value="medic">🚑 Tim Medis / Evakuasi</option>
+                <option value="rider">Peserta (Rider)</option>
+                <option value="sweeper">Sweeper (Penyapu Belakang)</option>
+                <option value="marshall">Marshall / Road Captain</option>
+                <option value="medic">Tim Medis / Evakuasi</option>
               </select>
             </div>
             <div class="form-group">
@@ -1788,7 +1785,7 @@ function renderSponsorTableRows(sponsors) {
         <td><strong style="color:#0D1117">${escapeHtml(s.name)}</strong></td>
         <td>
           ${safeLink
-        ? `<a href="${safeLink}" target="_blank" rel="noopener noreferrer" style="color:#2563EB;font-weight:600;font-size:12px;text-decoration:none;display:inline-flex;align-items:center;gap:4px">🔗 ${safeLink}</a>`
+        ? `<a href="${safeLink}" target="_blank" rel="noopener noreferrer" style="color:#2563EB;font-weight:600;font-size:12px;text-decoration:none;display:inline-flex;align-items:center;gap:4px">${safeLink}</a>`
         : '<span style="color:#9CA3AF">—</span>'}
         </td>
         <td><input type="number" min="0" class="input" style="padding:4px 8px;font-size:12px;width:60px" value="${s.sort_order || 0}" onchange="updateSponsorOrder(${s.id}, this.value, ${s.sort_order || 0})"></td>
@@ -2080,13 +2077,13 @@ function renderRiderTableRows(riders, eventName) {
   const safeEventName = eventName || 'Event CycloPon';
 
   return riders.map(r => {
-    let roleBadge = '<span class="badge badge-rider">🚴 RIDER</span>';
+    let roleBadge = '<span class="badge badge-rider">RIDER</span>';
     if (r.role === 'sweeper') {
-      roleBadge = '<span class="badge badge-sweeper">🧹 SWEEPER</span>';
+      roleBadge = '<span class="badge badge-sweeper">SWEEPER</span>';
     } else if (r.role === 'marshall') {
-      roleBadge = '<span class="badge badge-marshall">🏍️ MARSHALL</span>';
+      roleBadge = '<span class="badge badge-marshall">MARSHALL</span>';
     } else if (r.role === 'medic') {
-      roleBadge = '<span class="badge badge-medic">🚑 MEDIS</span>';
+      roleBadge = '<span class="badge badge-medic">MEDIS</span>';
     }
 
     const safeName = r.name || '';
@@ -2110,15 +2107,15 @@ function renderRiderTableRows(riders, eventName) {
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
             ${safeToken ? `
               <button class="btn btn-outline btn-qr-code" style="padding:4px 8px;font-size:11px;font-weight:800;color:#0D1117;border-color:#0D1117;background:#F9FAFB" data-token="${escapeHtml(safeToken)}" data-bib="${escapeHtml(safeBib)}" data-name="${escapeHtml(safeName)}" data-role="${escapeHtml(r.role || 'rider')}" data-pin="${escapeHtml(safePin)}" data-event="${escapeHtml(safeEventName)}" title="Lihat dan Cetak QR Code Akses">
-                📱 QR Code
+                QR Code
               </button>
               <button class="btn btn-outline btn-copy-magic" style="padding:4px 8px;font-size:11px;font-weight:800" data-token="${escapeHtml(safeToken)}" data-bib="${escapeHtml(safeBib)}" title="Salin tautan login instan tanpa ketik">
-                📋 Salin Link
+                Salin Link
               </button>
             ` : ''}
             ${safePhone ? `
               <button class="btn btn-outline btn-wa-share" style="padding:4px 8px;font-size:11px;font-weight:800;color:#047857;border-color:#047857" data-phone="${escapeHtml(safePhone)}" data-name="${escapeHtml(safeName)}" data-bib="${escapeHtml(safeBib)}" data-pin="${escapeHtml(safePin)}" data-token="${escapeHtml(safeToken)}" data-event="${escapeHtml(safeEventName)}" title="Kirim detail akun via WhatsApp">
-                💬 WA
+                WA
               </button>
             ` : ''}
           </div>
@@ -2153,7 +2150,7 @@ function shareWhatsApp(phone, name, bib, pin, token, eventName) {
   const waNumber = cleanPhone.startsWith('0') ? '62' + cleanPhone.slice(1) : cleanPhone;
   const magicLink = token ? `${window.location.origin}/r/${token}` : `${window.location.origin}/rider`;
 
-  const text = `Halo Kak ${name}! 👋\n\nBerikut akses pelacak Cyclopon Anda untuk event *${eventName}*:\n• Nomor BIB: *#${bib}*\n• PIN Akses: *${pin}*\n\nAtau langsung login 1-klik tanpa ketik BIB & PIN:\n👉 ${magicLink}\n\nSelamat mengayuh dan tetap utamakan keselamatan! 🚴💨`;
+  const text = `Halo Kak ${name}!\n\nBerikut akses pelacak Cyclopon Anda untuk event *${eventName}*:\n• Nomor BIB: *#${bib}*\n• PIN Akses: *${pin}*\n\nAtau langsung login 1-klik tanpa ketik BIB & PIN:\n${magicLink}\n\nSelamat mengayuh dan tetap utamakan keselamatan!`;
 
   const url = `https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`;
   window.open(url, '_blank');
@@ -2195,7 +2192,7 @@ function showRiderQrModal(data) {
   const oldModal = document.getElementById('riderQrModal');
   if (oldModal) oldModal.remove();
 
-  const roleText = role === 'sweeper' ? '🧹 SWEEPER' : (role === 'marshall' ? '🏍️ MARSHALL' : (role === 'medic' ? '🚑 MEDIS' : '🚴 RIDER'));
+  const roleText = role === 'sweeper' ? 'SWEEPER' : (role === 'marshall' ? 'MARSHALL' : (role === 'medic' ? 'MEDIS' : 'RIDER'));
 
   const modal = document.createElement('div');
   modal.id = 'riderQrModal';
@@ -2204,7 +2201,7 @@ function showRiderQrModal(data) {
     <div class="qr-modal-card">
       <div class="qr-modal-header">
         <h3 class="qr-modal-title">
-          <span>📱</span> AKSES LOGIN QR PESERTA
+          AKSES LOGIN QR PESERTA
         </h3>
         <button class="qr-modal-close" id="btnCloseQrModal" title="Tutup">✕</button>
       </div>
@@ -2248,13 +2245,13 @@ function showRiderQrModal(data) {
 
       <div class="qr-modal-actions">
         <button class="btn btn-primary" id="btnDownloadQrPng" style="flex:1;font-size:12px;padding:9px 12px;display:flex;align-items:center;justify-content:center;gap:6px">
-          <span>📥</span> Unduh QR (PNG)
+          Unduh QR (PNG)
         </button>
         <button class="btn btn-outline" id="btnCopyQrUrl" style="font-size:12px;padding:9px 12px" title="Salin URL Magic Link">
-          📋 Salin Link
+          Salin Link
         </button>
         <button class="btn btn-outline" id="btnPrintSingleCard" style="font-size:12px;padding:9px 12px" title="Cetak Kartu">
-          🖨️ Cetak
+          Cetak
         </button>
       </div>
     </div>
@@ -2322,7 +2319,6 @@ function showBatchPrintModal(ridersList, eventName) {
   modal.innerHTML = `
     <div class="batch-print-toolbar">
       <div style="display:flex;align-items:center;gap:12px">
-        <span style="font-size:20px">🖨️</span>
         <div>
           <strong style="font-size:14px;letter-spacing:0.02em;text-transform:uppercase">Cetak Kartu BIB &amp; QR Code</strong>
           <div style="font-size:11px;color:#9CA3AF">${escapeHtml(eventName || 'Event')} — ${ridersList.length} Peserta</div>
@@ -2330,7 +2326,7 @@ function showBatchPrintModal(ridersList, eventName) {
       </div>
       <div style="display:flex;gap:10px;align-items:center">
         <button class="btn btn-primary" id="btnExecutePrint" style="padding:8px 16px;font-size:12px;font-weight:800;background:#00E5FF;color:#0D1117">
-          🖨️ Print Sekarang / Simpan PDF
+          Print Sekarang / Simpan PDF
         </button>
         <button class="btn btn-outline" id="btnCloseBatchPrint" style="padding:8px 14px;font-size:12px;color:#FFF;border-color:rgba(255,255,255,0.3)">
           ✕ Tutup
@@ -2362,7 +2358,7 @@ function showBatchPrintModal(ridersList, eventName) {
 
     return `
               <div class="batch-card">
-                <div class="batch-cut-badge">✂️ Gunting di sini</div>
+                <div class="batch-cut-badge">Gunting di sini</div>
                 
                 <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #E5E7EB;padding-bottom:6px;margin-bottom:8px">
                   <span style="font-family:var(--font-mono);font-size:9.5px;font-weight:900;color:#0D1117;letter-spacing:0.04em">

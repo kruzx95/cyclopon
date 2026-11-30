@@ -18,7 +18,7 @@ test('SOS display helpers', async (t) => {
   await t.test('falls back gracefully for unknown or empty types', () => {
     assert.equal(sosTypeMeta('').label, 'Darurat');
     assert.equal(sosTypeMeta('SOMETHING_ELSE').label, 'SOMETHING_ELSE');
-    assert.equal(sosTypeMeta(undefined).icon, '🚨');
+    assert.equal(sosTypeMeta(undefined).icon, '');
   });
 
   await t.test('uses the rider note when it describes the condition', () => {

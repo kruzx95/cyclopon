@@ -186,7 +186,6 @@ async function renderEventResults(params) {
           <!-- Filter & Search Toolbar -->
           <div class="results-toolbar">
             <div class="results-search-box">
-              <span class="results-search-icon">🔍</span>
               <input type="text" id="resultsSearchInput" class="results-search-input"
                      placeholder="Cari nama rider atau nomor BIB..." value="${searchQuery}">
               ${searchQuery ? `<button id="btnClearSearch" class="results-search-clear" title="Hapus Pencarian">✕</button>` : ''}
@@ -323,8 +322,8 @@ async function renderEventResults(params) {
                                     </div>
                                     <div class="split-item-status">
                                       ${s.verification_status === 'PENDING_VERIFY'
-                                        ? '⏳ MENUNGGU VERIFIKASI'
-                                        : (s.status === 'OVER_COT' ? '⚠️ MELEBIHI COT' : '✓ LOLOS COT')}
+                                        ? 'MENUNGGU VERIFIKASI'
+                                        : (s.status === 'OVER_COT' ? 'MELEBIHI COT' : '✓ LOLOS COT')}
                                     </div>
                                   </div>
                                 `).join('')}
@@ -576,7 +575,7 @@ async function renderEventResults(params) {
                   <div class="cert-stamps-list">
                     ${r.splits.map(s => `
                       <div class="cert-stamp-badge ${s.status === 'OVER_COT' ? 'over-cot' : ''}">
-                        <div class="stamp-check">${s.status === 'OVER_COT' ? '⚠️' : '✓'}</div>
+                        <div class="stamp-check">${s.status === 'OVER_COT' ? '!' : '✓'}</div>
                         <div class="stamp-info">
                           <div class="stamp-name">${escapeHtml(s.checkpoint_name || 'CP')}</div>
                           <div class="stamp-time">${escapeHtml(s.checkpoint_km ? s.checkpoint_km + ' KM · ' : '')}${escapeHtml(formatSplitArrivalWib(s.arrival_time))}</div>
@@ -642,7 +641,7 @@ async function renderEventResults(params) {
           if (!currentRiderForCert) return;
           const origHtml = btnSaveImg.innerHTML;
           btnSaveImg.disabled = true;
-          btnSaveImg.innerHTML = '⏳ Menyiapkan PNG...';
+          btnSaveImg.innerHTML = 'Menyiapkan PNG...';
 
           try {
             const blob = await generateCertificateBlob();
@@ -677,7 +676,7 @@ async function renderEventResults(params) {
           if (!currentRiderForCert) return;
           const origHtml = btnShare.innerHTML;
           btnShare.disabled = true;
-          btnShare.innerHTML = '⏳ Menyiapkan...';
+          btnShare.innerHTML = 'Menyiapkan...';
 
           try {
             const blob = await generateCertificateBlob();
@@ -688,8 +687,8 @@ async function renderEventResults(params) {
 
             const isFinisher = currentRiderForCert.status === 'FINISHER';
             const shareText = isFinisher
-              ? `Resmi menyelesaikan ${event.name} (${currentRiderForCert.distance_km} km) dengan catatan waktu ${currentRiderForCert.elapsed_time}! 🚴🏅\n#CycloPon #Finisher #BIB${currentRiderForCert.bib}`
-              : `Menyelesaikan rute ${event.name} (${currentRiderForCert.distance_km} km)! 🚴\n#CycloPon #BIB${currentRiderForCert.bib}`;
+              ? `Resmi menyelesaikan ${event.name} (${currentRiderForCert.distance_km} km) dengan catatan waktu ${currentRiderForCert.elapsed_time}!\n#CycloPon #Finisher #BIB${currentRiderForCert.bib}`
+              : `Menyelesaikan rute ${event.name} (${currentRiderForCert.distance_km} km)!\n#CycloPon #BIB${currentRiderForCert.bib}`;
 
             const shareData = {
               title: `Sertifikat Resmi: ${event.name}`,
@@ -773,7 +772,6 @@ async function renderEventResults(params) {
   } catch (err) {
     app.innerHTML = `
       <div class="results-container" style="text-align:center;padding:80px 20px">
-        <div style="font-size:48px;margin-bottom:16px">⚠️</div>
         <h2 style="font-size:20px;font-weight:900;letter-spacing:-0.02em;margin-bottom:8px">Gagal Memuat Hasil Event</h2>
         <p style="color:var(--text-secondary);margin-bottom:24px">${err.message}</p>
         <a href="/" data-link class="btn btn-outline">← Kembali ke Beranda</a>
