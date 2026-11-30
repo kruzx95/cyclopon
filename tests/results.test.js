@@ -150,16 +150,70 @@ test('Official Results & CSV Export API', async (t) => {
     assert.equal(r1.avg_speed, 26.8);
     assert.equal(r1.elapsed_seconds, 23400);
     assert.ok(r1.elapsed_time);
+    assert.equal(r1.moving_seconds, 0);
+    assert.equal(r1.stop_seconds, 23400);
+    assert.equal(r1.moving_time, '00:00:00');
+    assert.equal(r1.stop_time, '06:30:00');
     assert.ok(Array.isArray(r1.splits));
     assert.equal(r1.splits.length, 2);
     assert.equal(r1.splits[0].checkpoint_name, 'CP 1 Waduk Cirata');
     assert.equal(r1.splits[0].arrival_time, '08:15:00');
 
-    // Rider 2 only cleared 1 CP, so DNF
+    // Rider 2 only cleared 1 CP and has no GPS points, so DNF and null moving/stop time
     const r2 = data.results.find(r => r.bib === '102');
     assert.ok(r2);
     assert.equal(r2.status, 'DNF');
     assert.equal(r2.checkpoints_cleared, 1);
+    assert.equal(r2.moving_seconds, null);
+    assert.equal(r2.moving_time, '--:--:--');
+    assert.equal(r2.stop_time, '--:--:--');
+  });
+
+  await t.test('calculates moving_time and stop_time accurately from dense GPS segments and long stops', async () => {
+    const evRes = db.createEvent.run({ name: 'Moving Stop Time Event', date: '2026-11-30' });
+    const evId = Number(evRes.lastInsertRowid);
+    try {
+      const rRes = db.createRider.run({
+        event_id: evId,
+        bib: '301',
+        name: 'Segment Rider',
+        pin: '3010'
+      });
+      const rId = Number(rRes.lastInsertRowid);
+
+      // 06:00:00 -> 06:00:45 moving (45s), 06:00:45 -> 06:01:30 moving (45s),
+      // 06:01:30 -> 06:02:15 stopped (45s, speed 0.4), 06:02:15 -> 06:12:15 long rest (600s)
+      const pts = [
+        { lat: -7.0000, lon: 108.0000, speed: 24.0, km: 0.0, t: '2026-11-30T06:00:00Z' },
+        { lat: -7.0025, lon: 108.0000, speed: 25.0, km: 0.3, t: '2026-11-30T06:00:45Z' },
+        { lat: -7.0050, lon: 108.0000, speed: 26.0, km: 0.6, t: '2026-11-30T06:01:30Z' },
+        { lat: -7.0050, lon: 108.0000, speed: 0.4,  km: 0.6, t: '2026-11-30T06:02:15Z' },
+        { lat: -7.0050, lon: 108.0000, speed: 0.0,  km: 0.6, t: '2026-11-30T06:12:15Z' }
+      ];
+      for (const p of pts) {
+        db.recordPositionHistory.run({
+          event_id: evId,
+          rider_id: rId,
+          latitude: p.lat,
+          longitude: p.lon,
+          speed: p.speed,
+          distance_km: p.km,
+          recorded_at: p.t
+        });
+      }
+
+      const res = await fetch(`${baseUrl}/api/events/${evId}/results`);
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      const rider = data.results[0];
+      assert.equal(rider.elapsed_seconds, 735); // 12m 15s
+      assert.equal(rider.moving_seconds, 90);   // 45s + 45s
+      assert.equal(rider.stop_seconds, 645);    // 45s + 600s
+      assert.equal(rider.moving_time, '00:01:30');
+      assert.equal(rider.stop_time, '00:10:45');
+    } finally {
+      db.db.prepare('DELETE FROM events WHERE id = ?').run(evId);
+    }
   });
 
   await t.test('GET /api/events/:id/export/csv exports results as CSV file', async () => {
@@ -171,10 +225,14 @@ test('Official Results & CSV Export API', async (t) => {
     assert.match(res.headers.get('content-disposition'), /cyclopon-event/);
 
     const csvText = await res.text();
-    assert.ok(csvText.includes('Rank,BIB,Rider Name,Status'));
+    assert.ok(csvText.includes('Rank,BIB,Rider Name,Status,Total Time,Moving Time,Stop Time'));
+    assert.equal(/Avg Speed/i.test(csvText), false, 'CSV export must not expose speed metrics');
     assert.ok(csvText.includes('Finisher Rider A'));
     assert.ok(csvText.includes('FINISHER'));
     assert.ok(csvText.includes('DNF Rider B'));
+
+    const resultsPageSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'js', 'pages', 'event-results.js'), 'utf8');
+    assert.equal(/KECEPATAN|avg_speed|km\/h/i.test(resultsPageSrc), false, 'event-results.js must not display speed metrics');
   });
 
   await t.test('GET /api/events/:id/gpx/download handles missing and existing GPX download', async () => {

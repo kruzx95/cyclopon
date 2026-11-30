@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ── Landing page ──
   Router.register('/', async () => {
-    await loadPageDeps(['/js/lib/gpx-utils.js', '/js/pages/landing.js?v=109']);
+    await loadPageDeps(['/js/lib/gpx-utils.js', '/js/pages/landing.js?v=111']);
     renderLanding();
   });
 
@@ -149,7 +149,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Live map (public) ──
   Router.register('/watch/:eventId', async (params) => {
     await loadPageDeps(
-      ['/js/lib/gpx-utils.js', '/js/lib/utils.js', '/js/pages/live-map.js?v=99'],
+      ['/js/lib/gpx-utils.js', '/js/lib/utils.js', '/js/pages/live-map.js?v=100'],
       ['/css/map.css?v=94']
     );
     renderLiveMap(params);
@@ -158,7 +158,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Event Activity & Rider Roster Page (Kuyy.app Style) ──
   Router.register('/events/:id', async (params) => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=92'],
+      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=94'],
       ['/css/activity.css?v=90']
     );
     renderEventActivity(params);
@@ -166,7 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/activities/:id', async (params) => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=92'],
+      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=94'],
       ['/css/activity.css?v=90']
     );
     renderEventActivity(params);
@@ -175,8 +175,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Official Event Results & Brevet Certificate ──
   Router.register('/events/:id/results', async (params) => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/pages/event-results.js?v=89'],
-      ['/css/results.css?v=84']
+      ['/js/lib/utils.js', '/js/pages/event-results.js?v=94'],
+      ['/css/results.css?v=86']
     );
     renderEventResults(params);
   });

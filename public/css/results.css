@@ -1,10 +1,37 @@
 /* ── CycloPon Official Event Results & Digital Brevet Certificate CSS ── */
 /* Athletic Minimalist Pro Aesthetic (Rapha / Pas Normal Studios / Strava PRO) */
 
+.results-page-wrapper {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
 .results-container {
+  width: 100%;
   max-width: 1140px;
   margin: 0 auto;
-  padding: 24px 20px 80px 20px;
+  padding: 24px 20px 48px 20px;
+  flex: 1 0 auto;
+}
+
+.results-loading-spinner {
+  width: 28px;
+  height: 28px;
+  margin: 0 auto 14px auto;
+  border: 2.5px solid #E5E7EB;
+  border-top-color: #0D1117;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results-loading-spinner {
+    animation: none;
+    border-top-color: #E5E7EB;
+    border-color: #0D1117;
+  }
 }
 
 /* ── Micro Tag Header ── */

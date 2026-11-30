@@ -460,11 +460,22 @@ async function renderLiveMap(params) {
   `;
 
   // ── Load Leaflet & plugins ──
-  await loadScripts([
-    'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
-    'https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js',
-    '/js/lib/gpx-utils.js'
-  ]);
+  try {
+    await loadScripts([
+      'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+      'https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js',
+      '/js/lib/gpx-utils.js'
+    ]);
+  } catch (err) {
+    app.innerHTML = `
+      <div style="padding:60px 20px;text-align:center;color:var(--text-secondary)">
+        <h2 style="font-size:22px;color:var(--color-red);margin-bottom:12px">Gagal Memuat Peta</h2>
+        <p>${escapeHtml(err?.message || 'Gagal memuat pustaka peta.')}</p>
+        <a href="/" data-link style="display:inline-block;margin-top:20px;color:#0D1117;font-weight:700;text-decoration:none">← Kembali ke Beranda</a>
+      </div>
+    `;
+    return;
+  }
   loadCss('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
   loadCss('https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css');
   loadCss('https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css');

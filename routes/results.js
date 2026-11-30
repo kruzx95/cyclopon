@@ -19,6 +19,63 @@ const getHistoryStatsByEventStmt = db.db.prepare(`
   GROUP BY rider_id
 `);
 
+const getHistoryTimingByEventStmt = db.db.prepare(`
+  SELECT rider_id, latitude, longitude, speed, recorded_at
+  FROM position_history
+  WHERE event_id = ?
+  ORDER BY rider_id ASC, id ASC
+`);
+
+const MOVING_GAP_MAX_SEC = 180;
+const MOVING_SPEED_MIN_KMH = 2.0;
+const MOVING_SPEED_MAX_KMH = 90.0;
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function computeMovingSecondsByRider(eventId) {
+  const movingByRider = new Map();
+  let lastRiderId = null;
+  let prev = null;
+
+  for (const row of getHistoryTimingByEventStmt.iterate(eventId)) {
+    const tCur = new Date(row.recorded_at).getTime();
+    if (!Number.isFinite(tCur)) continue;
+
+    if (row.rider_id !== lastRiderId) {
+      lastRiderId = row.rider_id;
+      prev = { lat: row.latitude, lon: row.longitude, time: tCur };
+      continue;
+    }
+
+    const dtSec = (tCur - prev.time) / 1000;
+    if (dtSec > 0 && dtSec <= MOVING_GAP_MAX_SEC) {
+      const reportedSpeed = Number(row.speed);
+      let isMoving = Number.isFinite(reportedSpeed) && reportedSpeed > MOVING_SPEED_MIN_KMH;
+      if (!isMoving && Number.isFinite(prev.lat) && Number.isFinite(prev.lon) && Number.isFinite(row.latitude) && Number.isFinite(row.longitude)) {
+        const dKm = haversineKm(prev.lat, prev.lon, row.latitude, row.longitude);
+        const segKmh = (dKm / dtSec) * 3600;
+        if (dKm >= 0.015 && segKmh > MOVING_SPEED_MIN_KMH && segKmh <= MOVING_SPEED_MAX_KMH) {
+          isMoving = true;
+        }
+      }
+      if (isMoving) {
+        movingByRider.set(row.rider_id, (movingByRider.get(row.rider_id) || 0) + dtSec);
+      }
+    }
+
+    prev = { lat: row.latitude, lon: row.longitude, time: tCur };
+  }
+
+  return movingByRider;
+}
+
 /**
  * Helper to compute seconds difference between ISO timestamp or HH:MM:SS strings
  */
@@ -72,6 +129,7 @@ function calculateEventResults(eventId) {
   const historyStatsByRider = new Map(
     getHistoryStatsByEventStmt.all(eventId).map(row => [row.rider_id, row])
   );
+  const rawMovingByRider = computeMovingSecondsByRider(eventId);
 
   const totalCps = checkpoints.length;
 
@@ -148,6 +206,13 @@ function calculateEventResults(eventId) {
       avgSpeed = Math.round((distanceKm / (elapsedSeconds / 3600)) * 10) / 10;
     }
 
+    let movingSeconds = null;
+    let stopSeconds = null;
+    if (historyStats && historyStats.point_count >= 2 && elapsedSeconds && elapsedSeconds > 0) {
+      movingSeconds = Math.min(elapsedSeconds, Math.round(rawMovingByRider.get(rider.id) || 0));
+      stopSeconds = Math.max(0, elapsedSeconds - movingSeconds);
+    }
+
     return {
       rider_id: rider.id,
       bib: rider.bib,
@@ -163,6 +228,10 @@ function calculateEventResults(eventId) {
       } : null,
       elapsed_seconds: elapsedSeconds || 0,
       elapsed_time: formatDuration(elapsedSeconds),
+      moving_seconds: movingSeconds,
+      moving_time: formatDuration(movingSeconds),
+      stop_seconds: stopSeconds,
+      stop_time: formatDuration(stopSeconds),
       distance_km: distanceKm,
       avg_speed: avgSpeed,
       checkpoints_cleared: clearedCpCount,
@@ -227,15 +296,16 @@ router.get('/events/:id/export/csv', requireEventAccessForResults, (req, res) =>
     return res.status(404).send('Event tidak ditemukan');
   }
 
-  const header = ['Rank', 'BIB', 'Rider Name', 'Status', 'Total Time', 'Distance (km)', 'Avg Speed (km/h)', 'Checkpoints Cleared', 'SOS Alerts'];
+  const header = ['Rank', 'BIB', 'Rider Name', 'Status', 'Total Time', 'Moving Time', 'Stop Time', 'Distance (km)', 'Checkpoints Cleared', 'SOS Alerts'];
   const rows = data.results.map(r => [
     r.rank,
     `"${r.bib}"`,
     `"${r.name.replace(/"/g, '""')}"`,
     r.status,
     `"${r.elapsed_time}"`,
+    `"${r.moving_time || '--:--:--'}"`,
+    `"${r.stop_time || '--:--:--'}"`,
     r.distance_km,
-    r.avg_speed,
     `"${r.checkpoints_cleared}/${r.total_checkpoints}"`,
     r.alerts_count
   ]);

@@ -24,7 +24,7 @@ const CONTENT_SECURITY_POLICY = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https:",
-  "connect-src 'self' ws: wss: https://www.google-analytics.com https://analytics.google.com https://*.google-analytics.com https://*.openstreetmap.org https://*.openstreetmap.fr https://server.arcgisonline.com",
+  "connect-src 'self' ws: wss: https://unpkg.com https://fonts.googleapis.com https://fonts.gstatic.com https://www.googletagmanager.com https://www.google-analytics.com https://analytics.google.com https://*.google-analytics.com https://*.openstreetmap.org https://*.openstreetmap.fr https://server.arcgisonline.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

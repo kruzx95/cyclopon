@@ -122,9 +122,11 @@ async function renderEventActivity(params) {
             <a href="/" data-link class="btn-gpx-chip activity-btn-beranda" title="Kembali ke Beranda">
               <span>← BERANDA</span>
             </a>
+            <a href="/events/${event.id}/results" data-link class="btn-gpx-chip activity-btn-results" title="Lihat Hasil Resmi &amp; Leaderboard">
+              <span>HASIL</span>
+            </a>
             <a href="/watch/${event.id}" data-link class="btn-watch-action activity-btn-radar" title="Buka Live Radar GPS">
               <span>BUKA RADAR</span>
-              <span class="btn-arrow-icon">↗</span>
             </a>
           </div>
         </nav>
@@ -142,7 +144,7 @@ async function renderEventActivity(params) {
             <div class="event-detail-card">
               <div class="dossier-card-topbar">
                 <div class="dossier-live-tag">
-                  <span class="live-radar-dot"></span>
+                  ${isRegistrationOpen ? '<span class="live-radar-dot" aria-hidden="true"></span>' : ''}
                   <span>${isRegistrationOpen ? 'PENDAFTARAN BUKA' : 'EVENT SELESAI / ARSIP'}</span>
                 </div>
                 <span class="dossier-stage-code">STAGE ${String(event.id).padStart(2, '0')}</span>
@@ -151,7 +153,7 @@ async function renderEventActivity(params) {
               <div class="dossier-event-header">
                 <div class="featured-event-meta" style="margin-bottom:10px">
                   <span class="event-live-pill">
-                    <span class="pulse-dot"></span>
+                    ${isRegistrationOpen ? '<span class="pulse-dot" aria-hidden="true"></span>' : ''}
                     <span>CYCLING / ENDURANCE</span>
                   </span>
                   <span class="event-date-chip">

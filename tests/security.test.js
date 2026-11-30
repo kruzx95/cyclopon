@@ -36,7 +36,9 @@ test('Production Security Hardening & Headers', async (t) => {
     assert.equal(res.headers.get('x-frame-options'), 'SAMEORIGIN');
     assert.equal(res.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
     assert.ok(res.headers.get('permissions-policy')?.includes('geolocation=(self)'));
-    assert.ok(res.headers.get('content-security-policy')?.includes("object-src 'none'"));
+    const csp = res.headers.get('content-security-policy') || '';
+    assert.ok(csp.includes("object-src 'none'"));
+    assert.ok(csp.includes('https://unpkg.com'));
   });
 
   await t.test('rate limits excessive registration attempts', async () => {

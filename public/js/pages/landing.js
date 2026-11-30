@@ -520,8 +520,11 @@ function renderLanding() {
           </div>
 
           <div class="featured-event-actions">
+            <a href="/events/${ev.id}/results" data-link class="btn-gpx-chip btn-card-action-results" data-event-id="${ev.id}" style="color:#0D1117;border-color:#0D1117;background:#FFFFFF;font-weight:800" title="Lihat Hasil Resmi &amp; Leaderboard Event">
+              <span>HASIL</span>
+            </a>
             <a href="/events/${ev.id}" data-link class="btn-gpx-chip btn-card-action-roster" data-event-id="${ev.id}" style="color:#0D1117;border-color:#0D1117;background:#FFFFFF;font-weight:800" title="Lihat Roster Peserta &amp; Info Event">
-              <span>👥 LIHAT ROSTER</span>
+              <span>LIHAT ROSTER</span>
             </a>
             <a href="/watch/${ev.id}" data-link class="btn-watch-action btn-card-action-radar" data-event-id="${ev.id}" title="Buka Live Map Penonton">
               <span>BUKA RADAR</span>
@@ -532,9 +535,27 @@ function renderLanding() {
       `).join('');
 
       list.onclick = (e) => {
+        const resultsBtn = e.target.closest('.btn-card-action-results');
         const rosterBtn = e.target.closest('.btn-card-action-roster, .btn-card-link-roster');
         const radarBtn = e.target.closest('.btn-card-action-radar');
-        if (rosterBtn) {
+        if (resultsBtn) {
+          const evId = Number(resultsBtn.dataset.eventId);
+          const evObj = targetEvents.find(x => x.id === evId);
+          if (evObj && evObj.access_pin_required) {
+            const saved = sessionStorage.getItem('event_pin_' + evId);
+            if (!saved) {
+              e.preventDefault();
+              e.stopPropagation();
+              if (typeof promptEventAccess === 'function') {
+                promptEventAccess(evObj, () => {
+                  Router.navigate(`/events/${evId}/results`);
+                });
+              } else {
+                Router.navigate(`/events/${evId}/results`);
+              }
+            }
+          }
+        } else if (rosterBtn) {
           const evId = Number(rosterBtn.dataset.eventId);
           const evObj = targetEvents.find(x => x.id === evId);
           if (evObj && evObj.access_pin_required) {

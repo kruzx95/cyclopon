@@ -27,8 +27,8 @@ async function renderEventResults(params) {
 
   app.innerHTML = `
     <div class="results-container">
-      <div style="text-align:center;padding:70px 20px;color:var(--text-secondary)">
-        <div style="font-size:36px;margin-bottom:14px;animation:spin 1.5s linear infinite">⏳</div>
+      <div role="status" aria-live="polite" style="text-align:center;padding:70px 20px;color:var(--text-secondary)">
+        <div class="results-loading-spinner" aria-hidden="true"></div>
         <div style="font-weight:700;font-size:15px;letter-spacing:0.02em;color:var(--text-primary)">
           Memuat Rekapitulasi Hasil Resmi Event...
         </div>
@@ -114,18 +114,13 @@ async function renderEventResults(params) {
       });
 
       app.innerHTML = `
+        <div class="results-page-wrapper">
         <div class="results-container">
-
-          <!-- Micro Tag Header -->
-          <div class="results-micro-tag">
-            <span>// OFFICIAL CLASSIFICATION · DIGITAL BREVET HOMOLOGATION MATRIX</span>
-            <span class="results-live-dot"></span>
-          </div>
 
           <!-- Header -->
           <div class="results-header">
             <div class="results-title-group">
-              <a href="/watch/${event.id}" data-link class="results-back-btn" title="Kembali ke Live Map">
+              <a href="/" data-link class="results-back-btn" aria-label="Kembali ke Beranda" title="Kembali ke Beranda">
                 ←
               </a>
               <div>
@@ -133,9 +128,9 @@ async function renderEventResults(params) {
                   <span>Hasil Resmi: ${escapeHtml(event.name)}</span>
                 </h1>
                 <div class="results-event-subtitle">
-                  <span class="results-sub-pill">📅 ${escapeHtml(event.date)}</span>
-                  <span class="results-sub-pill">🚴 Starter: <strong>${summary.total_riders}</strong></span>
-                  <span class="results-sub-pill success">🏅 Finisher: <strong>${summary.finishers}</strong> (${finisherRate}%)</span>
+                  <span class="results-sub-pill">${escapeHtml(event.date)}</span>
+                  <span class="results-sub-pill">Starter: <strong>${summary.total_riders}</strong></span>
+                  <span class="results-sub-pill success">Finisher: <strong>${summary.finishers}</strong> (${finisherRate}%)</span>
                 </div>
               </div>
             </div>
@@ -145,10 +140,10 @@ async function renderEventResults(params) {
                 Ride Card
               </a>
               <button type="button" id="btnDownloadCsv" class="btn btn-outline" style="font-size:13px;padding:9px 16px" title="Ekspor Data Hasil Klasifikasi ke File CSV">
-                📥 &nbsp;Unduh CSV
+                Unduh CSV
               </button>
               <a href="/watch/${event.id}" data-link class="btn btn-primary" style="font-size:13px;padding:9px 18px" title="Buka Pantauan Live Map">
-                🗺️ &nbsp;Live Map
+                Live Map
               </a>
             </div>
           </div>
@@ -228,7 +223,6 @@ async function renderEventResults(params) {
                   <th style="width:130px">STATUS</th>
                   <th style="width:120px">WAKTU TEMPUH</th>
                   <th style="width:95px">JARAK</th>
-                  <th style="width:105px">KECEPATAN</th>
                   <th style="width:140px">CHECKPOINT</th>
                   <th style="width:130px;text-align:right">SERTIFIKAT</th>
                 </tr>
@@ -236,8 +230,7 @@ async function renderEventResults(params) {
               <tbody>
                 ${filtered.length === 0 ? `
                   <tr>
-                    <td colspan="9" style="text-align:center;padding:50px 20px;color:var(--text-secondary)">
-                      <div style="font-size:24px;margin-bottom:8px">🔍</div>
+                    <td colspan="8" style="text-align:center;padding:50px 20px;color:var(--text-secondary)">
                       <div style="font-weight:700;color:var(--text-primary)">Tidak ada hasil yang sesuai dengan kriteria pencarian</div>
                       <div style="font-size:12px;margin-top:4px">Coba sesuaikan kata kunci nama atau filter status di atas.</div>
                     </td>
@@ -274,17 +267,17 @@ async function renderEventResults(params) {
                       </td>
                       <td>
                         <span class="mono-stat time-val">
-                          ${r.elapsed_time}
+                          ${escapeHtml(r.elapsed_time)}
                         </span>
+                        ${r.moving_seconds != null ? `
+                          <div style="font-family:var(--font-mono);font-size:10.5px;font-weight:700;color:var(--text-secondary,#6B7280);margin-top:3px;line-height:1.35;white-space:nowrap">
+                            Gowes ${escapeHtml(r.moving_time)} · Stop ${escapeHtml(r.stop_time)}
+                          </div>
+                        ` : ''}
                       </td>
                       <td>
                         <span class="mono-stat secondary">
                           ${r.distance_km} km
-                        </span>
-                      </td>
-                      <td>
-                        <span class="mono-stat secondary">
-                          ${r.avg_speed} km/h
                         </span>
                       </td>
                       <td>
@@ -297,14 +290,13 @@ async function renderEventResults(params) {
                       </td>
                       <td style="text-align:right">
                         <button class="btn-cert btn-open-cert" data-rider-id="${r.rider_id}">
-                          <span>📜</span>
                           <span>Sertifikat</span>
                         </button>
                       </td>
                     </tr>
                     ${isExpanded ? `
                       <tr class="split-details-row">
-                        <td colspan="9">
+                        <td colspan="8">
                           <div class="split-details-card">
                             <div class="split-details-header">
                               <span class="split-details-title">// RINCIAN SPLIT CHECKPOINT & CUT-OFF TIME (COT) · #${escapeHtml(r.bib)} ${escapeHtml(r.name)}</span>
@@ -384,16 +376,16 @@ async function renderEventResults(params) {
               </div>
               <div class="certificate-actions-buttons">
                 <button id="btnSaveCertImg" class="btn btn-primary" style="font-size:12.5px;padding:8px 16px">
-                  📸 &nbsp;Simpan Gambar (PNG)
+                  Simpan Gambar (PNG)
                 </button>
                 <button id="btnShareCert" class="btn btn-outline" style="font-size:12.5px;padding:8px 16px">
-                  📲 &nbsp;Bagikan (Medsos)
+                  Bagikan (Medsos)
                 </button>
                 <button id="btnPrintCert" class="btn btn-outline" style="font-size:12.5px;padding:8px 16px">
-                  🖨️ &nbsp;Cetak / PDF
+                  Cetak / PDF
                 </button>
                 <button id="btnCloseCertModal" class="btn btn-outline" style="font-size:12.5px;padding:8px 16px">
-                  ✕ Tutup
+                  Tutup
                 </button>
               </div>
             </div>
@@ -403,6 +395,7 @@ async function renderEventResults(params) {
               <!-- Dynamically populated -->
             </div>
           </div>
+        </div>
         </div>
       `;
 
@@ -559,15 +552,16 @@ async function renderEventResults(params) {
               <div class="cert-metrics-row">
                 <div class="cert-metric-box">
                   <div class="cert-metric-lbl">Waktu Tempuh Resmi</div>
-                  <div class="cert-metric-val">${r.elapsed_time}</div>
+                  <div class="cert-metric-val">${escapeHtml(r.elapsed_time)}</div>
+                </div>
+                <div class="cert-metric-box">
+                  <div class="cert-metric-lbl">Waktu Gowes / Stop</div>
+                  <div class="cert-metric-val">${r.moving_seconds != null ? escapeHtml(r.moving_time) : '--:--:--'}</div>
+                  ${r.stop_seconds != null ? `<div style="font-family:var(--font-mono);font-size:10px;color:#475569;margin-top:3px">Stop ${escapeHtml(r.stop_time)}</div>` : ''}
                 </div>
                 <div class="cert-metric-box">
                   <div class="cert-metric-lbl">Jarak Tempuh Rute</div>
                   <div class="cert-metric-val">${r.distance_km} km</div>
-                </div>
-                <div class="cert-metric-box">
-                  <div class="cert-metric-lbl">Kecepatan Rata-rata</div>
-                  <div class="cert-metric-val">${r.avg_speed} km/h</div>
                 </div>
                 <div class="cert-metric-box">
                   <div class="cert-metric-lbl">Peringkat Klasifikasi</div>
