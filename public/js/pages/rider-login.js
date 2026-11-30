@@ -112,8 +112,9 @@ async function renderLoginForm() {
     events = [];
   }
 
-  const activeEvents = events.filter(e => e.active);
-  const displayEvents = activeEvents.length ? activeEvents : events;
+  const displayEvents = Array.isArray(events)
+    ? events.filter(e => Number(e.active) === 1)
+    : [];
 
   app.innerHTML = `
     <div class="rider-login-wrapper">
@@ -164,7 +165,7 @@ async function renderLoginForm() {
                 ${displayEvents.length
       ? displayEvents.map((ev, idx) => `
                       <option value="${ev.id}" ${idx === 0 ? 'selected' : ''}>
-                        ${ev.name} (${ev.date}) ${ev.active ? '🟢' : '⚪'}
+                        ${escapeHtml(ev.name)} (${escapeHtml(ev.date || 'TBA')}) 🟢
                       </option>
                     `).join('')
       : '<option value="">Belum ada event aktif</option>'

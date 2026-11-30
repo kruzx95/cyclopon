@@ -78,4 +78,12 @@ test('Panduan menu is consolidated into Daftar Event (/register) tabs', async (t
     assert.equal(/ui-monospace/.test(adminDashJs), false, 'admin-dashboard.js should use var(--font-mono) instead of ui-monospace');
     assert.match(adminDashJs, /aria-expanded="false"\s+aria-controls="adminDrawer"/);
   });
+
+  await t.test('register and rider-login event selectors only list active events', () => {
+    const registerJs = readRel('public/js/pages/register.js');
+    const riderLoginJs = readRel('public/js/pages/rider-login.js');
+    assert.match(registerJs, /filter\(ev => Number\(ev\.active\) === 1\)/);
+    assert.match(riderLoginJs, /filter\(e => Number\(e\.active\) === 1\)/);
+    assert.equal(/activeEvents\.length \? activeEvents : events/.test(riderLoginJs), false);
+  });
 });

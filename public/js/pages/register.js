@@ -587,20 +587,31 @@ async function renderRegisterPage(params) {
     try {
       const res = await fetch('/api/events');
       if (!res.ok) throw new Error('Gagal memuat event');
-      allEvents = await res.json();
+      const rawEvents = await res.json();
+      allEvents = Array.isArray(rawEvents)
+        ? rawEvents.filter(ev => Number(ev.active) === 1)
+        : [];
 
       if (!allEvents.length) {
-        eventSelect.innerHTML = '<option value="">Belum ada event dibuka</option>';
+        eventSelect.innerHTML = '<option value="">Belum ada event aktif</option>';
+        if (btnSubmit) btnSubmit.disabled = true;
+        if (rosterBody) {
+          rosterBody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:24px;color:#64748B">Belum ada event aktif saat ini.</td></tr>';
+        }
+        if (rosterCountBadge) rosterCountBadge.textContent = '0 Rider';
         syncRegEventPinField();
         return;
       }
 
-      // Check query param for pre-selected event
+      if (btnSubmit) btnSubmit.disabled = false;
+
+      // Check query param for pre-selected event (must be active)
       const urlParams = new URLSearchParams(window.location.search);
       const paramEventId = Number(urlParams.get('event') || params?.eventId);
+      const hasParamMatch = paramEventId && allEvents.some(ev => Number(ev.id) === paramEventId);
 
-      eventSelect.innerHTML = allEvents.map(ev => {
-        const isSelected = paramEventId ? ev.id === paramEventId : (ev.active ? true : false);
+      eventSelect.innerHTML = allEvents.map((ev, idx) => {
+        const isSelected = hasParamMatch ? Number(ev.id) === paramEventId : idx === 0;
         const lockLabel = ev.access_pin_required ? ' · Terkunci PIN' : '';
         return `<option value="${ev.id}" ${isSelected ? 'selected' : ''}>${escapeHtml(ev.name)} (${escapeHtml(ev.date || 'TBA')})${lockLabel}</option>`;
       }).join('');
@@ -609,7 +620,7 @@ async function renderRegisterPage(params) {
       syncRegEventPinField();
       loadRoster(currentEventId);
     } catch (err) {
-      eventSelect.innerHTML = `<option value="">${err.message}</option>`;
+      eventSelect.innerHTML = `<option value="">${escapeHtml(err.message)}</option>`;
       syncRegEventPinField();
     }
   }

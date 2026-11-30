@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Public Event Registration & Rider Guide Tabs ──
   Router.register('/register', async (params) => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/libs/qrcode.min.js', '/js/pages/guide.js?v=102', '/js/pages/register.js?v=100'],
+      ['/js/lib/utils.js', '/js/libs/qrcode.min.js', '/js/pages/guide.js?v=102', '/js/pages/register.js?v=101'],
       ['/css/register.css?v=91']
     );
     renderRegisterPage(params);
@@ -116,7 +116,7 @@ document.addEventListener('DOMContentLoaded', () => {
   Router.register('/login', () => Router.navigate('/rider'));
 
   Router.register('/rider', async () => {
-    await loadPageDeps(['/js/pages/rider-login.js?v=86'], ['/css/rider.css?v=94']);
+    await loadPageDeps(['/js/pages/rider-login.js?v=87'], ['/css/rider.css?v=94']);
     renderRiderLogin();
   });
 
