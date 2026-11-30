@@ -229,11 +229,11 @@ function loadScripts(srcs) {
       sessionStorage.removeItem('adminToken');
       localStorage.removeItem('adminToken');
       if (typeof window.Router !== 'undefined' && window.Router.navigate) {
-        if (!window._isLoggingOut && window.location.pathname.startsWith('/admin') && window.location.pathname !== '/admin') {
+        if (!window._isLoggingOut && window.location.pathname.startsWith('/winata') && window.location.pathname !== '/winata') {
           if (typeof showToast === 'function') {
             showToast('Sesi akses Panitia berakhir. Silakan login kembali.', 'warning');
           }
-          window.Router.navigate('/admin');
+          window.Router.navigate('/winata');
         }
       }
     }

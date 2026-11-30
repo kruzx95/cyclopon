@@ -181,62 +181,62 @@ document.addEventListener('DOMContentLoaded', () => {
     renderEventResults(params);
   });
 
-  // ── Admin panel ──
-  Router.register('/admin', async () => {
+  // ── Admin panel (/winata) ──
+  Router.register('/winata', async () => {
     await loadPageDeps(
-      ['/js/pages/admin-dashboard.js?v=94'],
+      ['/js/pages/admin-dashboard.js?v=96'],
       ['/css/admin.css?v=95']
     );
     renderAdminLogin();
   });
 
-  Router.register('/admin/dashboard', async () => {
+  Router.register('/winata/dashboard', async () => {
     await loadPageDeps(
-      ['/js/pages/admin-dashboard.js?v=94'],
+      ['/js/pages/admin-dashboard.js?v=96'],
       ['/css/admin.css?v=95']
     );
     renderAdminDashboard();
   });
 
-  Router.register('/admin/sos', async () => {
+  Router.register('/winata/sos', async () => {
     await loadPageDeps(
-      ['/js/pages/admin-dashboard.js?v=94', '/js/pages/admin-sos.js?v=84'],
+      ['/js/pages/admin-dashboard.js?v=96', '/js/pages/admin-sos.js?v=85'],
       ['/css/admin.css?v=95']
     );
     renderAdminSos();
   });
 
-  Router.register('/admin/event-reports', async (params) => {
+  Router.register('/winata/event-reports', async (params) => {
     await loadPageDeps(
-      ['/js/pages/admin-dashboard.js?v=94', '/js/pages/admin-event-reports.js?v=85'],
+      ['/js/pages/admin-dashboard.js?v=96', '/js/pages/admin-event-reports.js?v=86'],
       ['/css/admin.css?v=95']
     );
     renderAdminEventReports(params);
   });
 
-  Router.register('/admin/reports', async (params) => {
-    Router.navigate('/admin/event-reports');
+  Router.register('/winata/reports', async (params) => {
+    Router.navigate('/winata/event-reports');
   });
 
-  Router.register('/admin/logs', async (params) => {
+  Router.register('/winata/logs', async (params) => {
     await loadPageDeps(
-      ['/js/pages/admin-dashboard.js?v=94', '/js/pages/admin-logs.js?v=86'],
+      ['/js/pages/admin-dashboard.js?v=96', '/js/pages/admin-logs.js?v=87'],
       ['/css/admin.css?v=95']
     );
     renderAdminLogs(params);
   });
 
-  Router.register('/admin/events/:id', async (params) => {
+  Router.register('/winata/events/:id', async (params) => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=94', '/js/pages/admin-event.js?v=93'],
+      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=96', '/js/pages/admin-event.js?v=94'],
       ['/css/admin.css?v=95']
     );
     renderAdminEvent(params);
   });
 
-  Router.register('/admin/ala-ultra', async () => {
+  Router.register('/winata/ala-ultra', async () => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=94', '/js/pages/admin-ala-ultra.js?v=10'],
+      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=96', '/js/pages/admin-ala-ultra.js?v=11'],
       ['/css/admin.css?v=95']
     );
     renderAdminAlaUltra();
@@ -302,11 +302,11 @@ document.addEventListener('DOMContentLoaded', () => {
         drawer.setAttribute('aria-hidden', 'true');
         document.body.classList.remove('mobile-drawer-open');
       }
-      Router.navigate('/admin');
+      Router.navigate('/winata');
     }
 
     document.addEventListener('click', (e) => {
-      if (window.location.pathname.startsWith('/admin')) return;
+      if (window.location.pathname.startsWith('/winata')) return;
       const logoEl = e.target.closest('.brand-title, .footer-brand-lockup, .mobile-nav-brand');
       if (!logoEl) return;
 
@@ -328,7 +328,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (String(e.key || '').toLowerCase() !== 'a') return;
       const t = e.target;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      if (window.location.pathname.startsWith('/admin')) return;
+      if (window.location.pathname.startsWith('/winata')) return;
       e.preventDefault();
       openAdminFromTrigger();
     });

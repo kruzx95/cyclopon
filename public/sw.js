@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cyclopon-v148';
+const CACHE_NAME = 'cyclopon-v149';
 
 // Core shell assets to cache on install
 const SHELL_ASSETS = [
@@ -83,7 +83,7 @@ self.addEventListener('activate', event => {
 // Notification click — focus an existing admin tab or open the dashboard
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const targetUrl = event.notification.data?.url || '/admin/sos';
+  const targetUrl = event.notification.data?.url || '/winata/sos';
   const destination = new URL(targetUrl, self.location.origin).href;
 
   event.waitUntil((async () => {
@@ -91,7 +91,7 @@ self.addEventListener('notificationclick', event => {
     for (const client of windowClients) {
       try {
         const clientUrl = new URL(client.url);
-        if (clientUrl.pathname.startsWith('/admin')) {
+        if (clientUrl.pathname.startsWith('/winata')) {
           // Bring the admin console to the foreground and show the alert page
           // the notification points at, instead of just focusing whatever tab
           // happened to be open.

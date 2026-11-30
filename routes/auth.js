@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db/database');
 const fetch = require('node-fetch');
-const { generateAdminSession, revokeAdminSession, verifyAdminSession, safeStringCompare } = require('../lib/admin-auth');
+const { generateAdminSession, revokeAdminSession, verifyAdminSession, recordAdminAudit, safeStringCompare } = require('../lib/admin-auth');
 const { isAccessPinRequired, verifyAccessPin, getClientIp } = require('../lib/event-access');
 const { determineColorForRole } = require('../lib/constants');
 
@@ -16,12 +16,16 @@ const riderCleanupTimer = setInterval(() => {
 }, 5 * 60 * 1000);
 if (riderCleanupTimer.unref) riderCleanupTimer.unref();
 
-// Brute-force protection for Admin login (max 5 failures per 15 minutes)
+// Brute-force protection for Admin login (max 5 failures per IP / 10 per account per 15 minutes)
 const adminLoginAttempts = new Map();
+const adminAccountAttempts = new Map();
 const adminCleanupTimer = setInterval(() => {
   const now = Date.now();
   for (const [key, record] of adminLoginAttempts.entries()) {
     if (now - record.firstAttempt > 15 * 60 * 1000) adminLoginAttempts.delete(key);
+  }
+  for (const [key, record] of adminAccountAttempts.entries()) {
+    if (now - record.firstAttempt > 15 * 60 * 1000) adminAccountAttempts.delete(key);
   }
 }, 5 * 60 * 1000);
 if (adminCleanupTimer.unref) adminCleanupTimer.unref();
@@ -309,30 +313,44 @@ router.post('/admin/login', async (req, res) => {
   }
 
   const clientIp = getClientIp(req);
+  const cleanEmailKey = String(email).trim().toLowerCase();
   const now = Date.now();
   const adminRecord = adminLoginAttempts.get(clientIp);
-  if (adminRecord && (now - adminRecord.firstAttempt <= 15 * 60 * 1000) && adminRecord.failures >= 5) {
+  const accountRecord = adminAccountAttempts.get(cleanEmailKey);
+  if ((adminRecord && (now - adminRecord.firstAttempt <= 15 * 60 * 1000) && adminRecord.failures >= 5) ||
+      (accountRecord && (now - accountRecord.firstAttempt <= 15 * 60 * 1000) && accountRecord.failures >= 10)) {
+    recordAdminAudit('ADMIN_LOGIN_BLOCKED', cleanEmailKey, clientIp, 'Rate limit exceeded');
     return res.status(429).json({
       error: 'Terlalu banyak percobaan login admin yang gagal. Silakan coba lagi setelah 15 menit.'
     });
   }
 
-  const recordFailedAdminAttempt = () => {
+  const recordFailedAdminAttempt = (reason) => {
     const cur = adminLoginAttempts.get(clientIp);
     if (!cur || (now - cur.firstAttempt > 15 * 60 * 1000)) {
       adminLoginAttempts.set(clientIp, { failures: 1, firstAttempt: now });
     } else {
       cur.failures++;
     }
+    const accCur = adminAccountAttempts.get(cleanEmailKey);
+    if (!accCur || (now - accCur.firstAttempt > 15 * 60 * 1000)) {
+      adminAccountAttempts.set(cleanEmailKey, { failures: 1, firstAttempt: now });
+    } else {
+      accCur.failures++;
+    }
+    recordAdminAudit('ADMIN_LOGIN_FAILED', cleanEmailKey, clientIp, reason || 'Invalid credentials');
   };
 
-  const adminUser = process.env.ADMIN_USER || process.env.TRACCAR_USER || 'admin';
-  const adminPass = process.env.ADMIN_PASSWORD || process.env.ADMIN_PASS || process.env.TRACCAR_PASS || 'admin';
   const isProduction = process.env.NODE_ENV === 'production';
+  const adminUser = process.env.ADMIN_USER || process.env.TRACCAR_USER || 'admin';
+  const configuredAdminPass = process.env.ADMIN_PASSWORD || process.env.ADMIN_PASS || '';
+  const adminPass = isProduction
+    ? configuredAdminPass
+    : (configuredAdminPass || process.env.TRACCAR_PASS || 'admin');
 
   // Cegah penggunaan password default 'admin' saat mode production aktif di VPS
   if (isProduction && password === 'admin') {
-    recordFailedAdminAttempt();
+    recordFailedAdminAttempt('Default password rejected in production');
     console.error('[SECURITY ALERT] Login admin ditolak: Penggunaan password default "admin" dilarang pada mode production!');
     return res.status(403).json({
       error: 'Akses ditolak: Password default ("admin") dinonaktifkan di VPS/Production. Silakan perbarui ADMIN_PASSWORD di .env.'
@@ -345,8 +363,8 @@ router.post('/admin/login', async (req, res) => {
     : (safeStringCompare(email, adminUser) || email === 'admin' || email === 'admin@example.com' || email === 'admin@cyclopon.local');
 
   if (isUserMatch) {
-    if (isProduction && adminPass === 'admin') {
-      recordFailedAdminAttempt();
+    if (isProduction && (!adminPass || adminPass === 'admin')) {
+      recordFailedAdminAttempt('ADMIN_PASSWORD missing or default in production');
       console.error('[SECURITY ALERT] Login admin ditolak: Penggunaan password default "admin" dilarang pada mode production!');
       return res.status(403).json({
         error: 'Akses ditolak: Password default ("admin") dinonaktifkan di VPS/Production. Silakan perbarui ADMIN_PASSWORD di .env.'
@@ -354,21 +372,23 @@ router.post('/admin/login', async (req, res) => {
     }
     if (safeStringCompare(password, adminPass)) {
       adminLoginAttempts.delete(clientIp);
+      adminAccountAttempts.delete(cleanEmailKey);
       const session = generateAdminSession();
       const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
       res.cookie('cyclopon_admin', session.token, {
         httpOnly: true,
         secure: isHttps,
-        sameSite: 'lax',
+        sameSite: 'strict',
         maxAge: 24 * 60 * 60 * 1000,
         path: '/'
       });
+      recordAdminAudit('ADMIN_LOGIN_SUCCESS', adminUser, clientIp, 'Local admin login');
       return res.json({
         success: true,
         user: { id: 1, name: 'Admin CycloPon', email: adminUser, administrator: true }
       });
     } else {
-      recordFailedAdminAttempt();
+      recordFailedAdminAttempt('Wrong admin password');
       return res.status(401).json({ error: 'Login gagal: Kredensial tidak valid.' });
     }
   }
@@ -382,13 +402,13 @@ router.post('/admin/login', async (req, res) => {
     });
 
     if (!response.ok) {
-      recordFailedAdminAttempt();
+      recordFailedAdminAttempt('Traccar credentials rejected');
       return res.status(401).json({ error: 'Login gagal. Kredensial tidak valid.' });
     }
 
     const data = await response.json();
     if (!data || data.administrator !== true) {
-      recordFailedAdminAttempt();
+      recordFailedAdminAttempt('Traccar non-administrator rejected');
       return res.status(403).json({ error: 'Akses ditolak: Akun Traccar bukan administrator.' });
     }
 
@@ -397,19 +417,21 @@ router.post('/admin/login', async (req, res) => {
     if (cookies) res.setHeader('Set-Cookie', cookies);
 
     adminLoginAttempts.delete(clientIp);
+    adminAccountAttempts.delete(cleanEmailKey);
     const session = generateAdminSession();
     const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
     res.cookie('cyclopon_admin', session.token, {
       httpOnly: true,
       secure: isHttps,
-      sameSite: 'lax',
+      sameSite: 'strict',
       maxAge: 24 * 60 * 60 * 1000,
       path: '/'
     });
+    recordAdminAudit('ADMIN_LOGIN_SUCCESS', data.email || cleanEmailKey, clientIp, 'Traccar admin login');
 
     res.json({ success: true, user: data });
   } catch (err) {
-    recordFailedAdminAttempt();
+    recordFailedAdminAttempt('Traccar auth service unreachable');
     res.status(503).json({ error: 'Layanan server autentikasi tidak dapat dijangkau saat ini.' });
   }
 });
@@ -429,12 +451,13 @@ router.post('/admin/logout', (req, res) => {
   const headerToken = req.headers['authorization']?.replace(/^Bearer\s+/i, '') || req.headers['x-admin-token'];
   if (cookieToken) revokeAdminSession(cookieToken);
   if (headerToken) revokeAdminSession(headerToken);
+  recordAdminAudit('ADMIN_LOGOUT', null, getClientIp(req), 'Admin session revoked');
 
   const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
   res.clearCookie('cyclopon_admin', {
     httpOnly: true,
     secure: isHttps,
-    sameSite: 'lax',
+    sameSite: 'strict',
     path: '/'
   });
   res.clearCookie('JSESSIONID', { path: '/' });

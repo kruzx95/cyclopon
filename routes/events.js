@@ -617,6 +617,18 @@ router.post('/admin/:id/sponsors', requireAdminAuth, (req, res) => {
 
     let resolvedLogo = '';
     if (req.file) {
+      if (path.extname(req.file.filename || '').toLowerCase() === '.svg') {
+        try {
+          const svgText = fs.readFileSync(req.file.path, 'utf8');
+          if (/<script\b|<foreignObject\b|\bon[a-z]+\s*=|javascript:/i.test(svgText)) {
+            try { fs.unlinkSync(req.file.path); } catch {}
+            return res.status(400).json({ error: 'File SVG mengandung konten aktif yang tidak diizinkan' });
+          }
+        } catch {
+          try { fs.unlinkSync(req.file.path); } catch {}
+          return res.status(400).json({ error: 'Gagal memvalidasi file SVG' });
+        }
+      }
       resolvedLogo = `/uploads/sponsors/${req.file.filename}`;
     } else if (logo_path && logo_path.trim()) {
       resolvedLogo = logo_path.trim();

@@ -10,7 +10,7 @@ async function renderAdminEventReports(params = {}) {
   // 1. Admin Authentication Route Guard
   const adminUser = sessionStorage.getItem('adminUser') || localStorage.getItem('adminUser');
   if (!adminUser) {
-    Router.navigate('/admin');
+    Router.navigate('/winata');
     return;
   }
   if (!sessionStorage.getItem('adminUser')) sessionStorage.setItem('adminUser', adminUser);

@@ -624,11 +624,11 @@ test('share card — Ride Card participant metadata & naming', async (t) => {
     for (const rel of navFiles) {
       const content = fs.readFileSync(path.join(root, rel), 'utf8');
       assert.match(content, /href="\/register"[^>]*>[\s\S]*?>DAFTAR(?:<\/span>)/);
-      assert.equal(/href="\/admin"/.test(content), false, `${rel} should keep /admin hidden from public navigation`);
+      assert.equal(/href="\/(admin|winata)"/.test(content), false, `${rel} should keep admin panel hidden from public navigation`);
     }
     const appSrc = fs.readFileSync(path.join(root, 'public/js/app.js'), 'utf8');
     assert.match(appSrc, /initAdminAccessTriggers/);
-    assert.match(appSrc, /Router\.navigate\('\/admin'\)/);
+    assert.match(appSrc, /Router\.navigate\('\/winata'\)/);
   });
 
   await t.test('buildCardModelFromPoints builds stats from server position_history rows', () => {

@@ -10,7 +10,7 @@ async function renderAdminLogs(params = {}) {
   // Route guard: check if admin is logged in
   const adminUser = sessionStorage.getItem('adminUser') || localStorage.getItem('adminUser');
   if (!adminUser) {
-    Router.navigate('/admin');
+    Router.navigate('/winata');
     return;
   }
   if (!sessionStorage.getItem('adminUser')) sessionStorage.setItem('adminUser', adminUser);
@@ -164,7 +164,7 @@ async function renderAdminLogs(params = {}) {
             <div style="font-size:32px;margin-bottom:8px">🏁</div>
             <div style="font-size:15px;font-weight:800;color:#0D1117">Belum Ada Event Terdaftar</div>
             <p style="font-size:13px;margin:6px 0 16px">Buat event baru terlebih dahulu di menu Dashboard untuk memulai uji coba.</p>
-            <a href="/admin/events/new" data-link class="btn btn-primary">+ Buat Event Baru</a>
+            <a href="/winata/events/new" data-link class="btn btn-primary">+ Buat Event Baru</a>
           </div>
         `;
         return;

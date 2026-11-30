@@ -219,6 +219,22 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_ala_ultra_reg_status ON ala_ultra_registrations(registration_status);
   CREATE INDEX IF NOT EXISTS idx_ala_ultra_reg_wa ON ala_ultra_registrations(whatsapp);
+
+  CREATE TABLE IF NOT EXISTS admin_revoked_tokens (
+    token_hash TEXT PRIMARY KEY,
+    expires_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_admin_revoked_exp ON admin_revoked_tokens(expires_at);
+
+  CREATE TABLE IF NOT EXISTS admin_audit_logs (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_type TEXT NOT NULL,
+    actor      TEXT,
+    ip         TEXT,
+    details    TEXT,
+    created_at TEXT DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_admin_audit_created ON admin_audit_logs(created_at);
 `);
 
 // ── Migrations for riders table (phone, token, role) ──
@@ -479,5 +495,12 @@ module.exports = {
   `),
   linkAlaUltraRider: db.prepare("UPDATE ala_ultra_registrations SET event_id=@event_id, rider_id=@rider_id, updated_at=datetime('now') WHERE id=@id"),
   deleteAlaUltraRegistration: db.prepare('DELETE FROM ala_ultra_registrations WHERE id = ?'),
+
+  // Admin Security: Persistent Token Revocation & Audit Logs
+  revokeAdminTokenHash:       db.prepare('INSERT OR REPLACE INTO admin_revoked_tokens (token_hash, expires_at) VALUES (?, ?)'),
+  isAdminTokenHashRevoked:    db.prepare('SELECT expires_at FROM admin_revoked_tokens WHERE token_hash = ? AND expires_at > ?'),
+  pruneExpiredRevokedTokens:  db.prepare('DELETE FROM admin_revoked_tokens WHERE expires_at <= ?'),
+  recordAdminAuditLog:        db.prepare('INSERT INTO admin_audit_logs (event_type, actor, ip, details) VALUES (@event_type, @actor, @ip, @details)'),
+  getRecentAdminAuditLogs:    db.prepare('SELECT * FROM admin_audit_logs ORDER BY id DESC LIMIT ?'),
 };
 

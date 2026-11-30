@@ -5,7 +5,7 @@ async function renderAdminSos() {
   // Route guard: check if admin is logged in
   const adminUser = sessionStorage.getItem('adminUser') || localStorage.getItem('adminUser');
   if (!adminUser) {
-    Router.navigate('/admin');
+    Router.navigate('/winata');
     return;
   }
   if (!sessionStorage.getItem('adminUser')) sessionStorage.setItem('adminUser', adminUser);

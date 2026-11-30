@@ -70,23 +70,23 @@ function adminSidebar(activeKey) {
   };
 
   const navItemsHtml = `
-    <a href="/admin/dashboard" data-link class="${activeKey === 'dashboard' ? 'active' : ''}">
+    <a href="/winata/dashboard" data-link class="${activeKey === 'dashboard' ? 'active' : ''}">
       ${navIcons.dashboard}
       <span>Dashboard</span>
     </a>
-    <a href="/admin/sos" data-link class="${activeKey === 'sos' ? 'active' : ''}" style="justify-content:space-between">
+    <a href="/winata/sos" data-link class="${activeKey === 'sos' ? 'active' : ''}" style="justify-content:space-between">
       <span style="display:flex;align-items:center;gap:10px">${navIcons.sos}<span>Pusat SOS</span></span>
       <span class="sidebar-sos-badge" style="display:none">0 SOS</span>
     </a>
-    <a href="/admin/event-reports" data-link class="${activeKey === 'reports' ? 'active' : ''}">
+    <a href="/winata/event-reports" data-link class="${activeKey === 'reports' ? 'active' : ''}">
       ${navIcons.reports}
       <span>Laporan &amp; Riwayat Event</span>
     </a>
-    <a href="/admin/logs" data-link class="${activeKey === 'logs' ? 'active' : ''}">
+    <a href="/winata/logs" data-link class="${activeKey === 'logs' ? 'active' : ''}">
       ${navIcons.logs}
       <span>Log &amp; Rekap Event</span>
     </a>
-    <a href="/admin/ala-ultra" data-link class="${activeKey === 'ala-ultra' ? 'active' : ''}">
+    <a href="/winata/ala-ultra" data-link class="${activeKey === 'ala-ultra' ? 'active' : ''}">
       ${navIcons.alaUltra}
       <span>ALA-ALA ULTRA</span>
     </a>
@@ -272,7 +272,7 @@ const AdminSosMonitor = {
       this.stop();
       return;
     }
-    if (!window.location.pathname.startsWith('/admin') || window.location.pathname === '/admin' || !sessionStorage.getItem('adminUser')) {
+    if (!window.location.pathname.startsWith('/winata') || window.location.pathname === '/winata' || !sessionStorage.getItem('adminUser')) {
       this.stop();
       return;
     }
@@ -407,7 +407,7 @@ const AdminSosMonitor = {
 
   renderBanner(alerts) {
     // The dedicated SOS console already lists every incident, so skip the global bar there.
-    if (typeof window !== 'undefined' && window.location.pathname === '/admin/sos') {
+    if (typeof window !== 'undefined' && window.location.pathname === '/winata/sos') {
       this.hideBanner();
       return;
     }
@@ -673,7 +673,7 @@ const AdminSosMonitor = {
     }, 3000);
   },
 
-  async notifyDesktop(title, body, url = '/admin/sos') {
+  async notifyDesktop(title, body, url = '/winata/sos') {
     if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') return;
 
     const options = {
@@ -767,8 +767,8 @@ async function logoutAdmin() {
   }
 
   // 6. Navigate to login if not already there
-  if (window.location.pathname !== '/admin') {
-    Router.navigate('/admin');
+  if (window.location.pathname !== '/winata') {
+    Router.navigate('/winata');
   }
 
   // Release the guard flag after UI has settled
@@ -794,7 +794,7 @@ function renderAdminLogin() {
       .then(data => {
         if (data && data.ok) {
           if (!sessionStorage.getItem('adminUser')) sessionStorage.setItem('adminUser', user);
-          Router.navigate('/admin/dashboard');
+          Router.navigate('/winata/dashboard');
         } else {
           sessionStorage.removeItem('adminUser');
           localStorage.removeItem('adminUser');
@@ -887,7 +887,7 @@ function renderAdminLogin() {
         localStorage.setItem('adminUser', JSON.stringify(data.user));
         sessionStorage.removeItem('adminToken');
         localStorage.removeItem('adminToken');
-        Router.navigate('/admin/dashboard');
+        Router.navigate('/winata/dashboard');
       } else {
         errEl.textContent = data.error || 'Login gagal.';
         btn.textContent = 'Masuk ke Admin Panel';
@@ -908,7 +908,7 @@ async function renderAdminDashboard() {
   // Route guard: check if admin is logged in
   const user = sessionStorage.getItem('adminUser') || localStorage.getItem('adminUser');
   if (!user) {
-    Router.navigate('/admin');
+    Router.navigate('/winata');
     return;
   }
   if (!sessionStorage.getItem('adminUser')) sessionStorage.setItem('adminUser', user);
@@ -1172,7 +1172,7 @@ async function renderAdminDashboard() {
     </div>
   `;
 
-  document.getElementById('btnNewEvent').addEventListener('click', () => Router.navigate('/admin/events/new'));
+  document.getElementById('btnNewEvent').addEventListener('click', () => Router.navigate('/winata/events/new'));
 
   // ── Mobile Hamburger Drawer ──
   setupAdminDrawer();
@@ -1194,11 +1194,11 @@ async function renderAdminDashboard() {
 
   async function fetchTrafficMetrics() {
     if (window._isLoggingOut) return;
-    if (!window.location.pathname.startsWith('/admin') || window.location.pathname === '/admin' || !sessionStorage.getItem('adminUser')) {
+    if (!window.location.pathname.startsWith('/winata') || window.location.pathname === '/winata' || !sessionStorage.getItem('adminUser')) {
       stopAdminBackgroundTasks();
       return;
     }
-    if (!window.location.pathname.startsWith('/admin/dashboard')) {
+    if (!window.location.pathname.startsWith('/winata/dashboard')) {
       stopTrafficInterval();
       return;
     }
@@ -1212,11 +1212,11 @@ async function renderAdminDashboard() {
           localStorage.removeItem('adminUser');
           sessionStorage.removeItem('adminToken');
           localStorage.removeItem('adminToken');
-          if (!window._isLoggingOut && window.location.pathname !== '/admin') {
+          if (!window._isLoggingOut && window.location.pathname !== '/winata') {
             if (typeof showToast === 'function') {
               showToast('Sesi akses Panitia telah berakhir. Silakan login kembali.', 'warning');
             }
-            Router.navigate('/admin');
+            Router.navigate('/winata');
           }
         }
         return;
@@ -1278,7 +1278,7 @@ async function renderAdminDashboard() {
         subBar.style.display = 'block';
         topPagesEl.innerHTML = data.topPages.map(p => `
           <span style="background:#FFFFFF;border:1px solid var(--border-subtle);padding:2px 8px;border-radius:4px;margin-right:6px">
-            <code>${p.path}</code> (${p.views}x)
+            <code>${escapeHtml(p.path)}</code> (${Number(p.views || 0)}x)
           </span>
         `).join('');
       }
@@ -1416,7 +1416,7 @@ async function renderAdminDashboard() {
 
   async function fetchGa4Metrics(forceRefresh = false) {
     if (window._isLoggingOut) return;
-    if (!window.location.pathname.startsWith('/admin/dashboard') || !sessionStorage.getItem('adminUser')) {
+    if (!window.location.pathname.startsWith('/winata/dashboard') || !sessionStorage.getItem('adminUser')) {
       if (ga4Interval) {
         clearInterval(ga4Interval);
         ga4Interval = null;
@@ -1657,7 +1657,7 @@ async function renderAdminDashboard() {
 
   async function fetchDiagnosticReport() {
     if (window._isLoggingOut) return;
-    if (!sessionStorage.getItem('adminUser') || window.location.pathname === '/admin') return;
+    if (!sessionStorage.getItem('adminUser') || window.location.pathname === '/winata') return;
     try {
       const res = await fetch('/api/admin/reports/latest', { credentials: 'include' });
       if (window._isLoggingOut) return;
@@ -1668,11 +1668,11 @@ async function renderAdminDashboard() {
           localStorage.removeItem('adminUser');
           sessionStorage.removeItem('adminToken');
           localStorage.removeItem('adminToken');
-          if (!window._isLoggingOut && window.location.pathname !== '/admin') {
+          if (!window._isLoggingOut && window.location.pathname !== '/winata') {
             if (typeof showToast === 'function') {
               showToast('Sesi akses Panitia telah berakhir. Silakan login kembali.', 'warning');
             }
-            Router.navigate('/admin');
+            Router.navigate('/winata');
           }
         }
         return;
@@ -1791,7 +1791,7 @@ async function renderAdminDashboard() {
         <div class="card" style="text-align:center;padding:40px;grid-column:1/-1">
           <div style="font-size:48px;margin-bottom:12px">🏁</div>
           <p style="color:var(--text-secondary);margin-bottom:16px">Belum ada event. Buat event pertama Anda!</p>
-          <button class="btn btn-primary" onclick="Router.navigate('/admin/events/new')">+ Buat Event</button>
+          <button class="btn btn-primary" onclick="Router.navigate('/winata/events/new')">+ Buat Event</button>
         </div>
       `;
       return;
@@ -1825,7 +1825,7 @@ async function renderAdminDashboard() {
           <div class="event-meta">
             <div class="event-meta-row">
               <span>📅 Tanggal:</span>
-              <strong style="color:#0D1117">${ev.date}</strong>
+              <strong style="color:#0D1117">${escapeHtml(ev.date)}</strong>
             </div>
             <div class="event-meta-row">
               <span>📍 Lintasan:</span>
@@ -1839,7 +1839,7 @@ async function renderAdminDashboard() {
         </div>
         <div class="event-actions">
           <button class="btn btn-primary" style="font-size:12px;padding:7px 14px"
-                  onclick="Router.navigate('/admin/events/${ev.id}')">⚙️ Kelola Event</button>
+                  onclick="Router.navigate('/winata/events/${ev.id}')">⚙️ Kelola Event</button>
           <a class="btn btn-outline" style="font-size:12px;padding:7px 14px"
              href="/watch/${ev.id}?admin=1" target="_blank" rel="noopener">🗺️ Live Map</a>
           <a class="btn btn-outline" style="font-size:12px;padding:7px 14px"

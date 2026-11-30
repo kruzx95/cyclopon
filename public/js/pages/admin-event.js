@@ -10,7 +10,7 @@ async function renderAdminEvent(params) {
   // Route guard: check if admin is logged in
   const adminUser = sessionStorage.getItem('adminUser') || localStorage.getItem('adminUser');
   if (!adminUser) {
-    Router.navigate('/admin');
+    Router.navigate('/winata');
     return;
   }
   if (!sessionStorage.getItem('adminUser')) sessionStorage.setItem('adminUser', adminUser);
@@ -34,13 +34,13 @@ async function renderAdminEvent(params) {
         fetch(`/api/events/${eventId}/splits`, { credentials: 'include' }),
         fetch(`/api/events/${eventId}/sponsors`, { credentials: 'include' })
       ]);
-      if (!evRes.ok) { Router.navigate('/admin/dashboard'); return; }
+      if (!evRes.ok) { Router.navigate('/winata/dashboard'); return; }
       event = await evRes.json();
       riders = rRes.ok ? await rRes.json() : [];
       checkpoints = cpRes.ok ? await cpRes.json() : [];
       splits = spRes.ok ? await spRes.json() : [];
       sponsors = sponRes.ok ? await sponRes.json() : [];
-    } catch { Router.navigate('/admin/dashboard'); return; }
+    } catch { Router.navigate('/winata/dashboard'); return; }
   }
 
   /**
@@ -66,7 +66,7 @@ async function renderAdminEvent(params) {
       <main class="admin-content">
         <div class="page-header">
           <div style="display:flex;align-items:center;gap:12px">
-            <button onclick="Router.navigate('/admin/dashboard')" class="btn btn-outline" style="padding:7px 12px;font-size:12.5px">← Back</button>
+            <button onclick="Router.navigate('/winata/dashboard')" class="btn btn-outline" style="padding:7px 12px;font-size:12.5px">← Back</button>
             <div class="page-header-title-col">
               <span class="page-header-tag">// RACE CONTROL · EVENT CONFIGURATION</span>
               <h1>${isNew ? 'Event Baru' : escapeHtml(event.name || 'Edit Event')}</h1>
@@ -602,7 +602,7 @@ async function renderAdminEvent(params) {
 
     if (res.ok) {
       showToast(isNew ? 'Event berhasil dibuat!' : 'Event diperbarui!', 'success');
-      if (isNew) Router.navigate(`/admin/events/${data.id}`);
+      if (isNew) Router.navigate(`/winata/events/${data.id}`);
       else {
         btn.textContent = 'Simpan Perubahan';
         btn.disabled = false;
@@ -940,7 +940,7 @@ async function renderAdminEvent(params) {
       const data = await res.json();
       if (res.ok && data.success) {
         showToast('Event berhasil dihapus!', 'success');
-        Router.navigate('/admin/dashboard');
+        Router.navigate('/winata/dashboard');
       } else {
         showToast(data.error || 'Gagal menghapus event', 'error');
       }
@@ -1724,7 +1724,7 @@ async function renderAdminEvent(params) {
       window._adminEventMetricInterval = null;
     }
     const updateEventMetrics = async () => {
-      if (!window.location.pathname.includes(`/admin/events/${eventId}`)) {
+      if (!window.location.pathname.includes(`/winata/events/${eventId}`)) {
         if (window._adminEventMetricInterval) {
           clearInterval(window._adminEventMetricInterval);
           window._adminEventMetricInterval = null;
@@ -1826,7 +1826,7 @@ async function updateSponsorOrder(sponsorId, value, prev) {
   });
   if (res.ok) {
     showToast('Urutan logo diperbarui.', 'success');
-    const evtId = window.location.pathname.match(/\/admin\/events\/([^/]+)/)?.[1];
+    const evtId = window.location.pathname.match(/\/winata\/events\/([^/]+)/)?.[1];
     const sponRes = evtId ? await fetch(`/api/events/${evtId}/sponsors`, { credentials: 'include' }) : null;
     if (sponRes.ok) {
       document.getElementById('sponsorTableBody').innerHTML = renderSponsorTableRows(await sponRes.json());

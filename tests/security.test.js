@@ -36,6 +36,7 @@ test('Production Security Hardening & Headers', async (t) => {
     assert.equal(res.headers.get('x-frame-options'), 'SAMEORIGIN');
     assert.equal(res.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
     assert.ok(res.headers.get('permissions-policy')?.includes('geolocation=(self)'));
+    assert.ok(res.headers.get('content-security-policy')?.includes("object-src 'none'"));
   });
 
   await t.test('rate limits excessive registration attempts', async () => {
@@ -132,6 +133,11 @@ test('Production Security Hardening & Headers', async (t) => {
       getClientIp({ headers: { 'cf-connecting-ip': 'not-an-ip', 'cf-ray': 'abc123-SIN' }, ip: '172.71.0.1' }),
       '172.71.0.1'
     );
+    // Reject spoofed Cloudflare headers when peer IP is not a Cloudflare range
+    assert.equal(
+      getClientIp({ headers: { 'cf-connecting-ip': '1.2.3.4', 'cf-ray': 'fake-ray', 'x-real-ip': '203.0.113.99' }, ip: '203.0.113.99' }),
+      '203.0.113.99'
+    );
 
     const swRes = await fetch(`${baseUrl}/sw.js`);
     assert.equal(swRes.status, 200);
@@ -140,6 +146,78 @@ test('Production Security Hardening & Headers', async (t) => {
     const homeRes = await fetch(`${baseUrl}/`);
     assert.equal(homeRes.status, 200);
     assert.equal(homeRes.headers.get('cache-control'), 'no-cache');
+  });
+
+  await t.test('blocks cross-origin cookie admin mutations (CSRF), separates SESSION_SECRET from ADMIN_KEY in prod, and persists token revocation', async () => {
+    const fs = require('fs');
+    const path = require('path');
+    const crypto = require('crypto');
+    const { generateAdminSession, revokeAdminSession, verifyAdminSession, isAdminRequest } = require('../lib/admin-auth');
+
+    // 1. CSRF Origin rejection for cookie-authenticated POST
+    const session = generateAdminSession();
+    const csrfRes = await fetch(`${baseUrl}/api/admin/riders`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Cookie': `cyclopon_admin=${session.token}`,
+        'Origin': 'https://evil.example',
+        'x-enforce-auth': '1'
+      },
+      body: JSON.stringify({ event_id: testEventId, bib: 'CSRF-1', name: 'CSRF Test' })
+    });
+    assert.equal(csrfRes.status, 403);
+
+    // 2. Persistent revocation stored in SQLite
+    revokeAdminSession(session.token);
+    assert.equal(verifyAdminSession(session.token), false);
+    const tokenHash = crypto.createHash('sha256').update(session.token).digest('hex');
+    const revokedRow = db.isAdminTokenHashRevoked.get(tokenHash, Date.now());
+    assert.ok(revokedRow, 'Revoked token hash should be persisted in SQLite');
+
+    // 3. In production, SESSION_SECRET must not act as static x-admin-key when ADMIN_KEY is unset
+    const origEnv = process.env.NODE_ENV;
+    const origSec = process.env.SESSION_SECRET;
+    const origAdminKey = process.env.ADMIN_KEY;
+    process.env.NODE_ENV = 'production';
+    process.env.SESSION_SECRET = 'prod_session_secret_0123456789abcdef0123456789';
+    delete process.env.ADMIN_KEY;
+    try {
+      assert.equal(isAdminRequest({ headers: { 'x-admin-key': process.env.SESSION_SECRET }, cookies: {} }), false);
+    } finally {
+      if (origEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = origEnv;
+      if (origSec === undefined) delete process.env.SESSION_SECRET;
+      else process.env.SESSION_SECRET = origSec;
+      if (origAdminKey === undefined) delete process.env.ADMIN_KEY;
+      else process.env.ADMIN_KEY = origAdminKey;
+    }
+
+    // 4. Reject SVG sponsor upload containing <script>
+    const fd = new FormData();
+    fd.append('name', 'Evil Sponsor');
+    fd.append('logo', new Blob(['<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'], { type: 'image/svg+xml' }), 'evil.svg');
+    const svgRes = await fetch(`${baseUrl}/api/events/admin/${testEventId}/sponsors`, {
+      method: 'POST',
+      headers: {
+        'x-enforce-auth': '1',
+        'x-admin-key': process.env.SESSION_SECRET || 'cyclopon_secret_dev_2026_x8f9a2'
+      },
+      body: fd
+    });
+    assert.equal(svgRes.status, 400);
+
+    // 5. Verify dashboard escapes p.path to prevent Stored XSS
+    const dashSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'pages', 'admin-dashboard.js'), 'utf8');
+    assert.ok(dashSrc.includes('escapeHtml(p.path)'), 'admin-dashboard.js must escape p.path in topPages');
+
+    // 6. Legacy /admin UI routes return 404 while /winata serves the SPA
+    const legacyAdminRes = await fetch(`${baseUrl}/admin`);
+    assert.equal(legacyAdminRes.status, 404);
+    const legacyDashRes = await fetch(`${baseUrl}/admin/dashboard`);
+    assert.equal(legacyDashRes.status, 404);
+    const winataRes = await fetch(`${baseUrl}/winata`);
+    assert.equal(winataRes.status, 200);
   });
 
   await t.test('teardown', async () => {

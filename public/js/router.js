@@ -10,7 +10,7 @@ const Router = {
 
   _trackPageView(cleanPath, rawPath) {
     if (typeof window.gtag !== 'function' || !window.__cycloponGaId) return;
-    if (cleanPath === '/admin' || cleanPath.startsWith('/admin/') || cleanPath.startsWith('/r/')) {
+    if (cleanPath === '/winata' || cleanPath.startsWith('/winata/') || cleanPath.startsWith('/r/')) {
       return;
     }
 

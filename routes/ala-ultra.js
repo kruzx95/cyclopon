@@ -74,6 +74,35 @@ function submitRateLimiter(req, res, next) {
   next();
 }
 
+function hasValidProofSignature(filePath, ext) {
+  let fd;
+  try {
+    const buf = Buffer.alloc(8);
+    fd = fs.openSync(filePath, 'r');
+    const bytesRead = fs.readSync(fd, buf, 0, 8, 0);
+    if (bytesRead < 4) return false;
+
+    if (ext === '.jpg' || ext === '.jpeg') {
+      return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    }
+    if (ext === '.png') {
+      return bytesRead >= 8 &&
+        buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47 &&
+        buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a;
+    }
+    if (ext === '.pdf') {
+      return bytesRead >= 5 && buf.subarray(0, 5).toString('ascii') === '%PDF-';
+    }
+    return false;
+  } catch {
+    return false;
+  } finally {
+    if (fd !== undefined) {
+      try { fs.closeSync(fd); } catch {}
+    }
+  }
+}
+
 function cleanupUploadedFile(file) {
   if (!file || !file.path) return;
   try {
@@ -301,6 +330,10 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
       }
       if (!req.file) {
         return fail(400, 'Bukti transfer pembayaran wajib diunggah (JPG, PNG, atau PDF, maks 10 MB).');
+      }
+      const uploadedExt = path.extname(req.file.filename || req.file.originalname || '').toLowerCase();
+      if (!hasValidProofSignature(req.file.path, uploadedExt)) {
+        return fail(400, 'Isi berkas bukti transfer tidak sesuai format JPG, PNG, atau PDF yang valid.');
       }
 
       const insertTx = db.db.transaction(() => {
@@ -637,10 +670,13 @@ adminRouter.get('/registrations/:id/proof', (req, res) => {
     return res.status(404).json({ error: 'Berkas bukti transfer tidak ditemukan di server.' });
   }
 
-  if (reg.payment_proof_mime) {
-    res.setHeader('Content-Type', reg.payment_proof_mime);
-  }
-  res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+  const safeMime = ALLOWED_MIMES.has(String(reg.payment_proof_mime || '').toLowerCase())
+    ? String(reg.payment_proof_mime).toLowerCase()
+    : 'application/octet-stream';
+  res.setHeader('Content-Type', safeMime);
+  res.setHeader('Content-Security-Policy', 'sandbox');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Disposition', safeMime === 'application/octet-stream' ? `attachment; filename="${filename}"` : `inline; filename="${filename}"`);
   res.sendFile(targetPath);
 });
 

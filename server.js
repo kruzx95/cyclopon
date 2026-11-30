@@ -18,12 +18,29 @@ app.set('trust proxy', 1);
 
 // Production Security Hardening
 app.disable('x-powered-by');
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://unpkg.com https://www.googletagmanager.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self' ws: wss: https://www.google-analytics.com https://analytics.google.com https://*.google-analytics.com https://*.openstreetmap.org https://*.openstreetmap.fr https://server.arcgisonline.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'"
+].join('; ');
+
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('X-XSS-Protection', '1; mode=block');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(self), microphone=()');
+  res.setHeader('Content-Security-Policy', CONTENT_SECURITY_POLICY);
+  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
   next();
 });
 
@@ -146,6 +163,9 @@ function getCachedIndexHtml() {
 // SPA fallback: serve index.html with dynamic Open Graph tags for home, watch & event links
 app.use((req, res, next) => {
   if (!req.path.startsWith('/api')) {
+    if (req.path === '/admin' || req.path.startsWith('/admin/')) {
+      return res.status(404).type('text/plain').send('Not Found');
+    }
     const host = req.get('x-forwarded-host') || req.get('host') || 'cyclopon.my.id';
     const protocol = req.protocol === 'https' || req.get('x-forwarded-proto') === 'https' ? 'https' : 'http';
 
