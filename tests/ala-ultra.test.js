@@ -54,6 +54,7 @@ function buildValidFormData(overrides = {}, includeProof = true) {
     medical_conditions: 'Tidak ada',
     terms_agreed: 'Saya menyatakan setuju.',
     media_consent: 'Bersedia',
+    partner_data_consent: 'Saya tidak bersedia',
     payer_account_name: 'Raka Pratama',
     payment_amount: '250000',
     payment_date: '2026-11-30',
@@ -214,6 +215,12 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
       body: buildValidFormData({}, false)
     });
     assert.equal(missingProof.status, 400);
+
+    const missingPartnerConsent = await fetch(`${baseUrl}/api/ala-ultra/register`, {
+      method: 'POST',
+      body: buildValidFormData({ partner_data_consent: '' })
+    });
+    assert.equal(missingPartnerConsent.status, 400);
   });
 
   await t.test('accepts valid registration with upload, serves proof to admin, supports verification, syncs rider, and exports Excel', async () => {
@@ -221,7 +228,9 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
       method: 'POST',
       body: buildValidFormData({
         full_name: '=CMD() Budi',
+        occupation: 'Wiraswasta',
         media_consent: 'Tidak bersedia',
+        partner_data_consent: 'Saya bersedia',
         strava_profile_url: 'https://www.strava.com/athletes/budirider',
         strava_activity_url: 'https://strava.app.link/Ride2026Abc'
       })
@@ -318,6 +327,10 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
     assert.match(dataXml, /Nomor Registrasi/);
     assert.match(dataXml, /Verifikasi Strava/);
     assert.match(dataXml, /Undangan Grup WA/);
+    assert.match(dataXml, /Pekerjaan \/ Profesi/);
+    assert.match(dataXml, /Persetujuan Data Mandiri Taspen/);
+    assert.match(dataXml, /Wiraswasta/);
+    assert.match(dataXml, /Saya bersedia/);
     assert.match(dataXml, /TOTAL PENDAFTAR/);
     assert.match(dataXml, /<mergeCell /, 'grouped header bands should be merged');
     assert.match(dataXml, /<pane[^>]*state="frozen"/, 'data sheet should freeze the header rows');
@@ -386,6 +399,9 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
     assert.match(regPage, /ALA-ALA ULTRA 2027 - FORMULIR PENDAFTARAN PESERTA/);
     assert.match(regPage, /SECTION 4 - KESELAMATAN DAN PERLENGKAPAN/);
     assert.match(regPage, /3\. Apakah ada kondisi kesehatan/);
+    assert.match(regPage, /PERSETUJUAN PENGGUNAAN DAN PEMBAGIAN DATA PESERTA/);
+    assert.match(regPage, /Saya bersedia/);
+    assert.match(regPage, /Saya tidak bersedia/);
     assert.match(regPage, /TERIMA KASIH TELAH MENDAFTAR ALA-ALA ULTRA 2027!/);
 
     const adminSidebarSrc = fs.readFileSync(path.join(ROOT, 'public/js/pages/admin-dashboard.js'), 'utf8');

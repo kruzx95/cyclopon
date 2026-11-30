@@ -122,6 +122,10 @@ async function renderAdminAlaUltra() {
         if (r.verify_data === 'Valid' && r.verify_strava === 'Valid' && r.verify_payment === 'Valid') return false;
       } else if (state.extraFilter === 'no_media') {
         if (r.media_consent !== 'Tidak bersedia') return false;
+      } else if (state.extraFilter === 'partner_yes') {
+        if (r.partner_data_consent !== 'Saya bersedia') return false;
+      } else if (state.extraFilter === 'partner_no') {
+        if (r.partner_data_consent === 'Saya bersedia') return false;
       } else if (state.extraFilter === 'wa_pending') {
         if (r.registration_status !== 'Disetujui' || r.wa_group_status === 'Sudah Bergabung') return false;
       }
@@ -259,6 +263,7 @@ async function renderAdminAlaUltra() {
       ['Kota/Kabupaten Domisili', reg.city],
       ['Akun Instagram', reg.instagram || '-'],
       ['Komunitas Sepeda', reg.community || '-'],
+      ['Pekerjaan / Profesi', reg.occupation || '-'],
       ['Nama Kontak Darurat', reg.emergency_name],
       ['Hubungan Kontak Darurat', reg.emergency_relation],
       ['WA Kontak Darurat', reg.emergency_whatsapp],
@@ -271,6 +276,7 @@ async function renderAdminAlaUltra() {
       ['Kondisi Kesehatan / Cedera', reg.medical_conditions || '-'],
       ['Persetujuan Ketentuan', reg.terms_agreed],
       ['Persetujuan Dokumentasi', reg.media_consent],
+      ['Persetujuan Data Mandiri Taspen', reg.partner_data_consent || 'Saya tidak bersedia'],
       ['Pemilik Rekening Pengirim', reg.payer_account_name],
       ['Nominal Pembayaran', formatRupiah(reg.payment_amount)],
       ['Tanggal Pembayaran', reg.payment_date]
@@ -410,6 +416,9 @@ async function renderAdminAlaUltra() {
       const noMediaBadge = r.media_consent === 'Tidak bersedia'
         ? `<div style="margin-top:4px"><span class="aau-admin-pill is-bad">Dokumentasi: Tidak Bersedia</span></div>`
         : '';
+      const partnerBadge = r.partner_data_consent === 'Saya bersedia'
+        ? `<div style="margin-top:4px"><span class="aau-admin-pill is-valid">Mandiri Taspen: Bersedia</span></div>`
+        : `<div style="margin-top:4px"><span class="aau-admin-pill is-warn">Mandiri Taspen: Tidak Bersedia</span></div>`;
       const syncedBadge = r.rider_id
         ? `<div style="margin-top:4px"><span class="aau-admin-pill is-valid">Sudah di Roster</span></div>`
         : '';
@@ -424,8 +433,9 @@ async function renderAdminAlaUltra() {
           <td class="aau-cell-participant">
             <div style="font-weight:800;color:#0D1117">${escapeHtml(r.full_name)}</div>
             <div style="font-size:12px;color:#334155;font-family:var(--font-mono)">${escapeHtml(r.whatsapp)}</div>
-            <div style="font-size:11.5px;color:#475569">${escapeHtml(r.city)}${r.community ? ' · ' + escapeHtml(r.community) : ''}</div>
+            <div style="font-size:11.5px;color:#475569">${escapeHtml(r.city)}${r.community ? ' · ' + escapeHtml(r.community) : ''}${r.occupation ? ' · ' + escapeHtml(r.occupation) : ''}</div>
             ${noMediaBadge}
+            ${partnerBadge}
           </td>
           <td class="aau-cell-bike">
             <div style="font-weight:700;color:#0D1117">${escapeHtml(r.bike_type)} · <span style="font-family:var(--font-mono)">${escapeHtml(r.longest_distance_km)} KM</span></div>
@@ -606,6 +616,8 @@ async function renderAdminAlaUltra() {
               <option value="pending_verify" ${state.extraFilter === 'pending_verify' ? 'selected' : ''}>Belum Terverifikasi Penuh</option>
               <option value="wa_pending" ${state.extraFilter === 'wa_pending' ? 'selected' : ''}>Disetujui, Belum Masuk Grup WA</option>
               <option value="no_media" ${state.extraFilter === 'no_media' ? 'selected' : ''}>Dokumentasi: Tidak Bersedia</option>
+              <option value="partner_yes" ${state.extraFilter === 'partner_yes' ? 'selected' : ''}>Data Mandiri Taspen: Bersedia</option>
+              <option value="partner_no" ${state.extraFilter === 'partner_no' ? 'selected' : ''}>Data Mandiri Taspen: Tidak Bersedia</option>
             </select>
           </div>
           <span class="aau-admin-count" id="aauFilterCount">Menampilkan ${filtered.length} dari ${state.registrations.length} pendaftar</span>

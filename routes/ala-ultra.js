@@ -244,6 +244,7 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
       const city = cleanStr(body.city, 100);
       const instagram = cleanStr(body.instagram, 80) || null;
       const community = cleanStr(body.community, 100) || null;
+      const occupation = cleanStr(body.occupation, 120) || null;
 
       if (!fullName) return fail(400, 'Nama lengkap sesuai KTP wajib diisi.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return fail(400, 'Tanggal lahir tidak valid.');
@@ -307,12 +308,16 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
       // Section 5: Persetujuan Peserta
       const termsAgreed = cleanStr(body.terms_agreed, 40);
       const mediaConsent = cleanStr(body.media_consent, 30);
+      const partnerDataConsent = cleanStr(body.partner_data_consent, 30);
 
       if (termsAgreed !== 'Saya menyatakan setuju.') {
         return fail(400, 'Persetujuan seluruh ketentuan merupakan syarat wajib pendaftaran.');
       }
       if (!['Bersedia', 'Tidak bersedia'].includes(mediaConsent)) {
         return fail(400, 'Pilihan persetujuan dokumentasi wajib dipilih.');
+      }
+      if (!['Saya bersedia', 'Saya tidak bersedia'].includes(partnerDataConsent)) {
+        return fail(400, 'Pilihan persetujuan penggunaan dan pembagian data peserta wajib dipilih.');
       }
 
       // Section 6: Data Pembayaran
@@ -361,6 +366,7 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
           city,
           instagram,
           community,
+          occupation,
           emergency_name: emergencyName,
           emergency_relation: emergencyRelation,
           emergency_whatsapp: emergencyWhatsapp,
@@ -375,6 +381,7 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
           medical_conditions: medicalConditions,
           terms_agreed: termsAgreed,
           media_consent: mediaConsent,
+          partner_data_consent: partnerDataConsent,
           payer_account_name: payerAccountName,
           payment_amount: paymentAmount,
           payment_date: paymentDate,

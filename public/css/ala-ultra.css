@@ -1039,3 +1039,259 @@
     width: 100%;
   }
 }
+
+/* ── Localhost-Only Dev Preview Toolbar ── */
+.aau-dev-bar {
+  background: #FEF3C7;
+  border: 2px solid #0D1117;
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 18px;
+}
+
+.aau-dev-bar-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.aau-dev-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  background: #0D1117;
+  color: #FEF3C7;
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+
+.aau-dev-hint {
+  font-size: 12px;
+  font-weight: 600;
+  color: #78350F;
+}
+
+.aau-dev-bar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.aau-dev-btn {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1.5px solid #0D1117;
+  background: #FFFFFF;
+  color: #0D1117;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.aau-dev-btn:hover {
+  background: #F8FAFC;
+}
+
+.aau-dev-btn:focus-visible {
+  outline: 3px solid #1C3E24;
+  outline-offset: 2px;
+}
+
+.aau-dev-btn.is-active {
+  background: #0D1117;
+  color: #FFFFFF;
+}
+
+/* ── Registration Fee Tiers, What's Included & Section 6 Tier Summary ── */
+.aau-dossier-packages {
+  border-top: 2px solid #0D1117;
+  padding: 20px 28px 24px;
+  background: #F8FAFC;
+  border-radius: 0 0 12px 12px;
+}
+
+.aau-packages-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.aau-tier-card {
+  background: #FFFFFF;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.aau-tier-card.is-highlight {
+  border: 2px solid #0D1117;
+  background: #FFFFFF;
+}
+
+.aau-tier-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.aau-tier-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #1C3E24;
+  background: #ECFDF5;
+  border: 1px solid #6EE7B7;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.aau-tier-price {
+  font-size: 20px;
+  font-weight: 900;
+  color: #0D1117;
+}
+
+.aau-tier-period {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.aau-tier-benefit {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed #CBD5E1;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #0D1117;
+}
+
+.aau-included-strip {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 16px;
+  background: #FFFFFF;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.aau-included-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #475569;
+  margin-bottom: 8px;
+}
+
+.aau-included-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0D1117;
+  line-height: 1.65;
+}
+
+.aau-strava-note {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #334155;
+}
+
+.aau-contact-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+  color: #0D1117;
+}
+
+.aau-contact-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1.5px solid #0D1117;
+  background: #F8FAFC;
+  color: #0D1117;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.aau-contact-link:hover {
+  background: #E2E8F0;
+}
+
+.aau-contact-link:focus-visible {
+  outline: 3px solid #1C3E24;
+  outline-offset: 2px;
+}
+
+.aau-payment-tiers {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #CBD5E1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #334155;
+}
+
+.aau-payment-tier-row strong {
+  color: #0D1117;
+}
+
+@media (max-width: 720px) {
+  .aau-dossier-packages {
+    padding: 16px;
+  }
+  .aau-packages-grid,
+  .aau-included-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+.aau-partner-consent-box {
+  margin-top: 6px;
+}
+
+.aau-partner-consent-box p {
+  margin: 0 0 8px;
+}
+
+.aau-consent-heading {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 900;
+  color: #0D1117;
+  letter-spacing: -0.01em;
+}
+
+.aau-consent-list {
+  margin: 0 0 10px;
+  padding-left: 20px;
+  line-height: 1.6;
+}
+
+.aau-progress-wrap {
+  scroll-margin-top: 84px;
+}

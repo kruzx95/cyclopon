@@ -187,6 +187,7 @@ db.exec(`
     city                        TEXT NOT NULL,
     instagram                   TEXT,
     community                   TEXT,
+    occupation                  TEXT,
     emergency_name              TEXT NOT NULL,
     emergency_relation          TEXT NOT NULL,
     emergency_whatsapp          TEXT NOT NULL,
@@ -201,6 +202,7 @@ db.exec(`
     medical_conditions          TEXT,
     terms_agreed                TEXT NOT NULL,
     media_consent               TEXT NOT NULL,
+    partner_data_consent        TEXT NOT NULL DEFAULT 'Tidak bersedia',
     payer_account_name          TEXT NOT NULL,
     payment_amount              REAL NOT NULL,
     payment_date                TEXT NOT NULL,
@@ -302,6 +304,10 @@ try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN event_date_label TEXT DEF
 try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN event_distance TEXT DEFAULT '130 KM';"); } catch (e) {}
 try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN event_elevation TEXT DEFAULT '2.200 Meter';"); } catch (e) {}
 try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN event_location TEXT DEFAULT 'Tasikmalaya';"); } catch (e) {}
+
+// ── Migrations for ala_ultra_registrations (occupation & Mandiri Taspen data consent) ──
+try { db.exec("ALTER TABLE ala_ultra_registrations ADD COLUMN occupation TEXT;"); } catch (e) {}
+try { db.exec("ALTER TABLE ala_ultra_registrations ADD COLUMN partner_data_consent TEXT NOT NULL DEFAULT 'Saya tidak bersedia';"); } catch (e) {}
 
 // Populate tokens for any existing riders and checkpoints that lack tokens
 try {
@@ -496,18 +502,18 @@ module.exports = {
   countApprovedAlaUltraRegistrations: db.prepare("SELECT COUNT(*) as c FROM ala_ultra_registrations WHERE registration_status = 'Disetujui'"),
   createAlaUltraRegistration: db.prepare(`
     INSERT INTO ala_ultra_registrations (
-      reg_code, event_id, full_name, birth_date, gender, whatsapp, email, city, instagram, community,
+      reg_code, event_id, full_name, birth_date, gender, whatsapp, email, city, instagram, community, occupation,
       emergency_name, emergency_relation, emergency_whatsapp,
       bike_type, strava_profile_url, strava_activity_url, longest_distance_km, has_ultra_experience, past_events,
       bike_roadworthy, has_helmet_gear, medical_conditions,
-      terms_agreed, media_consent,
+      terms_agreed, media_consent, partner_data_consent,
       payer_account_name, payment_amount, payment_date, payment_proof_path, payment_proof_original_name, payment_proof_mime
     ) VALUES (
-      @reg_code, @event_id, @full_name, @birth_date, @gender, @whatsapp, @email, @city, @instagram, @community,
+      @reg_code, @event_id, @full_name, @birth_date, @gender, @whatsapp, @email, @city, @instagram, @community, @occupation,
       @emergency_name, @emergency_relation, @emergency_whatsapp,
       @bike_type, @strava_profile_url, @strava_activity_url, @longest_distance_km, @has_ultra_experience, @past_events,
       @bike_roadworthy, @has_helmet_gear, @medical_conditions,
-      @terms_agreed, @media_consent,
+      @terms_agreed, @media_consent, @partner_data_consent,
       @payer_account_name, @payment_amount, @payment_date, @payment_proof_path, @payment_proof_original_name, @payment_proof_mime
     )
   `),

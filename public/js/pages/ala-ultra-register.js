@@ -55,17 +55,25 @@ function renderAlaUltraRegisterPage() {
   ];
 
   const DRAFT_STORAGE_KEY = 'cyclopon_ala_ultra_2027_draft_v1';
+  const isLocalDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialStepParam = Number(urlParams.get('step'));
+  const initialPreviewMode = urlParams.get('preview') || '';
 
   const state = {
     loading: true,
     loadError: null,
     config: null,
-    step: 1,
-    maxReached: 1,
+    step: (isLocalDev && initialStepParam >= 1 && initialStepParam <= 6) ? initialStepParam : 1,
+    maxReached: isLocalDev ? 6 : 1,
+    devBypassValidation: isLocalDev,
+    devForceView: isLocalDev ? (initialPreviewMode || (initialStepParam >= 1 && initialStepParam <= 6 ? 'form' : 'form')) : '',
     restoredDraft: false,
     hasSavedDraft: false,
-    blockedReason: null, // 'safety' | 'terms' | null
-    submittedReg: null,
+    blockedReason: (isLocalDev && (initialPreviewMode === 'safety' || initialPreviewMode === 'terms')) ? initialPreviewMode : null,
+    submittedReg: (isLocalDev && initialPreviewMode === 'confirm')
+      ? { reg_code: 'AAU-0001', full_name: 'Peserta Preview Localhost' }
+      : null,
     submitting: false,
     errorMsg: '',
     fieldErrors: {},
@@ -80,6 +88,7 @@ function renderAlaUltraRegisterPage() {
       city: '',
       instagram: '',
       community: '',
+      occupation: '',
       emergency_name: '',
       emergency_relation: '',
       emergency_whatsapp: '',
@@ -94,6 +103,7 @@ function renderAlaUltraRegisterPage() {
       medical_conditions: '',
       terms_agreed: '',
       media_consent: '',
+      partner_data_consent: '',
       payer_account_name: '',
       payment_amount: '',
       payment_date: ''
@@ -267,16 +277,18 @@ function renderAlaUltraRegisterPage() {
       : '';
 
     const eventDateLabel = cfg?.event_date_label || 'Minggu, 17 Januari 2027';
-    const eventDistance = cfg?.event_distance || '130 KM';
-    const eventElevation = cfg?.event_elevation || '2.200 Meter';
-    const eventLocation = cfg?.event_location || 'Tasikmalaya';
+    const eventDistance = cfg?.event_distance || '153 KM';
+    const eventElevation = cfg?.event_elevation || '±2.570 M';
+    const eventLocation = cfg?.event_location || 'Rodalink Tasikmalaya';
+    const contactPhoneRaw = cfg?.admin_whatsapp || '0822-1573-9924';
+    const contactWaDigits = String(contactPhoneRaw).replace(/\D/g, '').replace(/^0/, '62');
 
     return `
       <section class="aau-dossier-banner" aria-labelledby="aauFormTitle">
         <div class="aau-banner-artwork">
           <img
             src="/img/ala-ala-ultra/ala-ala-2027-color-transparent.png?v=2"
-            alt="ALA-ALA ULTRA 2027 - Tasikmalaya Ultra Cycling Wanna Be 150 KM 2500 E.G, SUDDENLY.CC"
+            alt="ALA-ALA ULTRA 2027 - Tasikmalaya Ultra Cycling Wanna Be 153 KM 2570 M E.G, SUDDENLY x MANDIRI TASPEN"
             width="1024"
             height="514"
             fetchpriority="high"
@@ -288,7 +300,7 @@ function renderAlaUltraRegisterPage() {
         <div class="aau-dossier-body">
           <div class="aau-dossier-intro">
             <div class="aau-org-line">
-              <span class="aau-org-tag">SUDDENLY.CC</span>
+              <span class="aau-org-tag">SUDDENLY × MANDIRI TASPEN</span>
               <span class="aau-status-badge ${isOpen ? 'is-open' : 'is-closed'}">
                 <span class="aau-status-dot" aria-hidden="true"></span>
                 <span>${escapeHtml(statusLabel)}</span>
@@ -298,9 +310,9 @@ function renderAlaUltraRegisterPage() {
             <h1 class="aau-hero-title" id="aauFormTitle">ALA-ALA ULTRA 2027 - FORMULIR PENDAFTARAN PESERTA</h1>
 
             <div class="aau-intro-copy">
-              <p>Selamat datang di ALA-ALA ULTRA 2027!</p>
-              <p>ALA-ALA ULTRA merupakan kegiatan bersepeda jarak jauh yang akan diselenggarakan di ${escapeHtml(eventLocation)}.</p>
-              <p>Bagi teman-teman yang ingin menguji kemampuan, ketahanan fisik, dan pengalaman bersepeda, inilah kesempatan untuk menjadi bagian dari ALA-ALA ULTRA.</p>
+              <p><strong>Sudah biasa gowes jauh? Sekarang waktunya mencoba tantangan yang berbeda!</strong></p>
+              <p>153 KM, elevation gain 2.570 M, dan 12 jam untuk menyelesaikan perjalanan dengan kemampuan sendiri.</p>
+              <p>Bukan sekadar gowes jarak jauh. Ini tantangan untuk menguji endurance, strategi, dan kemampuan mengandalkan diri sendiri.</p>
             </div>
           </div>
 
@@ -320,6 +332,10 @@ function renderAlaUltraRegisterPage() {
                 <dd class="mono">${escapeHtml(eventElevation)}</dd>
               </div>
               <div class="aau-spec-row">
+                <dt>Cut-Off Time</dt>
+                <dd class="mono">12 Jam</dd>
+              </div>
+              <div class="aau-spec-row">
                 <dt>Lokasi</dt>
                 <dd>${escapeHtml(eventLocation)}</dd>
               </div>
@@ -332,6 +348,52 @@ function renderAlaUltraRegisterPage() {
               ${minKmRow}
             </dl>
           </aside>
+        </div>
+
+        <div class="aau-dossier-packages">
+          <div class="aau-packages-grid">
+            <div class="aau-tier-card">
+              <div class="aau-tier-head">
+                <span class="aau-tier-label">EARLY BID</span>
+                <span class="aau-tier-price mono">Rp250.000</span>
+              </div>
+              <p class="aau-tier-period">Periode sampai 15 Desember 2026.</p>
+            </div>
+
+            <div class="aau-tier-card is-highlight">
+              <div class="aau-tier-head">
+                <span class="aau-tier-label">REGULAR BID</span>
+                <span class="aau-tier-price mono">Rp350.000</span>
+              </div>
+              <p class="aau-tier-period">Periode 16 Desember 2026 - 7 Januari 2027.</p>
+              <p class="aau-tier-benefit">
+                <strong>Special benefit dari Mandiri Taspen:</strong> rekening tabungan dengan saldo awal <strong>Rp100.000</strong> untuk 10 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.
+              </p>
+            </div>
+          </div>
+
+          <div class="aau-included-strip">
+            <div class="aau-included-col">
+              <div class="aau-included-title">WHAT'S INCLUDED</div>
+              <ul class="aau-included-list">
+                <li>Race BIB</li>
+                <li>Finisher Medal &amp; Sticker</li>
+                <li>Event Tracking &amp; Checkpoint Monitoring</li>
+              </ul>
+            </div>
+            <div class="aau-included-col">
+              <div class="aau-included-title">PERSYARATAN &amp; KONTAK</div>
+              <p class="aau-strava-note">
+                Punya pengalaman gowes minimal 100 KM dalam satu kali perjalanan? Siapkan tautan aktivitas Strava Anda untuk verifikasi panitia.
+              </p>
+              <div class="aau-contact-row">
+                <span>Info panitia: <strong>Malik</strong></span>
+                <a href="https://wa.me/${escapeHtml(contactWaDigits)}" target="_blank" rel="noopener noreferrer" class="aau-contact-link">
+                  WhatsApp ${escapeHtml(contactPhoneRaw)}
+                </a>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -406,6 +468,11 @@ function renderAlaUltraRegisterPage() {
               <label class="aau-label" for="aauCommunity">8. Nama komunitas sepeda (jika ada)</label>
               <input class="aau-input" id="aauCommunity" name="community" type="text" maxlength="100" value="${escapeHtml(f.community)}" placeholder="Nama komunitas atau klub (opsional)">
             </div>
+          </div>
+
+          <div class="aau-field">
+            <label class="aau-label" for="aauOccupation">9. Pekerjaan, profesi, atau bidang usaha (jika berkenan)</label>
+            <input class="aau-input" id="aauOccupation" name="occupation" type="text" maxlength="120" value="${escapeHtml(f.occupation)}" placeholder="Contoh: Karyawan Swasta / Wiraswasta / PNS (opsional)">
           </div>
         </div>
       `;
@@ -588,6 +655,51 @@ function renderAlaUltraRegisterPage() {
               `).join('')}
             </div>
           </fieldset>
+
+          <div class="aau-waiver-box aau-partner-consent-box">
+            <h3 class="aau-consent-heading">PERSETUJUAN PENGGUNAAN DAN PEMBAGIAN DATA PESERTA</h3>
+            <p>
+              Dalam rangka penyelenggaraan ALA-ALA ULTRA 2027 dan kerja sama dengan <strong>Bank Mandiri Taspen sebagai Main Partner</strong>, panitia memberikan pilihan kepada peserta untuk menyetujui penggunaan dan penyampaian sebagian data pendaftaran kepada Bank Mandiri Taspen.
+            </p>
+            <p style="margin:8px 0 4px">Data yang dapat disampaikan meliputi:</p>
+            <ul class="aau-consent-list">
+              <li>Nama lengkap.</li>
+              <li>Nomor telepon/WhatsApp.</li>
+              <li>Alamat email.</li>
+              <li>Kota domisili.</li>
+              <li>Pekerjaan, profesi, atau bidang usaha.</li>
+            </ul>
+            <p>
+              Data tersebut dapat digunakan oleh Bank Mandiri Taspen untuk memperkenalkan produk dan layanan perbankan, menyampaikan informasi dan penawaran produk, serta melakukan komunikasi dan tindak lanjut pemasaran kepada peserta melalui telepon, WhatsApp, atau email.
+            </p>
+            <p>
+              Penyampaian data kepada Bank Mandiri Taspen hanya dilakukan bagi peserta yang memberikan persetujuan.
+            </p>
+            <p>
+              <strong>Persetujuan ini bersifat sukarela dan terpisah dari persyaratan pendaftaran event.</strong> Peserta yang tidak memberikan persetujuan tetap dapat melakukan pendaftaran dan mengikuti ALA-ALA ULTRA 2027 tanpa kehilangan hak sebagai peserta.
+            </p>
+            <p>
+              Data peserta akan diproses secara terbatas sesuai tujuan yang disampaikan, dijaga kerahasiaannya, dan dikelola sesuai ketentuan Pelindungan Data Pribadi yang berlaku.
+            </p>
+            <p style="margin-bottom:0">
+              Persetujuan dapat ditarik kembali melalui kontak resmi panitia atau kanal layanan Bank Mandiri Taspen sesuai mekanisme yang berlaku.
+            </p>
+          </div>
+
+          <fieldset class="aau-radio-group">
+            <legend>
+              <strong>KONFIRMASI PERSETUJUAN</strong><br>
+              Dengan memilih salah satu jawaban berikut, saya menyatakan telah membaca dan memahami informasi mengenai penggunaan serta penyampaian data pribadi tersebut. <span class="aau-req">*</span>
+            </legend>
+            <div class="aau-radio-grid">
+              ${['Saya bersedia', 'Saya tidak bersedia'].map(opt => `
+                <label class="aau-radio-option">
+                  <input type="radio" name="partner_data_consent" value="${opt}" ${f.partner_data_consent === opt ? 'checked' : ''} required>
+                  <span>${opt}</span>
+                </label>
+              `).join('')}
+            </div>
+          </fieldset>
         </div>
       `;
     }
@@ -608,7 +720,7 @@ function renderAlaUltraRegisterPage() {
         <h3 class="aau-payment-heading">INFORMASI PEMBAYARAN</h3>
         <div class="aau-payment-grid">
           <div class="aau-payment-cell">
-            <span class="aau-payment-lbl">Biaya Pendaftaran</span>
+            <span class="aau-payment-lbl">Biaya Aktif (Race Control)</span>
             <span class="aau-payment-val mono">${escapeHtml(feeDisplay)}</span>
           </div>
           <div class="aau-payment-cell">
@@ -625,6 +737,14 @@ function renderAlaUltraRegisterPage() {
               <span class="aau-payment-val mono" id="aauAccNumberText">${escapeHtml(accNumDisplay)}</span>
               ${cfg.account_number ? `<button type="button" class="aau-btn-copy" id="btnCopyAauAccount">Salin</button>` : ''}
             </div>
+          </div>
+        </div>
+        <div class="aau-payment-tiers">
+          <div class="aau-payment-tier-row">
+            <strong>Early Bid (Rp250.000):</strong> periode sampai 15 Desember 2026.
+          </div>
+          <div class="aau-payment-tier-row">
+            <strong>Regular Bid (Rp350.000):</strong> periode 16 Desember 2026 - 7 Januari 2027. Special benefit dari Mandiri Taspen: rekening tabungan dengan saldo awal Rp100.000 untuk 10 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.
           </div>
         </div>
       </div>
@@ -746,6 +866,7 @@ function renderAlaUltraRegisterPage() {
         return null;
       }
       if (!f.media_consent) return 'Pilih persetujuan dokumentasi terlebih dahulu.';
+      if (!f.partner_data_consent) return 'Pilih konfirmasi persetujuan penggunaan dan pembagian data peserta terlebih dahulu.';
     } else if (state.step === 6) {
       if (!f.payer_account_name.trim()) return 'Nama pemilik rekening pengirim wajib diisi.';
       const amt = Number(f.payment_amount);
@@ -807,6 +928,127 @@ function renderAlaUltraRegisterPage() {
     }
   }
 
+  function renderDevPreviewBar() {
+    if (!isLocalDev) return '';
+    const viewMode = state.submittedReg
+      ? 'confirm'
+      : (state.blockedReason
+        ? state.blockedReason
+        : (state.devForceView === 'closed' ? 'closed' : 'form'));
+
+    return `
+      <aside class="aau-dev-bar" aria-label="Toolbar pratinjau localhost">
+        <div class="aau-dev-bar-top">
+          <span class="aau-dev-badge">DEV PREVIEW (LOCALHOST ONLY)</span>
+          <span class="aau-dev-hint">Pindah section atau status tanpa isi field. Tidak tampil di produksi.</span>
+        </div>
+        <div class="aau-dev-bar-controls">
+          ${SECTIONS.map(sec => `
+            <button type="button"
+                    class="aau-dev-btn ${viewMode === 'form' && state.step === sec.num ? 'is-active' : ''}"
+                    data-dev-step="${sec.num}">
+              Sec ${sec.num}
+            </button>
+          `).join('')}
+          <button type="button" class="aau-dev-btn ${viewMode === 'closed' ? 'is-active' : ''}" data-dev-view="closed">Tutup</button>
+          <button type="button" class="aau-dev-btn ${viewMode === 'safety' ? 'is-active' : ''}" data-dev-view="safety">Blok Safety</button>
+          <button type="button" class="aau-dev-btn ${viewMode === 'terms' ? 'is-active' : ''}" data-dev-view="terms">Blok Syarat</button>
+          <button type="button" class="aau-dev-btn ${viewMode === 'confirm' ? 'is-active' : ''}" data-dev-view="confirm">Sukses</button>
+          <button type="button" class="aau-dev-btn ${state.devBypassValidation ? 'is-active' : ''}" id="btnDevToggleBypass">
+            Bypass Validasi: ${state.devBypassValidation ? 'ON' : 'OFF'}
+          </button>
+          <button type="button" class="aau-dev-btn" id="btnDevFillDummy">Isi Dummy</button>
+        </div>
+      </aside>
+    `;
+  }
+
+  function wireDevPreviewBar() {
+    if (!isLocalDev || !rootEl) return;
+
+    rootEl.querySelectorAll('[data-dev-step]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        syncInputsFromDom();
+        state.submittedReg = null;
+        state.blockedReason = null;
+        state.devForceView = 'form';
+        state.errorMsg = '';
+        state.fieldErrors = {};
+        state.step = Number(btn.dataset.devStep) || 1;
+        state.maxReached = 6;
+        render();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-dev-view]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        syncInputsFromDom();
+        const view = btn.dataset.devView;
+        state.errorMsg = '';
+        state.fieldErrors = {};
+        if (view === 'closed') {
+          state.submittedReg = null;
+          state.blockedReason = null;
+          state.devForceView = 'closed';
+        } else if (view === 'safety' || view === 'terms') {
+          state.submittedReg = null;
+          state.devForceView = 'form';
+          state.blockedReason = view;
+        } else if (view === 'confirm') {
+          state.blockedReason = null;
+          state.devForceView = 'form';
+          state.submittedReg = {
+            reg_code: 'AAU-0001',
+            full_name: state.form.full_name.trim() || 'Peserta Preview Localhost'
+          };
+        }
+        render();
+      });
+    });
+
+    document.getElementById('btnDevToggleBypass')?.addEventListener('click', () => {
+      state.devBypassValidation = !state.devBypassValidation;
+      if (state.devBypassValidation) state.maxReached = 6;
+      render();
+    });
+
+    document.getElementById('btnDevFillDummy')?.addEventListener('click', () => {
+      Object.assign(state.form, {
+        full_name: 'Budi Santoso',
+        birth_date: '1993-05-14',
+        gender: 'Laki-laki',
+        whatsapp: '081234567890',
+        email: 'budi.preview@example.com',
+        city: 'Tasikmalaya',
+        instagram: '@budicyclist',
+        community: 'SUDDENLY.CC',
+        occupation: 'Karyawan Swasta',
+        emergency_name: 'Siti Aminah',
+        emergency_relation: 'Pasangan',
+        emergency_whatsapp: '081987654321',
+        bike_type: 'Road Bike',
+        strava_profile_url: 'https://www.strava.com/athletes/1234567',
+        strava_activity_url: 'https://www.strava.com/activities/9876543210',
+        longest_distance_km: '153',
+        has_ultra_experience: 'Pernah',
+        past_events: 'Audax Bandung 200',
+        bike_roadworthy: 'Ya',
+        has_helmet_gear: 'Ya',
+        medical_conditions: 'Tidak ada',
+        terms_agreed: 'Saya menyatakan setuju.',
+        media_consent: 'Bersedia',
+        partner_data_consent: 'Saya bersedia',
+        payer_account_name: 'Budi Santoso',
+        payment_amount: '250000',
+        payment_date: '2026-12-01'
+      });
+      state.submittedReg = null;
+      state.blockedReason = null;
+      state.devForceView = 'form';
+      render();
+    });
+  }
+
   function render() {
     if (!rootEl) return;
 
@@ -836,10 +1078,12 @@ function renderAlaUltraRegisterPage() {
 
     const cfg = state.config || {};
     const bannerHtml = renderBanner(cfg);
+    const devBarHtml = renderDevPreviewBar();
 
     // 3. Confirmation Screen (Bagian C exact wording)
     if (state.submittedReg) {
       rootEl.innerHTML = `
+        ${devBarHtml}
         ${bannerHtml}
         <section class="aau-state-card" aria-live="polite">
           <div class="aau-success-code-box">
@@ -880,7 +1124,7 @@ function renderAlaUltraRegisterPage() {
         clearDraft();
         state.submittedReg = null;
         state.step = 1;
-        state.maxReached = 1;
+        state.maxReached = isLocalDev ? 6 : 1;
         state.blockedReason = null;
         state.proofFile = null;
         state.errorMsg = '';
@@ -888,11 +1132,15 @@ function renderAlaUltraRegisterPage() {
         Object.keys(state.form).forEach(k => { state.form[k] = ''; });
         loadConfig();
       });
+      wireDevPreviewBar();
       return;
     }
 
     // 4. Empty / Closed / Quota Full State (R-27)
-    if (!cfg.can_register) {
+    const showClosedScreen = isLocalDev
+      ? (state.devForceView === 'closed' || (!cfg.can_register && !state.devForceView))
+      : !cfg.can_register;
+    if (showClosedScreen) {
       const closedTitle = cfg.effective_status === 'quota_full'
         ? 'Kuota Peserta ALA-ALA ULTRA 2027 Sudah Penuh'
         : cfg.effective_status === 'expired'
@@ -908,6 +1156,7 @@ function renderAlaUltraRegisterPage() {
         : null;
 
       rootEl.innerHTML = `
+        ${devBarHtml}
         ${bannerHtml}
         <section class="aau-state-card">
           <h2>${escapeHtml(closedTitle)}</h2>
@@ -918,6 +1167,7 @@ function renderAlaUltraRegisterPage() {
           </div>
         </section>
       `;
+      wireDevPreviewBar();
       return;
     }
 
@@ -934,6 +1184,7 @@ function renderAlaUltraRegisterPage() {
         : `Demi keselamatan di rute ${eventDistance} dengan total elevasi ${eventElevation}, sepeda harus dalam kondisi layak jalan dan peserta wajib memiliki helm serta perlengkapan keselamatan sebelum melanjutkan pendaftaran dan pembayaran.`;
 
       rootEl.innerHTML = `
+        ${devBarHtml}
         ${bannerHtml}
         <section class="aau-state-card" role="alert">
           <h2>${escapeHtml(title)}</h2>
@@ -948,6 +1199,7 @@ function renderAlaUltraRegisterPage() {
         state.blockedReason = null;
         render();
       });
+      wireDevPreviewBar();
       return;
     }
 
@@ -956,9 +1208,10 @@ function renderAlaUltraRegisterPage() {
     const activeMeta = SECTIONS[state.step - 1];
 
     rootEl.innerHTML = `
+      ${devBarHtml}
       ${bannerHtml}
 
-      <div class="aau-progress-wrap" aria-label="Progres pengisian formulir">
+      <div class="aau-progress-wrap" id="aauProgressWrap" aria-label="Progres pengisian formulir">
         <div class="aau-progress-meta">
           <span class="aau-progress-label">Bagian ${state.step} dari 6 (${pct}%)</span>
           <span class="aau-progress-title">${escapeHtml(activeMeta.title)}</span>
@@ -970,7 +1223,7 @@ function renderAlaUltraRegisterPage() {
           ${SECTIONS.map(sec => {
             const isActive = sec.num === state.step;
             const isDone = sec.num < state.step;
-            const canClick = sec.num <= state.maxReached && !state.submitting;
+            const canClick = (isLocalDev && state.devBypassValidation ? true : sec.num <= state.maxReached) && !state.submitting;
             return `
               <button type="button"
                       class="aau-step-pill ${isActive ? 'is-active' : (isDone ? 'is-done' : '')}"
@@ -1094,17 +1347,24 @@ function renderAlaUltraRegisterPage() {
     wireStravaLiveCheck('aauStravaProfile', 'aauStravaProfileErr', 'strava_profile_url', 'profile');
     wireStravaLiveCheck('aauStravaActivity', 'aauStravaActivityErr', 'strava_activity_url', 'activity');
 
+    const scrollToFormSection = () => {
+      const target = document.getElementById('aauProgressWrap');
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+
     rootEl.querySelectorAll('[data-jump-step]').forEach(btn => {
       btn.addEventListener('click', () => {
         const target = Number(btn.dataset.jumpStep);
-        if (!target || target > state.maxReached) return;
+        if (!target || (!(isLocalDev && state.devBypassValidation) && target > state.maxReached)) return;
         flushDraftSave();
         state.errorMsg = '';
         state.fieldErrors = {};
         state.step = target;
         saveDraft();
         render();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        scrollToFormSection();
       });
     });
 
@@ -1115,13 +1375,24 @@ function renderAlaUltraRegisterPage() {
       state.step = Math.max(1, state.step - 1);
       saveDraft();
       render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToFormSection();
     });
 
     document.getElementById('btnAauNext')?.addEventListener('click', () => {
       if (draftSaveTimer) {
         clearTimeout(draftSaveTimer);
         draftSaveTimer = null;
+      }
+      if (isLocalDev && state.devBypassValidation) {
+        syncInputsFromDom();
+        state.errorMsg = '';
+        state.fieldErrors = {};
+        state.step = Math.min(6, state.step + 1);
+        state.maxReached = 6;
+        saveDraft();
+        render();
+        scrollToFormSection();
+        return;
       }
       const err = validateCurrentSection();
       if (state.blockedReason) {
@@ -1139,7 +1410,7 @@ function renderAlaUltraRegisterPage() {
       state.maxReached = Math.max(state.maxReached, state.step);
       saveDraft();
       render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToFormSection();
     });
 
     document.getElementById('btnCopyAauAccount')?.addEventListener('click', async () => {
@@ -1202,6 +1473,8 @@ function renderAlaUltraRegisterPage() {
       e.preventDefault();
       handleSubmitForm();
     });
+
+    wireDevPreviewBar();
   }
 
   async function loadConfig() {

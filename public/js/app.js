@@ -65,8 +65,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── ALA-ALA ULTRA 2027 Dedicated Registration Form ──
   Router.register('/ala-ala-ultra', async () => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/pages/ala-ultra-register.js?v=13'],
-      ['/css/ala-ultra.css?v=8']
+      ['/js/lib/utils.js', '/js/pages/ala-ultra-register.js?v=17'],
+      ['/css/ala-ultra.css?v=12']
     );
     renderAlaUltraRegisterPage();
   });
@@ -236,7 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/winata/ala-ultra', async () => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=98', '/js/pages/admin-ala-ultra.js?v=11'],
+      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=98', '/js/pages/admin-ala-ultra.js?v=12'],
       ['/css/admin.css?v=97']
     );
     renderAdminAlaUltra();
