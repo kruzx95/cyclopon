@@ -56,8 +56,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Public Event Registration & Rider Guide Tabs ──
   Router.register('/register', async (params) => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/libs/qrcode.min.js', '/js/pages/guide.js?v=102', '/js/pages/register.js?v=101'],
-      ['/css/register.css?v=91']
+      ['/js/lib/utils.js', '/js/libs/qrcode.min.js', '/js/pages/guide.js?v=102', '/js/pages/register.js?v=102'],
+      ['/css/register.css?v=92']
     );
     renderRegisterPage(params);
   });
@@ -236,10 +236,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/winata/ala-ultra', async () => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=96', '/js/pages/admin-ala-ultra.js?v=11'],
-      ['/css/admin.css?v=95']
+      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=97', '/js/pages/admin-ala-ultra.js?v=11'],
+      ['/css/admin.css?v=96']
     );
     renderAdminAlaUltra();
+  });
+
+  Router.register('/winata/groups', async (params) => {
+    await loadPageDeps(
+      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=97', '/js/pages/admin-groups.js?v=1'],
+      ['/css/admin.css?v=96']
+    );
+    renderAdminGroups(params);
   });
 
   // Init router (resolves current URL)

@@ -122,6 +122,7 @@ const adminReportsRoutes = require('./routes/admin-reports');
 const osmandRoutes = require('./routes/osmand');
 const ogRoutes = require('./routes/og');
 const alaUltraRoutes = require('./routes/ala-ultra');
+const communityGroupRoutes = require('./routes/community-groups');
 const {
   getOgData,
   getOgMetadata,
@@ -139,6 +140,8 @@ app.use('/api/events', eventRoutes);
 app.use('/api/admin/riders', riderRoutes);
 app.use('/api/ala-ultra', alaUltraRoutes.publicRouter);
 app.use('/api/admin/ala-ultra', alaUltraRoutes.adminRouter);
+app.use('/api/community-groups', communityGroupRoutes.publicRouter);
+app.use('/api/admin/community-groups', communityGroupRoutes.adminRouter);
 app.use('/api', alertRoutes);
 app.use('/api', checkpointRoutes);
 app.use('/api', historyRoutes);

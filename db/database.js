@@ -235,6 +235,36 @@ db.exec(`
     created_at TEXT DEFAULT (datetime('now'))
   );
   CREATE INDEX IF NOT EXISTS idx_admin_audit_created ON admin_audit_logs(created_at);
+
+  CREATE TABLE IF NOT EXISTS community_registrations (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    group_code        TEXT NOT NULL UNIQUE,
+    community_name    TEXT NOT NULL,
+    pic_name          TEXT NOT NULL,
+    pic_whatsapp      TEXT NOT NULL,
+    city              TEXT DEFAULT '',
+    target_event_id   INTEGER REFERENCES events(id) ON DELETE SET NULL,
+    imported_event_id INTEGER REFERENCES events(id) ON DELETE SET NULL,
+    status            TEXT NOT NULL DEFAULT 'BELUM_MASUK_EVENT',
+    notes             TEXT DEFAULT '',
+    imported_at       TEXT,
+    created_at        TEXT DEFAULT (datetime('now')),
+    updated_at        TEXT DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_comm_reg_status ON community_registrations(status);
+  CREATE INDEX IF NOT EXISTS idx_comm_reg_imported_event ON community_registrations(imported_event_id);
+
+  CREATE TABLE IF NOT EXISTS community_registration_members (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    group_id     INTEGER NOT NULL REFERENCES community_registrations(id) ON DELETE CASCADE,
+    full_name    TEXT NOT NULL,
+    whatsapp     TEXT NOT NULL,
+    role         TEXT NOT NULL DEFAULT 'rider',
+    rider_id     INTEGER REFERENCES riders(id) ON DELETE SET NULL,
+    imported_bib TEXT,
+    created_at   TEXT DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_comm_members_group ON community_registration_members(group_id);
 `);
 
 // ── Migrations for riders table (phone, token, role) ──
@@ -502,5 +532,77 @@ module.exports = {
   pruneExpiredRevokedTokens:  db.prepare('DELETE FROM admin_revoked_tokens WHERE expires_at <= ?'),
   recordAdminAuditLog:        db.prepare('INSERT INTO admin_audit_logs (event_type, actor, ip, details) VALUES (@event_type, @actor, @ip, @details)'),
   getRecentAdminAuditLogs:    db.prepare('SELECT * FROM admin_audit_logs ORDER BY id DESC LIMIT ?'),
+
+  // Community / Group Registrations
+  getMaxCommunityGroupSeq: db.prepare("SELECT COALESCE(MAX(CAST(SUBSTR(group_code, 5) AS INTEGER)), 0) AS max_seq FROM community_registrations WHERE group_code LIKE 'GRP-%'"),
+  createCommunityGroup: db.prepare(`
+    INSERT INTO community_registrations (group_code, community_name, pic_name, pic_whatsapp, city, target_event_id, notes)
+    VALUES (@group_code, @community_name, @pic_name, @pic_whatsapp, @city, @target_event_id, @notes)
+  `),
+  createCommunityMember: db.prepare(`
+    INSERT INTO community_registration_members (group_id, full_name, whatsapp, role)
+    VALUES (@group_id, @full_name, @whatsapp, @role)
+  `),
+  getAllCommunityGroups: db.prepare(`
+    SELECT cg.*,
+           te.name AS target_event_name,
+           ie.name AS imported_event_name,
+           ie.date AS imported_event_date
+    FROM community_registrations cg
+    LEFT JOIN events te ON cg.target_event_id = te.id
+    LEFT JOIN events ie ON cg.imported_event_id = ie.id
+    ORDER BY cg.id DESC
+  `),
+  getCommunityGroupById: db.prepare(`
+    SELECT cg.*,
+           te.name AS target_event_name,
+           ie.name AS imported_event_name,
+           ie.date AS imported_event_date
+    FROM community_registrations cg
+    LEFT JOIN events te ON cg.target_event_id = te.id
+    LEFT JOIN events ie ON cg.imported_event_id = ie.id
+    WHERE cg.id = ?
+  `),
+  getCommunityMembersByGroupId: db.prepare(`
+    SELECT m.*,
+           r.bib AS rider_bib,
+           r.pin AS rider_pin,
+           r.token AS rider_token,
+           r.color AS rider_color,
+           r.role AS rider_role,
+           r.traccar_device_id AS rider_traccar_device_id,
+           r.event_id AS rider_event_id
+    FROM community_registration_members m
+    LEFT JOIN riders r ON m.rider_id = r.id
+    WHERE m.group_id = ?
+    ORDER BY m.id ASC
+  `),
+  getAllCommunityMembersWithRiders: db.prepare(`
+    SELECT m.*,
+           r.bib AS rider_bib,
+           r.pin AS rider_pin,
+           r.token AS rider_token,
+           r.color AS rider_color,
+           r.role AS rider_role,
+           r.traccar_device_id AS rider_traccar_device_id,
+           r.event_id AS rider_event_id
+    FROM community_registration_members m
+    LEFT JOIN riders r ON m.rider_id = r.id
+    ORDER BY m.group_id DESC, m.id ASC
+  `),
+  linkCommunityMemberRider: db.prepare(`
+    UPDATE community_registration_members
+    SET rider_id = @rider_id, imported_bib = @imported_bib
+    WHERE id = @id
+  `),
+  markCommunityGroupImported: db.prepare(`
+    UPDATE community_registrations
+    SET status = 'SUDAH_MASUK_EVENT',
+        imported_event_id = @imported_event_id,
+        imported_at = COALESCE(imported_at, datetime('now')),
+        updated_at = datetime('now')
+    WHERE id = @id
+  `),
+  deleteCommunityGroup: db.prepare('DELETE FROM community_registrations WHERE id = ?'),
 };
 

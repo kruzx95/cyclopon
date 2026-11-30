@@ -2826,3 +2826,265 @@ input[type="time"].input {
   word-break: break-word;
 }
 
+/* ── Community / Group Intake & Dual-QR Share Modal ── */
+.grp-admin-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.grp-stat-box {
+  background: #FFFFFF;
+  border: 1.5px solid #0D1117;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.grp-stat-lbl {
+  font-size: 11px;
+  font-weight: 800;
+  color: #475569;
+  text-transform: uppercase;
+}
+
+.grp-stat-val {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 900;
+  color: #0D1117;
+  margin-top: 2px;
+}
+
+.grp-admin-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.grp-admin-code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  background: #E2E8F0;
+  color: #0D1117;
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.grp-admin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.grp-admin-pill.is-pending {
+  background: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #F59E0B;
+}
+
+.grp-admin-pill.is-imported {
+  background: #DCFCE7;
+  color: #166534;
+  border: 1px solid #22C55E;
+}
+
+.grp-admin-actions-box {
+  min-width: 280px;
+  flex: 0 1 auto;
+}
+
+.grp-import-controls {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.grp-access-modal-card {
+  max-width: 980px;
+}
+
+.grp-access-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 14px;
+}
+
+.grp-access-card {
+  background: #FFFFFF;
+  border: 2px solid #0D1117;
+  border-radius: 12px;
+  padding: 14px;
+  break-inside: avoid;
+}
+
+.grp-access-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid #E2E8F0;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+}
+
+.grp-access-bib {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 900;
+  color: #0D1117;
+  margin-right: 6px;
+}
+
+.grp-access-role {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border: 1px solid #0D1117;
+  border-radius: 4px;
+  background: #F1F5F9;
+}
+
+.grp-access-event {
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  text-align: right;
+}
+
+.grp-access-name {
+  font-size: 16px;
+  font-weight: 900;
+  color: #0D1117;
+}
+
+.grp-access-sub {
+  font-size: 12px;
+  color: #475569;
+  margin-bottom: 10px;
+}
+
+.grp-dual-qr-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.grp-qr-box {
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  padding: 8px;
+  text-align: center;
+}
+
+.grp-qr-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: #0D1117;
+  margin-bottom: 6px;
+}
+
+.grp-qr-svg {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+  padding: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 140px;
+  width: 100%;
+}
+
+.grp-qr-svg svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.grp-qr-hint {
+  font-size: 10.5px;
+  color: #475569;
+  line-height: 1.35;
+  margin-top: 6px;
+}
+
+.grp-cred-grid {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  color: #334155;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 10px;
+  margin-bottom: 10px;
+}
+
+.grp-cred-url {
+  grid-column: 1 / -1;
+  word-break: break-all;
+}
+
+.grp-access-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.grp-action-btn {
+  flex: 1;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+
+@media (max-width: 720px) {
+  .grp-admin-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .grp-access-cards-grid,
+  .grp-dual-qr-grid,
+  .grp-cred-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  body.grp-printing-active .admin-layout {
+    display: none !important;
+  }
+  body.grp-printing-active .grp-print-overlay {
+    position: static !important;
+    background: none !important;
+    padding: 0 !important;
+  }
+  body.grp-printing-active .grp-access-modal-card {
+    max-width: 100% !important;
+    max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  body.grp-printing-active .grp-access-modal-body {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  body.grp-printing-active .no-print {
+    display: none !important;
+  }
+}
+

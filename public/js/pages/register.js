@@ -80,6 +80,19 @@ async function renderRegisterPage(params) {
         </div>
 
         <div id="regTabPanelForm" class="reg-tab-panel" role="tabpanel" aria-labelledby="tabBtnRegForm">
+        <!-- Mode Switcher: Perorangan | Grup / Komunitas -->
+        <div class="reg-mode-switch" role="group" aria-label="Jenis pendaftaran peserta">
+          <button type="button" class="reg-mode-btn active" id="btnModeIndividual" data-reg-mode="individual" aria-pressed="true">
+            <span class="reg-mode-title">Daftar Perorangan</span>
+            <span class="reg-mode-sub">Langsung terbit BIB dan QR Traccar</span>
+          </button>
+          <button type="button" class="reg-mode-btn" id="btnModeGroup" data-reg-mode="group" aria-pressed="false">
+            <span class="reg-mode-title">Daftar Grup / Komunitas</span>
+            <span class="reg-mode-sub">Input banyak peserta, ditarik panitia ke event</span>
+          </button>
+        </div>
+
+        <div id="individualRegSection">
         <!-- Success Result Card (Hidden by default) -->
         <div id="regSuccessCard" class="reg-success-card" style="display:none">
           <div class="reg-success-banner">
@@ -401,6 +414,170 @@ async function renderRegisterPage(params) {
         </div>
         </div>
 
+        <!-- Group / Community Registration Section -->
+        <div id="groupRegSection" hidden>
+          <!-- Group Success Card -->
+          <div id="groupSuccessCard" class="reg-success-card" style="display:none">
+            <div class="reg-success-banner">
+              <div class="success-header-badge">TERKIRIM KE PANITIA</div>
+              <h2 class="reg-success-title">Data Grup Berhasil Disimpan</h2>
+              <p class="reg-success-subtitle">
+                Panitia akan memeriksa dan memasukkan data anggota grup Anda ke event terkait. Status terbaru langsung terlihat pada daftar status grup di bawah.
+              </p>
+            </div>
+            <div class="grp-summary-box">
+              <div class="grp-summary-item">
+                <span class="grp-summary-lbl">KODE GRUP</span>
+                <strong class="grp-summary-val" id="grpResCode">GRP-0001</strong>
+              </div>
+              <div class="grp-summary-item">
+                <span class="grp-summary-lbl">KOMUNITAS</span>
+                <strong class="grp-summary-val" id="grpResName">-</strong>
+              </div>
+              <div class="grp-summary-item">
+                <span class="grp-summary-lbl">ANGGOTA</span>
+                <strong class="grp-summary-val" id="grpResCount">0 Peserta</strong>
+              </div>
+              <div class="grp-summary-item">
+                <span class="grp-summary-lbl">STATUS EVENT</span>
+                <span class="grp-status-pill is-pending" id="grpResStatus">Belum Dimasukkan ke Event</span>
+              </div>
+            </div>
+            <div class="reg-success-actions">
+              <button type="button" id="btnGroupScrollStatus" class="btn-action-map">Lihat Status Grup di Bawah</button>
+              <button type="button" id="btnRegisterAnotherGroup" class="btn-action-another">Daftarkan Grup Lain</button>
+            </div>
+          </div>
+
+          <!-- Group Registration Form Card -->
+          <div id="groupFormCard" class="register-card">
+            <div class="form-section-title">
+              Formulir Pendaftaran Grup / Komunitas
+            </div>
+            <p class="grp-form-intro">
+              Isi identitas komunitas dan daftar peserta dalam satu kali pengiriman. Setelah data diterima, panitia akan menarik seluruh anggota ke event dan membagikan QR login aplikasi serta settingan Traccar.
+            </p>
+
+            <form id="groupRegForm" autocomplete="off">
+              <div class="grp-meta-grid">
+                <div class="form-group-reg">
+                  <label class="form-label-reg" for="grpCommunityName">
+                    Nama Grup / Komunitas <span class="req">*</span>
+                  </label>
+                  <input type="text" id="grpCommunityName" class="form-input-reg grp-input-plain" placeholder="Contoh: Bandung Gravel Club" required maxlength="80">
+                </div>
+
+                <div class="form-group-reg">
+                  <label class="form-label-reg" for="grpCity">
+                    Kota / Asal Komunitas
+                  </label>
+                  <input type="text" id="grpCity" class="form-input-reg grp-input-plain" placeholder="Contoh: Bandung" maxlength="60">
+                </div>
+
+                <div class="form-group-reg">
+                  <label class="form-label-reg" for="grpPicName">
+                    Nama Koordinator (PIC) <span class="req">*</span>
+                  </label>
+                  <input type="text" id="grpPicName" class="form-input-reg grp-input-plain" placeholder="Contoh: Andi Wijaya" required maxlength="80">
+                </div>
+
+                <div class="form-group-reg">
+                  <label class="form-label-reg" for="grpPicWhatsapp">
+                    Nomor WhatsApp PIC <span class="req">*</span>
+                    <span class="hint">(Untuk pengiriman rekap akses grup)</span>
+                  </label>
+                  <input type="tel" id="grpPicWhatsapp" class="form-input-reg grp-input-plain" placeholder="Contoh: 081234567890" required maxlength="20">
+                </div>
+              </div>
+
+              <div class="grp-meta-grid">
+                <div class="form-group-reg">
+                  <label class="form-label-reg" for="grpTargetEvent">
+                    Event yang Diminati
+                    <span class="hint">(Opsional, penentuan akhir tetap oleh panitia)</span>
+                  </label>
+                  <select id="grpTargetEvent" class="form-select-reg grp-input-plain">
+                    <option value="">Belum ditentukan (tunggu panitia)</option>
+                  </select>
+                </div>
+
+                <div class="form-group-reg">
+                  <label class="form-label-reg" for="grpNotes">
+                    Catatan untuk Panitia
+                  </label>
+                  <input type="text" id="grpNotes" class="form-input-reg grp-input-plain" placeholder="Contoh: Rombongan start bareng gelombang 1" maxlength="200">
+                </div>
+              </div>
+
+              <!-- Members List Editor -->
+              <div class="grp-members-block">
+                <div class="grp-members-head">
+                  <div>
+                    <div class="grp-members-title">Daftar Anggota Grup (<span id="grpMemberCountLabel">1</span> Peserta)</div>
+                    <div class="grp-members-sub">Nomor WhatsApp tiap peserta dipakai otomatis untuk 4 digit terakhir PIN login mereka.</div>
+                  </div>
+                  <div class="grp-members-tools">
+                    <button type="button" id="btnToggleBulkPaste" class="grp-tool-btn">Tempel Daftar Massal</button>
+                    <button type="button" id="btnAddGroupMember" class="grp-tool-btn is-primary">+ Tambah Anggota</button>
+                  </div>
+                </div>
+
+                <div id="grpBulkPasteBox" class="grp-bulk-box" hidden>
+                  <label class="form-label-reg" for="grpBulkText">
+                    Tempel Daftar Peserta (1 baris per peserta: <code>Nama, Nomor WA, Kategori</code>)
+                  </label>
+                  <textarea id="grpBulkText" class="grp-bulk-textarea" rows="4" placeholder="Budi Santoso, 081234567890, rider&#10;Siti Rahma, 081987654321, rider&#10;Doni Kurnia, 085611223344, sweeper"></textarea>
+                  <div class="grp-bulk-actions">
+                    <button type="button" id="btnApplyBulkPaste" class="grp-tool-btn is-primary">Masukkan ke Daftar Anggota</button>
+                    <button type="button" id="btnCancelBulkPaste" class="grp-tool-btn">Tutup</button>
+                  </div>
+                </div>
+
+                <div id="grpMemberRows" class="grp-member-rows"></div>
+              </div>
+
+              <div class="privacy-notice">
+                <span><strong>Jaminan Privasi:</strong> Nomor WhatsApp PIC dan seluruh anggota grup dirahasiakan serta tidak ditampilkan pada tabel status publik.</span>
+              </div>
+
+              <div id="grpErrMsg" class="grp-error-banner" role="alert" style="display:none"></div>
+
+              <button type="submit" id="btnSubmitGroup" class="btn-submit-reg">
+                Kirim Pendaftaran Grup
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Public Group Status List -->
+        <section class="roster-section grp-status-section" id="groupStatusSection" aria-labelledby="grpStatusHeading">
+          <div class="roster-header-row">
+            <div>
+              <h2 class="roster-title" id="grpStatusHeading">
+                Status Pendaftaran Grup &amp; Komunitas
+                <span class="roster-count-badge" id="grpStatusCountBadge">0 Grup</span>
+              </h2>
+              <p class="grp-status-desc">
+                Pantau apakah data grup Anda sudah ditarik oleh panitia ke dalam event atau masih menunggu.
+              </p>
+            </div>
+            <div class="roster-search-box">
+              <input type="text" id="grpStatusSearch" class="roster-search-input grp-search-plain" placeholder="Cari nama grup, kode, atau PIC..." aria-label="Cari grup atau komunitas">
+            </div>
+          </div>
+
+          <div class="grp-status-filters" role="group" aria-label="Filter status masuk event">
+            <button type="button" class="grp-filter-btn active" data-grp-filter="all">Semua</button>
+            <button type="button" class="grp-filter-btn" data-grp-filter="BELUM_MASUK_EVENT">Belum Masuk Event</button>
+            <button type="button" class="grp-filter-btn" data-grp-filter="SUDAH_MASUK_EVENT">Sudah Masuk Event</button>
+          </div>
+
+          <div id="grpStatusBody" class="grp-status-list">
+            <div class="grp-state-box">Memuat status pendaftaran grup...</div>
+          </div>
+        </section>
+        </div>
+
         <div id="regTabPanelGuide" class="reg-tab-panel guide-page reg-guide-embedded" role="tabpanel" aria-labelledby="tabBtnRegGuide" hidden></div>
       </div>
 
@@ -615,6 +792,14 @@ async function renderRegisterPage(params) {
         const lockLabel = ev.access_pin_required ? ' · Terkunci PIN' : '';
         return `<option value="${ev.id}" ${isSelected ? 'selected' : ''}>${escapeHtml(ev.name)} (${escapeHtml(ev.date || 'TBA')})${lockLabel}</option>`;
       }).join('');
+
+      const grpTargetSelect = document.getElementById('grpTargetEvent');
+      if (grpTargetSelect) {
+        grpTargetSelect.innerHTML = [
+          '<option value="">Belum ditentukan (tunggu panitia)</option>',
+          ...allEvents.map(ev => `<option value="${ev.id}">${escapeHtml(ev.name)} (${escapeHtml(ev.date || 'TBA')})</option>`)
+        ].join('');
+      }
 
       currentEventId = Number(eventSelect.value) || allEvents[0].id;
       syncRegEventPinField();
@@ -935,16 +1120,366 @@ async function renderRegisterPage(params) {
     });
   });
 
+  // ── Community / Group Registration & Status Controller ──
+  const btnModeIndividual = document.getElementById('btnModeIndividual');
+  const btnModeGroup = document.getElementById('btnModeGroup');
+  const individualSection = document.getElementById('individualRegSection');
+  const groupSection = document.getElementById('groupRegSection');
+  const groupForm = document.getElementById('groupRegForm');
+  const groupFormCard = document.getElementById('groupFormCard');
+  const groupSuccessCard = document.getElementById('groupSuccessCard');
+  const grpErrMsg = document.getElementById('grpErrMsg');
+  const btnSubmitGroup = document.getElementById('btnSubmitGroup');
+  const grpMemberRowsEl = document.getElementById('grpMemberRows');
+  const grpMemberCountLabel = document.getElementById('grpMemberCountLabel');
+  const grpBulkBox = document.getElementById('grpBulkPasteBox');
+  const grpBulkText = document.getElementById('grpBulkText');
+  const grpStatusBody = document.getElementById('grpStatusBody');
+  const grpStatusCountBadge = document.getElementById('grpStatusCountBadge');
+  const grpStatusSearch = document.getElementById('grpStatusSearch');
+  const grpFilterBtns = Array.from(document.querySelectorAll('.grp-filter-btn'));
+
+  let regMode = 'individual';
+  let groupMembersDraft = [{ full_name: '', whatsapp: '', role: 'rider' }];
+  let publicGroups = [];
+  let publicGroupsState = 'loading'; // 'loading' | 'ready' | 'error'
+  let publicGroupsError = '';
+  let grpStatusFilter = 'all';
+
+  function switchRegMode(nextMode, opts = {}) {
+    const isGroup = nextMode === 'group' || nextMode === 'grup';
+    regMode = isGroup ? 'group' : 'individual';
+    if (btnModeIndividual) {
+      btnModeIndividual.classList.toggle('active', !isGroup);
+      btnModeIndividual.setAttribute('aria-pressed', !isGroup ? 'true' : 'false');
+    }
+    if (btnModeGroup) {
+      btnModeGroup.classList.toggle('active', isGroup);
+      btnModeGroup.setAttribute('aria-pressed', isGroup ? 'true' : 'false');
+    }
+    if (individualSection) individualSection.hidden = isGroup;
+    if (groupSection) groupSection.hidden = !isGroup;
+
+    if (!isGroup) {
+      requestAnimationFrame(syncRosterSlider);
+    }
+
+    if (opts.updateUrl !== false && window.history && typeof window.history.replaceState === 'function') {
+      const nextUrl = new URL(window.location.href);
+      if (isGroup) nextUrl.searchParams.set('mode', 'grup');
+      else nextUrl.searchParams.delete('mode');
+      window.history.replaceState({}, '', nextUrl.pathname + nextUrl.search + nextUrl.hash);
+    }
+  }
+
+  btnModeIndividual?.addEventListener('click', () => switchRegMode('individual', { updateUrl: true }));
+  btnModeGroup?.addEventListener('click', () => switchRegMode('group', { updateUrl: true }));
+
+  function renderGroupMemberRows() {
+    if (!grpMemberRowsEl) return;
+    if (grpMemberCountLabel) grpMemberCountLabel.textContent = String(groupMembersDraft.length);
+
+    grpMemberRowsEl.innerHTML = groupMembersDraft.map((m, idx) => `
+      <div class="grp-member-row" data-member-idx="${idx}">
+        <div class="grp-member-num">#${idx + 1}</div>
+        <div class="grp-member-field">
+          <label class="grp-mini-label" for="grpMemName_${idx}">Nama Lengkap</label>
+          <input type="text" id="grpMemName_${idx}" class="form-input-reg grp-input-plain grp-mem-name" data-idx="${idx}" value="${escapeHtml(m.full_name)}" placeholder="Nama peserta" maxlength="80" required>
+        </div>
+        <div class="grp-member-field">
+          <label class="grp-mini-label" for="grpMemWa_${idx}">No. WhatsApp / HP</label>
+          <input type="tel" id="grpMemWa_${idx}" class="form-input-reg grp-input-plain grp-mem-wa" data-idx="${idx}" value="${escapeHtml(m.whatsapp)}" placeholder="081234567890" maxlength="20" required>
+        </div>
+        <div class="grp-member-field grp-member-role-col">
+          <label class="grp-mini-label" for="grpMemRole_${idx}">Kategori</label>
+          <select id="grpMemRole_${idx}" class="form-select-reg grp-input-plain grp-mem-role" data-idx="${idx}">
+            <option value="rider" ${m.role === 'rider' ? 'selected' : ''}>Rider</option>
+            <option value="sweeper" ${m.role === 'sweeper' ? 'selected' : ''}>Sweeper</option>
+            <option value="marshall" ${m.role === 'marshall' ? 'selected' : ''}>Marshall</option>
+            <option value="medic" ${m.role === 'medic' ? 'selected' : ''}>Medis</option>
+          </select>
+        </div>
+        <div class="grp-member-remove-col">
+          <button type="button" class="grp-remove-btn" data-remove-idx="${idx}" aria-label="Hapus anggota baris ${idx + 1}" ${groupMembersDraft.length <= 1 ? 'disabled' : ''}>
+            Hapus
+          </button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  grpMemberRowsEl?.addEventListener('input', (e) => {
+    const idx = Number(e.target.dataset.idx);
+    if (!Number.isInteger(idx) || !groupMembersDraft[idx]) return;
+    if (e.target.classList.contains('grp-mem-name')) groupMembersDraft[idx].full_name = e.target.value;
+    if (e.target.classList.contains('grp-mem-wa')) groupMembersDraft[idx].whatsapp = e.target.value;
+  });
+
+  grpMemberRowsEl?.addEventListener('change', (e) => {
+    const idx = Number(e.target.dataset.idx);
+    if (!Number.isInteger(idx) || !groupMembersDraft[idx]) return;
+    if (e.target.classList.contains('grp-mem-role')) groupMembersDraft[idx].role = e.target.value;
+  });
+
+  grpMemberRowsEl?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-remove-idx]');
+    if (!btn || groupMembersDraft.length <= 1) return;
+    const idx = Number(btn.dataset.removeIdx);
+    groupMembersDraft.splice(idx, 1);
+    renderGroupMemberRows();
+  });
+
+  document.getElementById('btnAddGroupMember')?.addEventListener('click', () => {
+    if (groupMembersDraft.length >= 100) {
+      if (typeof showToast === 'function') showToast('Maksimal 100 anggota per pengiriman grup.', 'error');
+      return;
+    }
+    groupMembersDraft.push({ full_name: '', whatsapp: '', role: 'rider' });
+    renderGroupMemberRows();
+    const lastIdx = groupMembersDraft.length - 1;
+    document.getElementById(`grpMemName_${lastIdx}`)?.focus();
+  });
+
+  document.getElementById('btnToggleBulkPaste')?.addEventListener('click', () => {
+    if (!grpBulkBox) return;
+    grpBulkBox.hidden = !grpBulkBox.hidden;
+    if (!grpBulkBox.hidden) grpBulkText?.focus();
+  });
+
+  document.getElementById('btnCancelBulkPaste')?.addEventListener('click', () => {
+    if (grpBulkBox) grpBulkBox.hidden = true;
+  });
+
+  document.getElementById('btnApplyBulkPaste')?.addEventListener('click', () => {
+    const raw = (grpBulkText?.value || '').trim();
+    if (!raw) {
+      if (typeof showToast === 'function') showToast('Tempel minimal satu baris data peserta.', 'error');
+      return;
+    }
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const parsed = [];
+    for (const line of lines) {
+      const parts = line.split(/[,;\t|]+/).map(p => p.trim()).filter(Boolean);
+      if (parts.length < 2) continue;
+      const roleRaw = (parts[2] || 'rider').toLowerCase();
+      const role = ['rider', 'sweeper', 'marshall', 'medic'].includes(roleRaw) ? roleRaw : 'rider';
+      parsed.push({ full_name: parts[0], whatsapp: parts[1], role });
+    }
+    if (!parsed.length) {
+      if (typeof showToast === 'function') showToast('Format baris tidak terbaca. Gunakan: Nama, Nomor WA', 'error');
+      return;
+    }
+    const existingNonEmpty = groupMembersDraft.filter(m => m.full_name.trim() || m.whatsapp.trim());
+    const combined = [...existingNonEmpty, ...parsed].slice(0, 100);
+    groupMembersDraft = combined;
+    renderGroupMemberRows();
+    if (grpBulkText) grpBulkText.value = '';
+    if (grpBulkBox) grpBulkBox.hidden = true;
+    if (typeof showToast === 'function') showToast(`${parsed.length} anggota ditambahkan ke daftar.`, 'success');
+  });
+
+  function renderPublicGroupsStatus() {
+    if (!grpStatusBody || !grpStatusCountBadge) return;
+    grpStatusCountBadge.textContent = `${publicGroups.length} Grup`;
+
+    if (publicGroupsState === 'loading') {
+      grpStatusBody.innerHTML = `<div class="grp-state-box">Memuat status pendaftaran grup...</div>`;
+      return;
+    }
+    if (publicGroupsState === 'error') {
+      grpStatusBody.innerHTML = `
+        <div class="grp-state-box is-error">
+          <div>${escapeHtml(publicGroupsError || 'Gagal memuat status grup.')}</div>
+          <button type="button" id="btnRetryGroupStatus" class="grp-tool-btn">Muat Ulang</button>
+        </div>
+      `;
+      document.getElementById('btnRetryGroupStatus')?.addEventListener('click', loadPublicGroups);
+      return;
+    }
+
+    const q = (grpStatusSearch?.value || '').trim().toLowerCase();
+    const filtered = publicGroups.filter(g => {
+      if (grpStatusFilter !== 'all' && g.status !== grpStatusFilter) return false;
+      if (!q) return true;
+      return [g.group_code, g.community_name, g.pic_name, g.city, g.imported_event_name, g.target_event_name]
+        .some(v => String(v || '').toLowerCase().includes(q));
+    });
+
+    if (!filtered.length) {
+      grpStatusBody.innerHTML = `
+        <div class="grp-state-box">
+          ${publicGroups.length === 0
+            ? 'Belum ada grup atau komunitas yang mendaftar.'
+            : 'Tidak ada grup yang cocok dengan filter atau pencarian.'}
+        </div>
+      `;
+      return;
+    }
+
+    grpStatusBody.innerHTML = filtered.map(g => {
+      const isImported = g.status === 'SUDAH_MASUK_EVENT';
+      const statusBadge = isImported
+        ? `<span class="grp-status-pill is-imported">✓ Sudah Dimasukkan ke Event</span>`
+        : `<span class="grp-status-pill is-pending">◷ Belum Dimasukkan ke Event</span>`;
+
+      const eventMeta = isImported
+        ? `<div class="grp-card-event">Event: <strong>${escapeHtml(g.imported_event_name || 'Event CycloPon')}</strong> (${escapeHtml(g.imported_event_date || '')})</div>`
+        : (g.target_event_name
+          ? `<div class="grp-card-event">Minat event: ${escapeHtml(g.target_event_name)}</div>`
+          : `<div class="grp-card-event">Menunggu penarikan panitia ke event</div>`);
+
+      const previewNames = (g.members_preview || []).slice(0, 6).map(m =>
+        `<span class="grp-member-chip">${escapeHtml(m.full_name)}${m.imported_bib ? ` (#${escapeHtml(m.imported_bib)})` : ''}</span>`
+      ).join('');
+      const extraCount = Math.max(0, (g.members_preview || []).length - 6);
+
+      return `
+        <article class="grp-status-card">
+          <div class="grp-status-card-top">
+            <div>
+              <div class="grp-card-code-row">
+                <span class="grp-code-tag">${escapeHtml(g.group_code)}</span>
+                <span class="grp-count-tag">${g.member_count} Peserta</span>
+              </div>
+              <h3 class="grp-card-title">${escapeHtml(g.community_name)}</h3>
+              <div class="grp-card-meta">
+                PIC: <strong>${escapeHtml(g.pic_name)}</strong>${g.city ? ` · ${escapeHtml(g.city)}` : ''}
+              </div>
+            </div>
+            <div class="grp-card-status-col">
+              ${statusBadge}
+              ${eventMeta}
+            </div>
+          </div>
+          ${previewNames ? `
+            <div class="grp-member-chips">
+              ${previewNames}
+              ${extraCount > 0 ? `<span class="grp-member-chip is-more">+${extraCount} lainnya</span>` : ''}
+            </div>
+          ` : ''}
+        </article>
+      `;
+    }).join('');
+  }
+
+  async function loadPublicGroups() {
+    publicGroupsState = 'loading';
+    renderPublicGroupsStatus();
+    try {
+      const res = await fetch('/api/community-groups');
+      if (!res.ok) throw new Error('Gagal mengambil daftar status grup.');
+      const data = await res.json();
+      publicGroups = Array.isArray(data.groups) ? data.groups : [];
+      publicGroupsState = 'ready';
+    } catch (err) {
+      publicGroupsState = 'error';
+      publicGroupsError = err.message || 'Koneksi bermasalah.';
+    }
+    renderPublicGroupsStatus();
+  }
+
+  grpStatusSearch?.addEventListener('input', renderPublicGroupsStatus);
+  grpFilterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      grpFilterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      grpStatusFilter = btn.dataset.grpFilter || 'all';
+      renderPublicGroupsStatus();
+    });
+  });
+
+  groupForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!grpErrMsg || !btnSubmitGroup) return;
+    grpErrMsg.style.display = 'none';
+    grpErrMsg.textContent = '';
+
+    const communityName = document.getElementById('grpCommunityName')?.value.trim() || '';
+    const city = document.getElementById('grpCity')?.value.trim() || '';
+    const picName = document.getElementById('grpPicName')?.value.trim() || '';
+    const picWhatsapp = document.getElementById('grpPicWhatsapp')?.value.trim() || '';
+    const targetEventId = document.getElementById('grpTargetEvent')?.value || '';
+    const notes = document.getElementById('grpNotes')?.value.trim() || '';
+
+    const members = groupMembersDraft.map(m => ({
+      full_name: m.full_name.trim(),
+      whatsapp: m.whatsapp.trim(),
+      role: m.role
+    }));
+
+    btnSubmitGroup.disabled = true;
+    btnSubmitGroup.textContent = 'Mengirim Data Grup...';
+
+    try {
+      const res = await fetch('/api/community-groups', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          community_name: communityName,
+          city,
+          pic_name: picName,
+          pic_whatsapp: picWhatsapp,
+          target_event_id: targetEventId ? Number(targetEventId) : null,
+          notes,
+          members
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Gagal mengirim pendaftaran grup.');
+      }
+
+      document.getElementById('grpResCode').textContent = data.group.group_code;
+      document.getElementById('grpResName').textContent = data.group.community_name;
+      document.getElementById('grpResCount').textContent = `${data.group.member_count} Peserta`;
+
+      if (groupFormCard) groupFormCard.style.display = 'none';
+      if (groupSuccessCard) groupSuccessCard.style.display = 'block';
+      groupSuccessCard?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      await loadPublicGroups();
+      if (typeof showToast === 'function') {
+        showToast(`Grup ${data.group.community_name} terdaftar (${data.group.group_code}).`, 'success');
+      }
+    } catch (err) {
+      grpErrMsg.textContent = err.message;
+      grpErrMsg.style.display = 'block';
+    } finally {
+      btnSubmitGroup.disabled = false;
+      btnSubmitGroup.textContent = 'Kirim Pendaftaran Grup';
+    }
+  });
+
+  document.getElementById('btnGroupScrollStatus')?.addEventListener('click', () => {
+    document.getElementById('groupStatusSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  document.getElementById('btnRegisterAnotherGroup')?.addEventListener('click', () => {
+    groupForm?.reset();
+    groupMembersDraft = [{ full_name: '', whatsapp: '', role: 'rider' }];
+    renderGroupMemberRows();
+    if (groupSuccessCard) groupSuccessCard.style.display = 'none';
+    if (groupFormCard) groupFormCard.style.display = 'block';
+    groupFormCard?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
   // Initial load
   const initQuery = params?.query || {};
   const initUrlParams = new URLSearchParams(window.location.search);
   const initialTab = initQuery.tab || initUrlParams.get('tab');
+  const initialMode = initQuery.mode || initUrlParams.get('mode');
   const initialSection = initQuery.section || initUrlParams.get('section') || (window.location.hash ? window.location.hash.slice(1) : null);
+
+  if (initialMode === 'grup' || initialMode === 'group') {
+    switchRegMode('group', { updateUrl: false });
+  }
 
   if (initialTab === 'panduan' || initialTab === 'guide') {
     switchRegTab('panduan', { updateUrl: false, scrollToSection: initialSection });
   }
 
+  renderGroupMemberRows();
+  loadPublicGroups();
   updateTraccarConfig(45);
   loadEvents();
 }

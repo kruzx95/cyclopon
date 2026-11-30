@@ -462,6 +462,9 @@ async function renderAdminEvent(params) {
               </p>
             </div>
             <div class="rider-header-actions">
+              <a class="btn btn-outline" style="font-size:12px;padding:7px 12px" href="/winata/groups?event=${eventId}" data-link title="Tarik peserta dari pendaftaran grup/komunitas">
+                Tarik dari Grup
+              </a>
               <button class="btn btn-outline btn-print-qrs" style="font-size:12px;padding:7px 12px;font-weight:700" id="btnPrintAllQrs" title="Cetak Kartu BIB / QR Code semua peserta untuk event ini">
                 🖨️ Cetak Semua QR (Batch BIB)
               </button>

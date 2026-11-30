@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cyclopon-v156';
+const CACHE_NAME = 'cyclopon-v157';
 
 // Core shell assets to cache on install
 const SHELL_ASSETS = [
@@ -49,6 +49,7 @@ const SHELL_ASSETS = [
   '/js/pages/admin-sos.js',
   '/js/pages/admin-event.js',
   '/js/pages/admin-ala-ultra.js',
+  '/js/pages/admin-groups.js',
   '/img/ala-ala-ultra/ala-ala-2027-color-transparent.png?v=2',
   '/img/traccar-guide/traccar-settings-full.png',
   '/img/traccar-guide/traccar-continuous-tracking.png',

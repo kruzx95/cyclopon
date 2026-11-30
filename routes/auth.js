@@ -4,7 +4,7 @@ const db = require('../db/database');
 const fetch = require('node-fetch');
 const { generateAdminSession, revokeAdminSession, verifyAdminSession, recordAdminAudit, safeStringCompare } = require('../lib/admin-auth');
 const { isAccessPinRequired, verifyAccessPin, getClientIp } = require('../lib/event-access');
-const { determineColorForRole } = require('../lib/constants');
+const { determineColorForRole, getPublicTraccarConfig } = require('../lib/constants');
 
 // Brute-force protection for 4-digit rider PIN logins
 const riderLoginAttempts = new Map();
@@ -29,25 +29,6 @@ const adminCleanupTimer = setInterval(() => {
   }
 }, 5 * 60 * 1000);
 if (adminCleanupTimer.unref) adminCleanupTimer.unref();
-
-function getPublicTraccarConfig(req, rider) {
-  const hostHeader = (req.headers['x-forwarded-host'] || req.headers.host || 'localhost').split(':')[0];
-  const proto = req.headers['x-forwarded-proto'] || (req.secure ? 'https' : 'http');
-  const publicHost = process.env.TRACCAR_PUBLIC_HOST || process.env.DOMAIN || hostHeader;
-
-  let rawBib = rider.traccar_device_id ? String(rider.traccar_device_id) : String(rider.bib || '001');
-  const bib3Digit = (/^\d+$/.test(rawBib) && rawBib.length < 3) ? rawBib.padStart(3, '0') : rawBib;
-  // Multi-event safe composite ID: {eventId}-{bib} prevents collisions when identical BIBs run concurrently
-  const compositeId = rider.traccar_device_id ? String(rider.traccar_device_id) : `${rider.event_id}-${bib3Digit}`;
-
-  return {
-    serverUrl:        `${proto}://${publicHost}`,
-    osmandUrl:        `${proto}://${publicHost}/api/osmand?event_id=${rider.event_id}`,
-    osmandPort:       Number(process.env.TRACCAR_OSMAND_PORT || 5055),
-    deviceIdentifier: compositeId,
-    interval:         45,
-  };
-}
 
 // POST /api/auth/rider — validate BIB + PIN (+ optional event_id), return Traccar config
 router.post('/rider', (req, res) => {
