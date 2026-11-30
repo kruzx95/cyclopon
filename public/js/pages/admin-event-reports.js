@@ -41,7 +41,7 @@ async function renderAdminEventReports(params = {}) {
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
             <div style="display:flex;align-items:center;gap:6px;background:#FFFFFF;border:1px solid #E5E7EB;padding:4px 10px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.05)">
               <span style="font-size:13px;font-weight:700;color:#374151">Pilih Event:</span>
-              <select id="reportEventSelect" style="border:none;background:transparent;font-size:13px;font-weight:800;color:#0D1117;outline:none;cursor:pointer">
+              <select id="reportEventSelect" style="border:none;background-color:transparent;padding-right:28px;background-position:right 4px center;font-size:13px;font-weight:800;color:#0D1117;outline:none;cursor:pointer">
                 <option value="">Memuat daftar event...</option>
               </select>
             </div>

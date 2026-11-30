@@ -65,7 +65,7 @@
 }
 
 .event-detail-card {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #0D1117;
   border-radius: 12px;
   box-shadow: 0 16px 36px -8px rgba(13, 17, 23, 0.12), 0 4px 12px rgba(0, 0, 0, 0.03);
@@ -91,7 +91,7 @@
 .event-detail-card .dossier-event-header {
   padding: 24px 24px 18px;
   border-bottom: 1px solid #E5E7EB;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
 }
 
 .event-detail-card .dossier-event-title {
@@ -178,7 +178,7 @@
   cursor: pointer;
   transition: all 0.2s ease;
   border: 1.5px solid #E5E7EB;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   color: #4B5563;
   white-space: nowrap;
 }
@@ -229,7 +229,7 @@
   min-width: 260px;
   display: flex;
   align-items: center;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #E5E7EB;
   border-radius: 8px;
   padding: 10px 14px;
@@ -270,7 +270,7 @@
 }
 
 .filter-chip {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #E5E7EB;
   border-radius: 8px;
   padding: 7px 14px;
@@ -303,7 +303,7 @@
 }
 
 .roster-item-card {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #E5E7EB;
   border-radius: 10px;
   padding: 16px 20px;
@@ -453,7 +453,7 @@
 
 /* ── Route & Checkpoints Tab ── */
 .route-card-box {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #E5E7EB;
   border-radius: 10px;
   padding: 24px;
@@ -491,7 +491,7 @@
 
 .checkpoint-item-row:hover {
   border-color: #0D1117;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
@@ -582,7 +582,7 @@
   gap: 8px;
   padding: 10px 18px;
   border-radius: 8px;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #E5E7EB;
   color: #0D1117;
   font-size: 13px;
@@ -643,7 +643,7 @@
 }
 
 .kuyy-modal-card {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #0D1117;
   border-radius: 12px;
   width: 100%;
@@ -697,7 +697,7 @@
   border-radius: 8px;
   padding: 10px 12px;
   border: 1.5px solid #E5E7EB;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   color: #0D1117;
   outline: none;
   transition: border-color 0.15s ease;
@@ -709,7 +709,7 @@
 
 /* ── Digital Ticket Pass Display ── */
 .ticket-pass-box {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #0D1117;
   border-radius: 10px;
   padding: 20px;
@@ -719,7 +719,7 @@
 }
 
 .ticket-qr-wrap {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #E5E7EB;
   border-radius: 8px;
   padding: 10px;

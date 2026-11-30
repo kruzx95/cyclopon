@@ -172,7 +172,7 @@ async function renderLiveMap(params) {
 
             <div style="margin-bottom:16px" id="exportRiderFilterWrap">
               <label for="exportRiderSelect" style="font-size:11px;font-weight:800;text-transform:uppercase;color:#64748B;display:block;margin-bottom:8px">// TARGET REKAMAN (RIDER)</label>
-              <select id="exportRiderSelect" style="width:100%;padding:9px 12px;border:1.5px solid #CBD5E1;border-radius:8px;font-size:13px;font-weight:700;color:#0D1117;background:#FFF;cursor:pointer">
+              <select id="exportRiderSelect" style="width:100%;padding:9px 36px 9px 12px;border:1.5px solid #CBD5E1;border-radius:8px;font-size:13px;font-weight:700;color:#0D1117;background-color:#FFF;cursor:pointer">
                 <option value="all">Semua Rider (Race Overview)</option>
               </select>
             </div>

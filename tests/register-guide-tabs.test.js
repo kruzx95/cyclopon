@@ -79,9 +79,12 @@ test('Panduan menu is consolidated into Daftar Event (/register) tabs', async (t
     assert.match(adminDashJs, /aria-expanded="false"\s+aria-controls="adminDrawer"/);
   });
 
-  await t.test('register and rider-login event selectors only list active events', () => {
+  await t.test('register, rider-login, and landing only list active events', () => {
+    const landingJs = readRel('public/js/pages/landing.js');
     const registerJs = readRel('public/js/pages/register.js');
     const riderLoginJs = readRel('public/js/pages/rider-login.js');
+    assert.match(landingJs, /filter\(e => Number\(e\.active\) === 1\)/);
+    assert.equal(/active\.length \? active : events\.slice\(0, 1\)/.test(landingJs), false);
     assert.match(registerJs, /filter\(ev => Number\(ev\.active\) === 1\)/);
     assert.match(riderLoginJs, /filter\(e => Number\(e\.active\) === 1\)/);
     assert.equal(/activeEvents\.length \? activeEvents : events/.test(riderLoginJs), false);
@@ -106,5 +109,26 @@ test('Panduan menu is consolidated into Daftar Event (/register) tabs', async (t
       const matches = (content.match(emojiRe) || []).filter(ch => ch !== '✕' && ch !== '✓');
       assert.equal(matches.length, 0, `${path.relative(rootDir, file)} still contains emojis: ${[...new Set(matches)].join(' ')}`);
     }
+  });
+
+  await t.test('all custom select dropdowns include Lucide chevron-down icon', () => {
+    const globalCss = readRel('public/css/global.css');
+    const registerJs = readRel('public/js/pages/register.js');
+    const riderLoginJs = readRel('public/js/pages/rider-login.js');
+    const shareCss = readRel('public/css/share.css');
+    const adminCss = readRel('public/css/admin.css');
+
+    // Global standalone select rule uses Lucide chevron-down SVG data URI
+    assert.match(globalCss, /select:not\(\[multiple\]\):not\(\.form-select-reg\):not\(\.modern-select\)\s*\{[\s\S]*?m6 9 6 6 6-6/);
+    // Wrapped selects in register.js every time .form-select-reg is used
+    const formSelectCount = (registerJs.match(/class="[^"]*form-select-reg/g) || []).length;
+    const regChevronCount = (registerJs.match(/class="reg-select-chevron"[\s\S]*?m6 9 6 6 6-6/g) || []).length;
+    assert.equal(formSelectCount, 4, 'Expected 4 form-select-reg dropdowns in register.js');
+    assert.equal(regChevronCount, formSelectCount, 'Every form-select-reg dropdown in register.js must have a Lucide chevron-down icon');
+    // rider-login.js modern-select has Lucide chevron-down SVG
+    assert.match(riderLoginJs, /class="select-chevron-icon"[\s\S]*?m6 9 6 6 6-6/);
+    // Ensure share/admin select styles preserve background-image (use background-color, not background shorthand)
+    assert.equal(/\.share-field\s+select\s*\{[^}]*\bbackground\s*:/.test(shareCss), false);
+    assert.equal(/\.aau-admin-select-inline\s*\{[^}]*\bbackground\s*:/.test(adminCss), false);
   });
 });

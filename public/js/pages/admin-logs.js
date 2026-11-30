@@ -33,7 +33,7 @@ async function renderAdminLogs(params = {}) {
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <div style="display:flex;align-items:center;gap:6px;background:#FFFFFF;border:1.5px solid #E5E7EB;padding:5px 10px;border-radius:8px">
               <span style="font-size:12px;font-weight:700;color:#374151">Pilih Event:</span>
-              <select id="logsEventSelect" style="border:none;background:transparent;font-size:12.5px;font-weight:800;color:#0D1117;outline:none;cursor:pointer">
+              <select id="logsEventSelect" style="border:none;background-color:transparent;padding-right:28px;background-position:right 4px center;font-size:12.5px;font-weight:800;color:#0D1117;outline:none;cursor:pointer">
                 <option value="">Memuat daftar event...</option>
               </select>
             </div>

@@ -18,7 +18,7 @@
 .admin-login-card {
   width: 100%;
   max-width: 420px;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #0D1117;
   border-radius: 10px;
   padding: 28px 24px 24px;
@@ -53,7 +53,7 @@
   align-items: center;
   border-radius: 8px;
   border: 1.5px solid #E5E7EB;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   overflow: hidden;
   transition: border-color 0.15s ease;
 }
@@ -130,7 +130,7 @@
   height: 100vh;
   height: 100dvh;
   flex-shrink: 0;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border-right: 1.5px solid #E5E7EB;
   padding: 0;
   display: flex;
@@ -237,7 +237,7 @@
   box-sizing: border-box;
   width: 100%;
   flex-shrink: 0;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
 }
 .sidebar-footer .btn-logout {
   width: 100%;
@@ -246,7 +246,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #DC2626;
   color: #DC2626;
   border-radius: 6px;
@@ -333,7 +333,7 @@
   border-color: #24292F;
 }
 .btn-outline {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   color: #0D1117;
   border: 1.5px solid #0D1117;
 }
@@ -352,7 +352,7 @@
 
 /* ── Cards ── */
 .card {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #0D1117;
   border-radius: 10px;
   padding: 22px;
@@ -367,7 +367,7 @@
   gap: 16px;
 }
 .event-card {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #0D1117;
   border-radius: 10px;
   padding: 20px;
@@ -419,7 +419,7 @@
 
 /* ── Real-Time Visitor & Spectator Traffic Analytics ── */
 .traffic-analytics-card {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #0D1117;
   border-radius: 10px;
   padding: 20px;
@@ -454,7 +454,7 @@
   transition: all 0.15s ease;
 }
 .traffic-metric-item:hover {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border-color: #0D1117;
   transform: translateY(-2px);
 }
@@ -547,7 +547,7 @@
 
 /* ── Real-Time Server Health & Load Monitor ── */
 .system-health-card {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #0D1117;
   border-radius: 10px;
   padding: 20px;
@@ -592,7 +592,7 @@
   transition: all 0.15s ease;
 }
 .system-metric-item:hover {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border-color: #0D1117;
   transform: translateY(-2px);
 }
@@ -674,7 +674,7 @@
   flex: 1;
 }
 .sos-bar-badge {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   color: #DC2626;
   font-family: var(--font-mono);
   font-size: 10.5px;
@@ -719,7 +719,7 @@
   background: #059669;
 }
 .btn-sos-action.map {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   color: #DC2626;
 }
 .btn-sos-action.map:hover {
@@ -754,7 +754,7 @@
 
 /* Dedicated Dashboard SOS Card */
 .dashboard-sos-card {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #DC2626;
   border-radius: 10px;
   padding: 20px;
@@ -772,7 +772,7 @@
   gap: 10px;
 }
 .dashboard-sos-item {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #FCA5A5;
   border-left: 5px solid #DC2626;
   border-radius: 8px;
@@ -816,7 +816,7 @@
   margin-bottom: 22px;
 }
 .sos-stat-card {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #E5E7EB;
   border-radius: 10px;
   padding: 14px 16px;
@@ -891,7 +891,7 @@
   font-family: inherit;
   font-size: 12.5px;
   color: #0D1117;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   box-sizing: border-box;
 }
 .sos-console-search:focus {
@@ -900,7 +900,7 @@
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
 }
 .sos-console-item {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #FCA5A5;
   border-left: 5px solid #DC2626;
   border-radius: 10px;
@@ -997,7 +997,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px dashed #D1D5DB;
   border-radius: 10px;
   padding: 22px 20px;
@@ -1022,7 +1022,7 @@
   line-height: 1.5;
 }
 .sos-history-list {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #E5E7EB;
   border-radius: 10px;
   overflow: hidden;
@@ -1103,7 +1103,7 @@
   margin-bottom: 12px;
   border: 1.5px solid #0D1117;
   border-radius: 8px;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
 }
 .rider-table {
   width: 100%;
@@ -1223,7 +1223,7 @@
   padding: 9px 14px;
   border-radius: 8px;
   border: 1.5px solid #E5E7EB;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   font-size: 13.5px;
   font-weight: 600;
   color: #0D1117;
@@ -1395,7 +1395,7 @@ input[type="time"].input {
   padding: 2px;
   border: 1.5px solid #CBD5E1;
   border-radius: 6px;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   cursor: pointer;
   flex-shrink: 0;
   box-sizing: border-box;
@@ -1466,7 +1466,7 @@ input[type="time"].input {
     align-items: center;
     justify-content: space-between;
     padding: 12px 16px;
-    background: #FFFFFF;
+    background-color: #FFFFFF;
     border-bottom: 1.5px solid #0D1117;
     position: sticky;
     top: 0;
@@ -1491,7 +1491,7 @@ input[type="time"].input {
     justify-content: center;
     min-width: 44px;
     min-height: 44px;
-    background: #FFFFFF;
+    background-color: #FFFFFF;
     border: 1.5px solid #0D1117;
     border-radius: 8px;
     padding: 8px;
@@ -1639,7 +1639,7 @@ input[type="time"].input {
   right: 0;
   width: min(300px, 84vw);
   height: 100dvh;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border-left: 1.5px solid #0D1117;
   z-index: 400;
   display: flex;
@@ -1679,7 +1679,7 @@ input[type="time"].input {
   justify-content: center;
   min-width: 44px;
   min-height: 44px;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #CBD5E1;
   font-size: 15px;
   font-weight: 700;
@@ -1779,7 +1779,7 @@ input[type="time"].input {
 .admin-drawer-logout {
   width: 100%;
   min-height: 44px;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #DC2626;
   color: #DC2626;
   border-radius: 8px;
@@ -1813,7 +1813,7 @@ input[type="time"].input {
 
 /* ── Diagnostic Trial & VPS Test Report Card ── */
 .diagnostic-report-card {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #0D1117;
   border-radius: 10px;
   padding: 20px;
@@ -1890,7 +1890,7 @@ input[type="time"].input {
   transition: all 0.15s ease;
 }
 .diagnostic-metric-item:hover {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border-color: #0D1117;
   transform: translateY(-2px);
 }
@@ -1938,7 +1938,7 @@ input[type="time"].input {
   animation: fadeIn 0.15s ease-out;
 }
 .report-modal-card {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #0D1117;
   border-radius: 12px;
   width: 100%;
@@ -1952,7 +1952,7 @@ input[type="time"].input {
 }
 .report-modal-header {
   padding: 16px 20px;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border-bottom: 1.5px solid #E5E7EB;
   display: flex;
   align-items: center;
@@ -2091,7 +2091,7 @@ input[type="time"].input {
   padding: 16px;
 }
 .qr-modal-card {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 2px solid #0D1117;
   border-radius: 16px;
   width: 100%;
@@ -2145,7 +2145,7 @@ input[type="time"].input {
   text-align: center;
 }
 .qr-bib-card {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 2px solid #0D1117;
   border-radius: 12px;
   padding: 20px;
@@ -2185,7 +2185,7 @@ input[type="time"].input {
   margin-bottom: 14px;
 }
 .qr-image-wrapper {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #0D1117;
   border-radius: 10px;
   display: inline-block;
@@ -2262,7 +2262,7 @@ input[type="time"].input {
   justify-content: center;
 }
 .batch-print-paper {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   width: 100%;
   max-width: 900px;
   min-height: 1000px;
@@ -2279,7 +2279,7 @@ input[type="time"].input {
   border: 2px dashed #0D1117;
   border-radius: 8px;
   padding: 16px;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   page-break-inside: avoid;
   position: relative;
   display: flex;
@@ -2290,7 +2290,7 @@ input[type="time"].input {
   position: absolute;
   top: -9px;
   right: 16px;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   padding: 0 6px;
   font-size: 11px;
   color: #6B7280;
@@ -2370,7 +2370,7 @@ input[type="time"].input {
 /* ── Admin Event Telemetry Audit & Report Page ── */
 .tbl-filter-pill {
   border: 1px solid #D1D5DB;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   color: #4B5563;
   padding: 5px 12px;
   border-radius: 100px;
@@ -2467,7 +2467,7 @@ input[type="time"].input {
   padding: 9px 18px;
   border-radius: 8px;
   border: 1.5px solid #0D1117;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   color: #0D1117;
   font-size: 13px;
   font-weight: 800;
@@ -2497,7 +2497,7 @@ input[type="time"].input {
   margin-bottom: 18px;
 }
 .aau-admin-stat {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #E5E7EB;
   border-radius: 10px;
   padding: 13px 15px;
@@ -2538,7 +2538,7 @@ input[type="time"].input {
   font-size: 13px;
   font-weight: 500;
   color: #0D1117;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   box-sizing: border-box;
 }
 .aau-admin-search:focus-visible {
@@ -2668,10 +2668,12 @@ input[type="time"].input {
 .aau-admin-select-inline {
   width: 100%;
   min-height: 32px;
-  padding: 4px 8px;
+  padding: 4px 28px 4px 8px;
   border: 1.5px solid #94A3B8;
   border-radius: 6px;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
+  background-position: right 6px center;
+  background-size: 14px 14px;
   color: #0D1117;
   font-size: 12px;
   font-weight: 700;
@@ -2682,7 +2684,7 @@ input[type="time"].input {
 .aau-admin-toolbar .aau-admin-select-inline {
   width: auto;
   min-height: 38px;
-  padding: 6px 10px;
+  padding: 6px 32px 6px 10px;
   font-size: 12.5px;
 }
 .aau-admin-select-inline:hover {
@@ -2776,7 +2778,7 @@ input[type="time"].input {
   width: 100%;
   max-width: 720px;
   max-height: 88vh;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 2px solid #0D1117;
   border-radius: 12px;
   display: flex;
@@ -2835,7 +2837,7 @@ input[type="time"].input {
 }
 
 .grp-stat-box {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1.5px solid #0D1117;
   border-radius: 10px;
   padding: 12px 14px;
@@ -2919,7 +2921,7 @@ input[type="time"].input {
 }
 
 .grp-access-card {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 2px solid #0D1117;
   border-radius: 12px;
   padding: 14px;
@@ -2996,7 +2998,7 @@ input[type="time"].input {
 }
 
 .grp-qr-svg {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1px solid #E2E8F0;
   border-radius: 6px;
   padding: 6px;

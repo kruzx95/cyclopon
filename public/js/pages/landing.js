@@ -286,9 +286,28 @@ function renderLanding() {
   fetch('/api/events')
     .then(r => r.json())
     .then(events => {
-      document.getElementById('btnWatchMap').disabled = false;
+      const btnWatch = document.getElementById('btnWatchMap');
       const streamEl = document.getElementById('dossierPelotonList');
-      if (!Array.isArray(events) || !events.length) {
+      const active = Array.isArray(events)
+        ? events.filter(e => Number(e.active) === 1)
+        : [];
+
+      if (!active.length) {
+        if (btnWatch) btnWatch.disabled = true;
+        const container = document.getElementById('activeEventContainer');
+        if (container) container.style.display = 'none';
+        const dossierName = document.getElementById('dossierEventName');
+        const dossierLocation = document.getElementById('dossierEventLocation');
+        const dossierCode = document.getElementById('dossierEventCode');
+        const dossierLaunch = document.getElementById('btnDossierLaunch');
+        if (dossierName) dossierName.textContent = 'Belum Ada Event Aktif';
+        if (dossierLocation) dossierLocation.textContent = 'MENUNGGU JADWAL RESMI';
+        if (dossierCode) dossierCode.textContent = 'OFFLINE';
+        if (dossierLaunch) {
+          dossierLaunch.setAttribute('href', '/register');
+          const labelSpan = dossierLaunch.querySelector('span:first-child');
+          if (labelSpan) labelSpan.textContent = 'LIHAT PENDAFTARAN';
+        }
         if (streamEl) {
           streamEl.innerHTML = `
             <div style="padding:14px;font-size:12px;color:rgba(255,255,255,0.6);text-align:center">
@@ -299,8 +318,8 @@ function renderLanding() {
         return;
       }
 
-      const active = events.filter(e => e.active);
-      const targetEvents = active.length ? active : events.slice(0, 1);
+      if (btnWatch) btnWatch.disabled = false;
+      const targetEvents = active;
       firstEvent = targetEvents[0];
 
       // Update right-column hero dossier card with real event info

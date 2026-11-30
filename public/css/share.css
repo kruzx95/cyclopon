@@ -210,11 +210,11 @@
 .share-field select {
   width: 100%;
   min-height: 44px;
-  padding: 10px 12px;
+  padding: 10px 36px 10px 12px;
   font-size: 14px;
   font-weight: 600;
   color: #0D1117;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 2px solid #748873;
   border-radius: 10px;
   transition: var(--transition);

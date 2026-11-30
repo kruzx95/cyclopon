@@ -286,8 +286,8 @@ async function renderRegisterPage(params) {
                   <option value="">Memuat daftar event...</option>
                 </select>
                 <span class="reg-select-chevron">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="6 9 12 15 18 9"></polyline>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6"/>
                   </svg>
                 </span>
               </div>
@@ -328,8 +328,8 @@ async function renderRegisterPage(params) {
                   <option value="medic">Tim Medis / Evakuasi</option>
                 </select>
                 <span class="reg-select-chevron">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="6 9 12 15 18 9"></polyline>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6"/>
                   </svg>
                 </span>
               </div>
@@ -472,21 +472,28 @@ async function renderRegisterPage(params) {
                 <div class="form-group-reg">
                   <label class="form-label-reg" for="grpPicWhatsapp">
                     Nomor WhatsApp PIC <span class="req">*</span>
-                    <span class="hint">(Untuk pengiriman rekap akses grup)</span>
                   </label>
                   <input type="tel" id="grpPicWhatsapp" class="form-input-reg grp-input-plain" placeholder="Contoh: 081234567890" required maxlength="20">
+                  <div class="grp-field-note">Untuk pengiriman rekap akses grup.</div>
                 </div>
               </div>
 
               <div class="grp-meta-grid">
                 <div class="form-group-reg">
                   <label class="form-label-reg" for="grpTargetEvent">
-                    Event yang Diminati
-                    <span class="hint">(Opsional, penentuan akhir tetap oleh panitia)</span>
+                    Event yang Diminati <span class="hint">(Opsional)</span>
                   </label>
-                  <select id="grpTargetEvent" class="form-select-reg grp-input-plain">
-                    <option value="">Belum ditentukan (tunggu panitia)</option>
-                  </select>
+                  <div class="reg-field-wrap">
+                    <select id="grpTargetEvent" class="form-select-reg grp-input-plain">
+                      <option value="">Belum ditentukan (tunggu panitia)</option>
+                    </select>
+                    <span class="reg-select-chevron">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m6 9 6 6 6-6"/>
+                      </svg>
+                    </span>
+                  </div>
+                  <div class="grp-field-note">Penentuan akhir tetap oleh panitia.</div>
                 </div>
 
                 <div class="form-group-reg">
@@ -1180,12 +1187,19 @@ async function renderRegisterPage(params) {
         </div>
         <div class="grp-member-field grp-member-role-col">
           <label class="grp-mini-label" for="grpMemRole_${idx}">Kategori</label>
-          <select id="grpMemRole_${idx}" class="form-select-reg grp-input-plain grp-mem-role" data-idx="${idx}">
-            <option value="rider" ${m.role === 'rider' ? 'selected' : ''}>Rider</option>
-            <option value="sweeper" ${m.role === 'sweeper' ? 'selected' : ''}>Sweeper</option>
-            <option value="marshall" ${m.role === 'marshall' ? 'selected' : ''}>Marshall</option>
-            <option value="medic" ${m.role === 'medic' ? 'selected' : ''}>Medis</option>
-          </select>
+          <div class="reg-field-wrap">
+            <select id="grpMemRole_${idx}" class="form-select-reg grp-input-plain grp-mem-role" data-idx="${idx}">
+              <option value="rider" ${m.role === 'rider' ? 'selected' : ''}>Rider</option>
+              <option value="sweeper" ${m.role === 'sweeper' ? 'selected' : ''}>Sweeper</option>
+              <option value="marshall" ${m.role === 'marshall' ? 'selected' : ''}>Marshall</option>
+              <option value="medic" ${m.role === 'medic' ? 'selected' : ''}>Medis</option>
+            </select>
+            <span class="reg-select-chevron">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </span>
+          </div>
         </div>
         <div class="grp-member-remove-col">
           <button type="button" class="grp-remove-btn" data-remove-idx="${idx}" aria-label="Hapus anggota baris ${idx + 1}" ${groupMembersDraft.length <= 1 ? 'disabled' : ''}>

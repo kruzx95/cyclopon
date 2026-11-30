@@ -1300,6 +1300,14 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+  align-items: start;
+}
+
+.grp-field-note {
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748B;
 }
 
 .grp-input-plain {
