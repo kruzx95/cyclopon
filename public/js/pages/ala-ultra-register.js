@@ -29,6 +29,14 @@ function renderAlaUltraRegisterPage() {
     return raw;
   }
 
+  function formatTierPrice(val, fallback) {
+    const raw = String(val || fallback || '').trim();
+    if (/^\d+$/.test(raw)) {
+      return `Rp${Number(raw).toLocaleString('id-ID')}`;
+    }
+    return raw || fallback || '';
+  }
+
   function formatDateDisplay(ymd, fallback) {
     if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return fallback || 'TBA';
     try {
@@ -43,6 +51,32 @@ function renderAlaUltraRegisterPage() {
     } catch {
       return ymd;
     }
+  }
+
+  function getJerseySizeOptions() {
+    const cfg = state.config || {};
+    if (Array.isArray(cfg.early_bid_jersey_options) && cfg.early_bid_jersey_options.length > 0) {
+      return cfg.early_bid_jersey_options.map(s => String(s).trim().toUpperCase()).filter(Boolean);
+    }
+    const raw = String(cfg.early_bid_jersey_sizes || 'L, XL');
+    const seen = new Set();
+    const list = [];
+    for (const part of raw.split(',')) {
+      const v = part.trim().toUpperCase();
+      if (v && !seen.has(v)) {
+        seen.add(v);
+        list.push(v);
+      }
+    }
+    return list.length > 0 ? list : ['L', 'XL'];
+  }
+
+  function isEarlyBidJerseyRequired() {
+    const cfg = state.config || {};
+    if (cfg.early_bid_jersey_enabled === false || Number(cfg.early_bid_jersey_enabled ?? 1) === 0) {
+      return false;
+    }
+    return isEarlyBidActive() && getJerseySizeOptions().length > 0;
   }
 
   function isEarlyBidActive() {
@@ -374,23 +408,19 @@ function renderAlaUltraRegisterPage() {
             <div class="aau-tier-card">
               <div class="aau-tier-head">
                 <span class="aau-tier-label">EARLY BID</span>
-                <span class="aau-tier-price mono">Rp250.000</span>
+                <span class="aau-tier-price mono">${escapeHtml(formatTierPrice(cfg?.early_bid_price, '250000'))}</span>
               </div>
-              <p class="aau-tier-period">Periode sampai 15 Desember 2026.</p>
-              <p class="aau-tier-benefit">
-                <strong>Bonus jersey resmi event</strong> untuk pendaftar Early Bid (pilihan ukuran <strong>L</strong> atau <strong>XL</strong>).
-              </p>
+              <p class="aau-tier-period">${escapeHtml(cfg?.early_bid_period_label || 'Periode sampai 15 Desember 2026.')}</p>
+              <p class="aau-tier-benefit">${escapeHtml(cfg?.early_bid_benefit || 'Bonus jersey resmi event untuk pendaftar Early Bid (pilihan ukuran L atau XL).')}</p>
             </div>
 
             <div class="aau-tier-card is-highlight">
               <div class="aau-tier-head">
                 <span class="aau-tier-label">REGULAR BID</span>
-                <span class="aau-tier-price mono">Rp350.000</span>
+                <span class="aau-tier-price mono">${escapeHtml(formatTierPrice(cfg?.regular_bid_price, '350000'))}</span>
               </div>
-              <p class="aau-tier-period">Periode 16 Desember 2026 - 7 Januari 2027.</p>
-              <p class="aau-tier-benefit">
-                <strong>Special benefit dari Mandiri Taspen:</strong> rekening tabungan dengan saldo awal <strong>Rp100.000</strong> untuk 10 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.
-              </p>
+              <p class="aau-tier-period">${escapeHtml(cfg?.regular_bid_period_label || 'Periode 16 Desember 2026 - 7 Januari 2027.')}</p>
+              <p class="aau-tier-benefit">${escapeHtml(cfg?.regular_bid_benefit || 'Special benefit dari Mandiri Taspen: rekening tabungan dengan saldo awal Rp100.000 untuk 10 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.')}</p>
             </div>
           </div>
 
@@ -497,20 +527,24 @@ function renderAlaUltraRegisterPage() {
             <input class="aau-input" id="aauOccupation" name="occupation" type="text" required maxlength="120" value="${escapeHtml(f.occupation)}" placeholder="Contoh: Karyawan Swasta / Wiraswasta / PNS">
           </div>
 
-          ${isEarlyBidActive() ? `
-            <fieldset class="aau-radio-group">
-              <legend>10. Pilihan ukuran jersey (Early Bid) <span class="aau-req">*</span></legend>
-              <div class="aau-radio-grid">
-                ${['L', 'XL'].map(opt => `
-                  <label class="aau-radio-option">
-                    <input type="radio" name="jersey_size" value="${opt}" ${f.jersey_size === opt ? 'checked' : ''} required>
-                    <span>Ukuran ${opt}</span>
-                  </label>
-                `).join('')}
-              </div>
-              <p class="aau-hint">Khusus pendaftar periode Early Bid (s.d. 15 Desember 2026). Tersedia ukuran L dan XL.</p>
-            </fieldset>
-          ` : ''}
+          ${isEarlyBidJerseyRequired() ? (() => {
+            const jerseyOpts = getJerseySizeOptions();
+            const endDisplay = formatDateDisplay(cfg.early_bid_end_date || '2026-12-15', '15 Desember 2026');
+            return `
+              <fieldset class="aau-radio-group">
+                <legend>10. Pilihan ukuran jersey (Early Bid) <span class="aau-req">*</span></legend>
+                <div class="aau-radio-grid">
+                  ${jerseyOpts.map(opt => `
+                    <label class="aau-radio-option">
+                      <input type="radio" name="jersey_size" value="${escapeHtml(opt)}" ${f.jersey_size === opt ? 'checked' : ''} required>
+                      <span>Ukuran ${escapeHtml(opt)}</span>
+                    </label>
+                  `).join('')}
+                </div>
+                <p class="aau-hint">Khusus pendaftar periode Early Bid (s.d. ${escapeHtml(endDisplay)}). Tersedia ukuran ${escapeHtml(jerseyOpts.join(', '))}.</p>
+              </fieldset>
+            `;
+          })() : ''}
         </div>
       `;
     }
@@ -778,10 +812,10 @@ function renderAlaUltraRegisterPage() {
         </div>
         <div class="aau-payment-tiers">
           <div class="aau-payment-tier-row">
-            <strong>Early Bid (Rp250.000):</strong> periode sampai 15 Desember 2026. Bonus jersey resmi event (pilihan ukuran L atau XL).
+            <strong>Early Bid (${escapeHtml(formatTierPrice(cfg.early_bid_price, '250000'))}):</strong> ${escapeHtml(cfg.early_bid_period_label || 'Periode sampai 15 Desember 2026.')} ${escapeHtml(cfg.early_bid_benefit || 'Bonus jersey resmi event untuk pendaftar Early Bid (pilihan ukuran L atau XL).')}
           </div>
           <div class="aau-payment-tier-row">
-            <strong>Regular Bid (Rp350.000):</strong> periode 16 Desember 2026 - 7 Januari 2027. Special benefit dari Mandiri Taspen: rekening tabungan dengan saldo awal Rp100.000 untuk 10 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.
+            <strong>Regular Bid (${escapeHtml(formatTierPrice(cfg.regular_bid_price, '350000'))}):</strong> ${escapeHtml(cfg.regular_bid_period_label || 'Periode 16 Desember 2026 - 7 Januari 2027.')} ${escapeHtml(cfg.regular_bid_benefit || 'Special benefit dari Mandiri Taspen: rekening tabungan dengan saldo awal Rp100.000 untuk 10 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.')}
           </div>
         </div>
       </div>
@@ -874,8 +908,11 @@ function renderAlaUltraRegisterPage() {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return 'Alamat email tidak valid.';
       if (!f.city.trim()) return 'Kota/kabupaten domisili wajib diisi.';
       if (!f.occupation.trim()) return 'Pekerjaan, profesi, atau bidang usaha wajib diisi.';
-      if (isEarlyBidActive() && !['L', 'XL'].includes(f.jersey_size)) {
-        return 'Pilihan ukuran jersey (L atau XL) wajib dipilih untuk pendaftar Early Bid.';
+      if (isEarlyBidJerseyRequired()) {
+        const jerseyOpts = getJerseySizeOptions();
+        if (!jerseyOpts.includes(f.jersey_size)) {
+          return `Pilihan ukuran jersey (${jerseyOpts.join(' atau ')}) wajib dipilih untuk pendaftar Early Bid.`;
+        }
       }
     } else if (state.step === 2) {
       if (!f.emergency_name.trim()) return 'Nama kontak darurat wajib diisi.';

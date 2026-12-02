@@ -123,11 +123,59 @@ function getJakartaDateYmd() {
   }
 }
 
-const EARLY_BID_END_YMD = '2026-12-15';
-const VALID_JERSEY_SIZES = ['L', 'XL'];
+const DEFAULT_TIER_CONFIG = {
+  early_bid_price: '250000',
+  early_bid_end_date: '2026-12-15',
+  early_bid_period_label: 'Periode sampai 15 Desember 2026.',
+  early_bid_benefit: 'Bonus jersey resmi event untuk pendaftar Early Bid (pilihan ukuran L atau XL).',
+  early_bid_jersey_enabled: 1,
+  early_bid_jersey_sizes: 'L, XL',
+  regular_bid_price: '350000',
+  regular_bid_period_label: 'Periode 16 Desember 2026 - 7 Januari 2027.',
+  regular_bid_benefit: 'Special benefit dari Mandiri Taspen: rekening tabungan dengan saldo awal Rp100.000 untuk 10 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.'
+};
 
-function isEarlyBidPeriod() {
-  return getJakartaDateYmd() <= EARLY_BID_END_YMD;
+function parseJerseySizes(raw) {
+  const source = raw != null && String(raw).trim() !== ''
+    ? String(raw)
+    : DEFAULT_TIER_CONFIG.early_bid_jersey_sizes;
+  const seen = new Set();
+  const list = [];
+  for (const part of source.split(',')) {
+    const val = part.trim().toUpperCase().slice(0, 10);
+    if (val && !seen.has(val)) {
+      seen.add(val);
+      list.push(val);
+    }
+  }
+  return list.length > 0 ? list : ['L', 'XL'];
+}
+
+function getEffectiveEarlyBidEndDate(cfg) {
+  const raw = cfg?.early_bid_end_date ? String(cfg.early_bid_end_date).trim() : '';
+  return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : DEFAULT_TIER_CONFIG.early_bid_end_date;
+}
+
+function isEarlyBidPeriod(cfg) {
+  return getJakartaDateYmd() <= getEffectiveEarlyBidEndDate(cfg);
+}
+
+function normalizeTierConfig(cfg = {}) {
+  const jerseySizesList = parseJerseySizes(cfg.early_bid_jersey_sizes);
+  const jerseyEnabled = Number(cfg.early_bid_jersey_enabled ?? DEFAULT_TIER_CONFIG.early_bid_jersey_enabled) === 1;
+  const endYmd = getEffectiveEarlyBidEndDate(cfg);
+  return {
+    early_bid_price: cleanStr(cfg.early_bid_price, 60) || DEFAULT_TIER_CONFIG.early_bid_price,
+    early_bid_end_date: endYmd,
+    early_bid_period_label: cleanStr(cfg.early_bid_period_label, 160) || DEFAULT_TIER_CONFIG.early_bid_period_label,
+    early_bid_benefit: cleanStr(cfg.early_bid_benefit, 500) || DEFAULT_TIER_CONFIG.early_bid_benefit,
+    early_bid_jersey_enabled: jerseyEnabled,
+    early_bid_jersey_sizes: jerseySizesList.join(', '),
+    early_bid_jersey_options: jerseySizesList,
+    regular_bid_price: cleanStr(cfg.regular_bid_price, 60) || DEFAULT_TIER_CONFIG.regular_bid_price,
+    regular_bid_period_label: cleanStr(cfg.regular_bid_period_label, 160) || DEFAULT_TIER_CONFIG.regular_bid_period_label,
+    regular_bid_benefit: cleanStr(cfg.regular_bid_benefit, 500) || DEFAULT_TIER_CONFIG.regular_bid_benefit
+  };
 }
 
 function computeRegistrationAvailability(cfg, activeCount) {
@@ -158,6 +206,8 @@ function buildPublicConfigPayload() {
   const activeCount = Number(db.countActiveAlaUltraRegistrations.get()?.c || 0);
   const approvedCount = Number(db.countApprovedAlaUltraRegistrations.get()?.c || 0);
   const avail = computeRegistrationAvailability(cfg, activeCount);
+  const tier = normalizeTierConfig(cfg);
+  const earlyBidActive = isEarlyBidPeriod(cfg);
 
   return {
     linked_event_id: cfg.linked_event_id || null,
@@ -179,8 +229,8 @@ function buildPublicConfigPayload() {
     event_location: cfg.event_location || 'Tasikmalaya',
     registered_count: activeCount,
     approved_count: approvedCount,
-    early_bid_active: isEarlyBidPeriod(),
-    early_bid_end_date: EARLY_BID_END_YMD,
+    early_bid_active: earlyBidActive,
+    ...tier,
     ...avail
   };
 }
@@ -255,7 +305,9 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
       const community = cleanStr(body.community, 100) || null;
       const occupation = cleanStr(body.occupation, 120);
       const jerseySizeRaw = cleanStr(body.jersey_size, 10).toUpperCase();
-      const earlyBidActive = isEarlyBidPeriod();
+      const tierCfg = normalizeTierConfig(cfg);
+      const earlyBidActive = isEarlyBidPeriod(cfg);
+      const validJerseySizes = tierCfg.early_bid_jersey_options;
 
       if (!fullName) return fail(400, 'Nama lengkap sesuai KTP wajib diisi.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return fail(400, 'Tanggal lahir tidak valid.');
@@ -265,10 +317,10 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
       if (!isValidEmail(email)) return fail(400, 'Alamat email tidak valid.');
       if (!city) return fail(400, 'Kota/kabupaten domisili wajib diisi.');
       if (!occupation) return fail(400, 'Pekerjaan, profesi, atau bidang usaha wajib diisi.');
-      if (earlyBidActive && !VALID_JERSEY_SIZES.includes(jerseySizeRaw)) {
-        return fail(400, 'Pilihan ukuran jersey (L atau XL) wajib dipilih untuk pendaftar Early Bid.');
+      if (earlyBidActive && tierCfg.early_bid_jersey_enabled && !validJerseySizes.includes(jerseySizeRaw)) {
+        return fail(400, `Pilihan ukuran jersey (${validJerseySizes.join(' atau ')}) wajib dipilih untuk pendaftar Early Bid.`);
       }
-      const jerseySize = VALID_JERSEY_SIZES.includes(jerseySizeRaw) ? jerseySizeRaw : null;
+      const jerseySize = validJerseySizes.includes(jerseySizeRaw) ? jerseySizeRaw : null;
 
       // Section 2: Kontak Darurat
       const emergencyName = cleanStr(body.emergency_name, 120);
@@ -449,6 +501,7 @@ adminRouter.get('/config', (_req, res) => {
       event_distance: cfg.event_distance || '130 KM',
       event_elevation: cfg.event_elevation || '2.200 Meter',
       event_location: cfg.event_location || 'Tasikmalaya',
+      ...normalizeTierConfig(cfg),
       is_open: Number(cfg.is_open) === 1
     },
     events
@@ -529,6 +582,23 @@ function handleUpdateConfig(req, res) {
       : (existing[key] ?? null)
   );
 
+  let earlyBidEndDate = existing.early_bid_end_date || DEFAULT_TIER_CONFIG.early_bid_end_date;
+  if (hasBodyField(body, 'early_bid_end_date')) {
+    const rawEnd = cleanStr(body.early_bid_end_date, 20);
+    if (rawEnd && !/^\d{4}-\d{2}-\d{2}$/.test(rawEnd)) {
+      return res.status(400).json({ error: 'Format batas tanggal Early Bid harus YYYY-MM-DD.' });
+    }
+    earlyBidEndDate = rawEnd || DEFAULT_TIER_CONFIG.early_bid_end_date;
+  }
+
+  const earlyBidJerseyEnabled = hasBodyField(body, 'early_bid_jersey_enabled')
+    ? (body.early_bid_jersey_enabled === false || body.early_bid_jersey_enabled === 0 || body.early_bid_jersey_enabled === '0' ? 0 : 1)
+    : (Number(existing.early_bid_jersey_enabled ?? 1) === 1 ? 1 : 0);
+
+  const earlyBidJerseySizes = hasBodyField(body, 'early_bid_jersey_sizes')
+    ? parseJerseySizes(cleanStr(body.early_bid_jersey_sizes, 100)).join(', ')
+    : parseJerseySizes(existing.early_bid_jersey_sizes).join(', ');
+
   db.updateAlaUltraConfig.run({
     linked_event_id: linkedEventId,
     is_open: isOpen,
@@ -547,7 +617,16 @@ function handleUpdateConfig(req, res) {
     event_date_label: pickText('event_date_label', 120) || 'Minggu, 17 Januari 2027',
     event_distance: pickText('event_distance', 60) || '130 KM',
     event_elevation: pickText('event_elevation', 60) || '2.200 Meter',
-    event_location: pickText('event_location', 120) || 'Tasikmalaya'
+    event_location: pickText('event_location', 120) || 'Tasikmalaya',
+    early_bid_price: pickText('early_bid_price', 60) || DEFAULT_TIER_CONFIG.early_bid_price,
+    early_bid_end_date: earlyBidEndDate,
+    early_bid_period_label: pickText('early_bid_period_label', 160) || DEFAULT_TIER_CONFIG.early_bid_period_label,
+    early_bid_benefit: pickText('early_bid_benefit', 500) || DEFAULT_TIER_CONFIG.early_bid_benefit,
+    early_bid_jersey_enabled: earlyBidJerseyEnabled,
+    early_bid_jersey_sizes: earlyBidJerseySizes,
+    regular_bid_price: pickText('regular_bid_price', 60) || DEFAULT_TIER_CONFIG.regular_bid_price,
+    regular_bid_period_label: pickText('regular_bid_period_label', 160) || DEFAULT_TIER_CONFIG.regular_bid_period_label,
+    regular_bid_benefit: pickText('regular_bid_benefit', 500) || DEFAULT_TIER_CONFIG.regular_bid_benefit
   });
 
   const updated = db.getAlaUltraConfig.get();
@@ -555,6 +634,7 @@ function handleUpdateConfig(req, res) {
     success: true,
     config: {
       ...updated,
+      ...normalizeTierConfig(updated),
       is_open: Number(updated.is_open) === 1
     }
   });

@@ -674,6 +674,15 @@ async function renderAdminAlaUltra() {
       event_distance: document.getElementById('cfgEventDistance').value,
       event_elevation: document.getElementById('cfgEventElevation').value,
       event_location: document.getElementById('cfgEventLocation').value,
+      early_bid_price: document.getElementById('cfgEarlyBidPrice').value,
+      early_bid_end_date: document.getElementById('cfgEarlyBidEndDate').value,
+      early_bid_period_label: document.getElementById('cfgEarlyBidPeriodLabel').value,
+      early_bid_benefit: document.getElementById('cfgEarlyBidBenefit').value,
+      early_bid_jersey_enabled: document.getElementById('cfgEarlyBidJerseyEnabled').value === '1',
+      early_bid_jersey_sizes: document.getElementById('cfgEarlyBidJerseySizes').value,
+      regular_bid_price: document.getElementById('cfgRegularBidPrice').value,
+      regular_bid_period_label: document.getElementById('cfgRegularBidPeriodLabel').value,
+      regular_bid_benefit: document.getElementById('cfgRegularBidBenefit').value,
       fee_amount: document.getElementById('cfgFeeAmount').value,
       bank_name: document.getElementById('cfgBankName').value,
       account_holder: document.getElementById('cfgAccountHolder').value,
@@ -774,6 +783,62 @@ async function renderAdminAlaUltra() {
               <label for="cfgEventElevation">Total Elevasi</label>
               <input class="input" type="text" id="cfgEventElevation" maxlength="60" value="${escapeHtml(cfg.event_elevation || '2.200 Meter')}" placeholder="Contoh: 2.200 Meter">
             </div>
+          </div>
+        </div>
+
+        <div style="border-top:1px dashed #CBD5E1;margin:18px 0;padding-top:16px">
+          <h3 style="font-size:14px;font-weight:900;color:#0D1117;margin:0 0 12px">Paket Harga, Periode &amp; Benefit (Early Bid / Regular Bid)</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="cfgEarlyBidPrice">Harga Early Bid</label>
+              <input class="input" type="text" id="cfgEarlyBidPrice" maxlength="60" value="${escapeHtml(cfg.early_bid_price || '250000')}" placeholder="Contoh: 250000">
+            </div>
+            <div class="form-group">
+              <label for="cfgEarlyBidEndDate">Batas Akhir Early Bid (Tanggal)</label>
+              <input class="input" type="date" id="cfgEarlyBidEndDate" value="${escapeHtml(cfg.early_bid_end_date || '2026-12-15')}">
+              <div style="font-size:11px;color:#4B5563;margin-top:4px">Menentukan periode aktif pilihan ukuran jersey Early Bid di formulir publik.</div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="cfgEarlyBidPeriodLabel">Teks Periode Early Bid</label>
+              <input class="input" type="text" id="cfgEarlyBidPeriodLabel" maxlength="160" value="${escapeHtml(cfg.early_bid_period_label || 'Periode sampai 15 Desember 2026.')}" placeholder="Periode sampai 15 Desember 2026.">
+            </div>
+            <div class="form-group">
+              <label for="cfgEarlyBidJerseyEnabled">Pilihan Ukuran Jersey Early Bid</label>
+              <select class="input" id="cfgEarlyBidJerseyEnabled">
+                <option value="1" ${cfg.early_bid_jersey_enabled !== false && Number(cfg.early_bid_jersey_enabled ?? 1) === 1 ? 'selected' : ''}>Aktif (Tampilkan Pilihan Jersey saat Early Bid)</option>
+                <option value="0" ${cfg.early_bid_jersey_enabled === false || Number(cfg.early_bid_jersey_enabled ?? 1) === 0 ? 'selected' : ''}>Nonaktif (Sembunyikan Pilihan Jersey)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="cfgEarlyBidJerseySizes">Daftar Ukuran Jersey Tersedia (Pisahkan Koma)</label>
+              <input class="input" type="text" id="cfgEarlyBidJerseySizes" maxlength="100" value="${escapeHtml(cfg.early_bid_jersey_sizes || 'L, XL')}" placeholder="Contoh: L, XL atau S, M, L, XL">
+            </div>
+            <div class="form-group">
+              <label for="cfgEarlyBidBenefit">Keterangan Benefit Card Early Bid</label>
+              <textarea class="input" id="cfgEarlyBidBenefit" rows="2" maxlength="500" placeholder="Contoh: Bonus jersey resmi event untuk pendaftar Early Bid (pilihan ukuran L atau XL).">${escapeHtml(cfg.early_bid_benefit || 'Bonus jersey resmi event untuk pendaftar Early Bid (pilihan ukuran L atau XL).')}</textarea>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="cfgRegularBidPrice">Harga Regular Bid</label>
+              <input class="input" type="text" id="cfgRegularBidPrice" maxlength="60" value="${escapeHtml(cfg.regular_bid_price || '350000')}" placeholder="Contoh: 350000">
+            </div>
+            <div class="form-group">
+              <label for="cfgRegularBidPeriodLabel">Teks Periode Regular Bid</label>
+              <input class="input" type="text" id="cfgRegularBidPeriodLabel" maxlength="160" value="${escapeHtml(cfg.regular_bid_period_label || 'Periode 16 Desember 2026 - 7 Januari 2027.')}" placeholder="Periode 16 Desember 2026 - 7 Januari 2027.">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="cfgRegularBidBenefit">Keterangan Benefit Card Regular Bid</label>
+            <textarea class="input" id="cfgRegularBidBenefit" rows="2" maxlength="500" placeholder="Special benefit dari Mandiri Taspen...">${escapeHtml(cfg.regular_bid_benefit || 'Special benefit dari Mandiri Taspen: rekening tabungan dengan saldo awal Rp100.000 untuk 10 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.')}</textarea>
           </div>
         </div>
 

@@ -170,6 +170,15 @@ db.exec(`
     event_distance  TEXT DEFAULT '130 KM',
     event_elevation TEXT DEFAULT '2.200 Meter',
     event_location  TEXT DEFAULT 'Tasikmalaya',
+    early_bid_price TEXT DEFAULT '250000',
+    early_bid_end_date TEXT DEFAULT '2026-12-15',
+    early_bid_period_label TEXT DEFAULT 'Periode sampai 15 Desember 2026.',
+    early_bid_benefit TEXT DEFAULT 'Bonus jersey resmi event untuk pendaftar Early Bid (pilihan ukuran L atau XL).',
+    early_bid_jersey_enabled INTEGER NOT NULL DEFAULT 1,
+    early_bid_jersey_sizes TEXT DEFAULT 'L, XL',
+    regular_bid_price TEXT DEFAULT '350000',
+    regular_bid_period_label TEXT DEFAULT 'Periode 16 Desember 2026 - 7 Januari 2027.',
+    regular_bid_benefit TEXT DEFAULT 'Special benefit dari Mandiri Taspen: rekening tabungan dengan saldo awal Rp100.000 untuk 10 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.',
     updated_at      TEXT DEFAULT (datetime('now'))
   );
   INSERT OR IGNORE INTO ala_ultra_config (id) VALUES (1);
@@ -308,11 +317,20 @@ try { db.exec("ALTER TABLE position_history ADD COLUMN moved_m INTEGER;"); } cat
 try { db.exec("ALTER TABLE position_history ADD COLUMN is_idle INTEGER DEFAULT 0;"); } catch (e) {}
 try { db.exec("CREATE INDEX IF NOT EXISTS idx_history_rider_id_time ON position_history(rider_id, id);"); } catch (e) {}
 
-// ── Migrations for ala_ultra_config (Event Info fields) ──
+// ── Migrations for ala_ultra_config (Event Info & Tier Pricing/Benefit fields) ──
 try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN event_date_label TEXT DEFAULT 'Minggu, 17 Januari 2027';"); } catch (e) {}
 try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN event_distance TEXT DEFAULT '130 KM';"); } catch (e) {}
 try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN event_elevation TEXT DEFAULT '2.200 Meter';"); } catch (e) {}
 try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN event_location TEXT DEFAULT 'Tasikmalaya';"); } catch (e) {}
+try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN early_bid_price TEXT DEFAULT '250000';"); } catch (e) {}
+try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN early_bid_end_date TEXT DEFAULT '2026-12-15';"); } catch (e) {}
+try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN early_bid_period_label TEXT DEFAULT 'Periode sampai 15 Desember 2026.';"); } catch (e) {}
+try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN early_bid_benefit TEXT DEFAULT 'Bonus jersey resmi event untuk pendaftar Early Bid (pilihan ukuran L atau XL).';"); } catch (e) {}
+try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN early_bid_jersey_enabled INTEGER NOT NULL DEFAULT 1;"); } catch (e) {}
+try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN early_bid_jersey_sizes TEXT DEFAULT 'L, XL';"); } catch (e) {}
+try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN regular_bid_price TEXT DEFAULT '350000';"); } catch (e) {}
+try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN regular_bid_period_label TEXT DEFAULT 'Periode 16 Desember 2026 - 7 Januari 2027.';"); } catch (e) {}
+try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN regular_bid_benefit TEXT DEFAULT 'Special benefit dari Mandiri Taspen: rekening tabungan dengan saldo awal Rp100.000 untuk 10 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.';"); } catch (e) {}
 
 // ── Migrations for ala_ultra_registrations (occupation, jersey_size & Mandiri Taspen data consent) ──
 try { db.exec("ALTER TABLE ala_ultra_registrations ADD COLUMN occupation TEXT;"); } catch (e) {}
@@ -521,6 +539,15 @@ module.exports = {
         event_distance=@event_distance,
         event_elevation=@event_elevation,
         event_location=@event_location,
+        early_bid_price=@early_bid_price,
+        early_bid_end_date=@early_bid_end_date,
+        early_bid_period_label=@early_bid_period_label,
+        early_bid_benefit=@early_bid_benefit,
+        early_bid_jersey_enabled=@early_bid_jersey_enabled,
+        early_bid_jersey_sizes=@early_bid_jersey_sizes,
+        regular_bid_price=@regular_bid_price,
+        regular_bid_period_label=@regular_bid_period_label,
+        regular_bid_benefit=@regular_bid_benefit,
         updated_at=datetime('now')
     WHERE id = 1
   `),
