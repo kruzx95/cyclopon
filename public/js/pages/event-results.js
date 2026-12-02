@@ -270,7 +270,7 @@ async function renderEventResults(params) {
                         </span>
                         ${r.moving_seconds != null ? `
                           <div style="font-family:var(--font-mono);font-size:10.5px;font-weight:700;color:var(--text-secondary,#6B7280);margin-top:3px;line-height:1.35;white-space:nowrap">
-                            Gowes ${escapeHtml(r.moving_time)} · Stop ${escapeHtml(r.stop_time)}
+                            Gowes ${escapeHtml(r.moving_time)} · Idle ${escapeHtml(r.idle_time || r.stop_time)}
                           </div>
                         ` : ''}
                       </td>
@@ -554,9 +554,9 @@ async function renderEventResults(params) {
                   <div class="cert-metric-val">${escapeHtml(r.elapsed_time)}</div>
                 </div>
                 <div class="cert-metric-box">
-                  <div class="cert-metric-lbl">Waktu Gowes / Stop</div>
+                  <div class="cert-metric-lbl">Waktu Gowes / Idle</div>
                   <div class="cert-metric-val">${r.moving_seconds != null ? escapeHtml(r.moving_time) : '--:--:--'}</div>
-                  ${r.stop_seconds != null ? `<div style="font-family:var(--font-mono);font-size:10px;color:#475569;margin-top:3px">Stop ${escapeHtml(r.stop_time)}</div>` : ''}
+                  ${r.idle_seconds != null ? `<div style="font-family:var(--font-mono);font-size:10px;color:#475569;margin-top:3px">Idle ${escapeHtml(r.idle_time)} · ${escapeHtml(String(r.idle_pct))}%</div>` : ''}
                 </div>
                 <div class="cert-metric-box">
                   <div class="cert-metric-lbl">Jarak Tempuh Rute</div>

@@ -264,6 +264,7 @@ async function renderAdminAlaUltra() {
       ['Akun Instagram', reg.instagram || '-'],
       ['Komunitas Sepeda', reg.community || '-'],
       ['Pekerjaan / Profesi', reg.occupation || '-'],
+      ['Ukuran Jersey', reg.jersey_size || '-'],
       ['Nama Kontak Darurat', reg.emergency_name],
       ['Hubungan Kontak Darurat', reg.emergency_relation],
       ['WA Kontak Darurat', reg.emergency_whatsapp],
@@ -433,7 +434,7 @@ async function renderAdminAlaUltra() {
           <td class="aau-cell-participant">
             <div style="font-weight:800;color:#0D1117">${escapeHtml(r.full_name)}</div>
             <div style="font-size:12px;color:#334155;font-family:var(--font-mono)">${escapeHtml(r.whatsapp)}</div>
-            <div style="font-size:11.5px;color:#475569">${escapeHtml(r.city)}${r.community ? ' · ' + escapeHtml(r.community) : ''}${r.occupation ? ' · ' + escapeHtml(r.occupation) : ''}</div>
+            <div style="font-size:11.5px;color:#475569">${escapeHtml(r.city)}${r.community ? ' · ' + escapeHtml(r.community) : ''}${r.occupation ? ' · ' + escapeHtml(r.occupation) : ''}${r.jersey_size ? ' · Jersey ' + escapeHtml(r.jersey_size) : ''}</div>
             ${noMediaBadge}
             ${partnerBadge}
           </td>

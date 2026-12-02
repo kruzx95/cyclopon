@@ -37,8 +37,13 @@ test('OsmAnd / Traccar Client Integration API', async (t) => {
     });
   });
 
+  // Base epoch (detik) untuk rentang gerak realistis: 45 detik per titik (interval
+  // yang direkomendasikan ke rider). Validator fisika menolak lompatan mustahil,
+  // jadi setiap titik uji harus bergerak dengan kecepatan yang wajar.
+  const T0 = 1763200000;
+
   await t.test('GET /api/osmand with BIB identifier logs position correctly', async () => {
-    const res = await fetch(`${baseUrl}/api/osmand?id=998877&lat=-6.9175&lon=107.6191&speed=10.0&batt=90`);
+    const res = await fetch(`${baseUrl}/api/osmand?id=998877&lat=-6.9175&lon=107.6191&speed=10.0&batt=90&timestamp=${T0}`);
     assert.strictEqual(res.status, 200);
     const body = await res.text();
     assert.strictEqual(body, 'OK');
@@ -54,19 +59,19 @@ test('OsmAnd / Traccar Client Integration API', async (t) => {
   await t.test('GET /osmand route alias works identical to /api/osmand', async () => {
     // Wait > 1000ms so throttle does not skip
     await new Promise(r => setTimeout(r, 1100));
-    const res = await fetch(`${baseUrl}/osmand?id=998877&lat=-6.9200&lon=107.6200&speed=8.5`);
+    const res = await fetch(`${baseUrl}/osmand?id=998877&lat=-6.9180&lon=107.6198&speed=8.5&timestamp=${T0 + 45}`);
     assert.strictEqual(res.status, 200);
     const body = await res.text();
     assert.strictEqual(body, 'OK');
 
     const history = db.db.prepare('SELECT * FROM position_history WHERE rider_id = ? ORDER BY id DESC LIMIT 1').get(testRiderId);
-    assert.strictEqual(history.latitude, -6.9200);
+    assert.strictEqual(history.latitude, -6.9180);
   });
 
   await t.test('GET /api/osmand works without admin authentication (never returns 401)', async () => {
     await new Promise(r => setTimeout(r, 1100));
     // Simulate production mode security check where x-enforce-auth is evaluated
-    const res = await fetch(`${baseUrl}/api/osmand?id=998877&lat=-6.9210&lon=107.6210&speed=12.0`, {
+    const res = await fetch(`${baseUrl}/api/osmand?id=998877&lat=-6.9188&lon=107.6206&speed=12.0&timestamp=${T0 + 90}`, {
       headers: { 'x-enforce-auth': '1' }
     });
     assert.strictEqual(res.status, 200, 'Public telemetry endpoint must not be blocked by admin auth');
@@ -79,15 +84,15 @@ test('OsmAnd / Traccar Client Integration API', async (t) => {
     const res = await fetch(`${baseUrl}/api/osmand`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: 'id=998877&lat=-6.9220&lon=107.6220&speed=15.0&batt=88'
+      body: `id=998877&lat=-6.9196&lon=107.6214&speed=15.0&batt=88&timestamp=${T0 + 135}`
     });
     assert.strictEqual(res.status, 200);
     const body = await res.text();
     assert.strictEqual(body, 'OK');
 
     const history = db.db.prepare('SELECT * FROM position_history WHERE rider_id = ? ORDER BY id DESC LIMIT 1').get(testRiderId);
-    assert.strictEqual(history.latitude, -6.9220);
-    assert.strictEqual(history.longitude, 107.6220);
+    assert.strictEqual(history.latitude, -6.9196);
+    assert.strictEqual(history.longitude, 107.6214);
   });
 
   await t.test('POST /api/osmand with text/plain body succeeds', async () => {
@@ -95,7 +100,7 @@ test('OsmAnd / Traccar Client Integration API', async (t) => {
     const res = await fetch(`${baseUrl}/api/osmand`, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain' },
-      body: 'id=998877&lat=-6.9230&lon=107.6230&speed=11.0'
+      body: `id=998877&lat=-6.9204&lon=107.6222&speed=11.0&timestamp=${T0 + 180}`
     });
     assert.strictEqual(res.status, 200);
     const body = await res.text();

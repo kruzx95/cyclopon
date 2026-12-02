@@ -188,6 +188,7 @@ db.exec(`
     instagram                   TEXT,
     community                   TEXT,
     occupation                  TEXT,
+    jersey_size                 TEXT,
     emergency_name              TEXT NOT NULL,
     emergency_relation          TEXT NOT NULL,
     emergency_whatsapp          TEXT NOT NULL,
@@ -299,14 +300,23 @@ try { db.exec("ALTER TABLE rider_splits ADD COLUMN distance_meters REAL;"); } ca
 try { db.exec("ALTER TABLE rider_splits ADD COLUMN verification_status TEXT DEFAULT 'VERIFIED';"); } catch (e) {}
 try { db.exec("ALTER TABLE rider_splits ADD COLUMN flag_reason TEXT;"); } catch (e) {}
 
+// ── Migrations for position_history (Akurasi & Deteksi Idle berbasis jarak) ──
+// `speed` sengaja DIPERTAHANKAN untuk kompatibilitas data lama, tetapi tidak lagi
+// dipakai sebagai dasar perhitungan idle. Sumber kebenaran idle adalah `moved_m`.
+try { db.exec("ALTER TABLE position_history ADD COLUMN accuracy REAL;"); } catch (e) {}
+try { db.exec("ALTER TABLE position_history ADD COLUMN moved_m INTEGER;"); } catch (e) {}
+try { db.exec("ALTER TABLE position_history ADD COLUMN is_idle INTEGER DEFAULT 0;"); } catch (e) {}
+try { db.exec("CREATE INDEX IF NOT EXISTS idx_history_rider_id_time ON position_history(rider_id, id);"); } catch (e) {}
+
 // ── Migrations for ala_ultra_config (Event Info fields) ──
 try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN event_date_label TEXT DEFAULT 'Minggu, 17 Januari 2027';"); } catch (e) {}
 try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN event_distance TEXT DEFAULT '130 KM';"); } catch (e) {}
 try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN event_elevation TEXT DEFAULT '2.200 Meter';"); } catch (e) {}
 try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN event_location TEXT DEFAULT 'Tasikmalaya';"); } catch (e) {}
 
-// ── Migrations for ala_ultra_registrations (occupation & Mandiri Taspen data consent) ──
+// ── Migrations for ala_ultra_registrations (occupation, jersey_size & Mandiri Taspen data consent) ──
 try { db.exec("ALTER TABLE ala_ultra_registrations ADD COLUMN occupation TEXT;"); } catch (e) {}
+try { db.exec("ALTER TABLE ala_ultra_registrations ADD COLUMN jersey_size TEXT;"); } catch (e) {}
 try { db.exec("ALTER TABLE ala_ultra_registrations ADD COLUMN partner_data_consent TEXT NOT NULL DEFAULT 'Saya tidak bersedia';"); } catch (e) {}
 
 // Populate tokens for any existing riders and checkpoints that lack tokens
@@ -421,7 +431,26 @@ module.exports = {
   getSplitsByRider:             db.prepare('SELECT s.*, c.name as checkpoint_name, c.km_distance as checkpoint_km, c.close_time as checkpoint_cot FROM rider_splits s JOIN checkpoints c ON s.checkpoint_id = c.id WHERE s.rider_id = ? ORDER BY c.km_distance ASC'),
 
   // Position History (Replay & Time Machine)
-  recordPositionHistory: db.prepare('INSERT INTO position_history (event_id, rider_id, latitude, longitude, speed, distance_km, recorded_at) VALUES (@event_id, @rider_id, @latitude, @longitude, @speed, @distance_km, @recorded_at)'),
+  // Positional binding: pemanggil lama (tanpa accuracy/moved_m/is_idle) tetap aman
+  // karena default diisi oleh wrapper `recordPositionHistory` di bawah.
+  _recordPositionHistoryStmt: db.prepare('INSERT INTO position_history (event_id, rider_id, latitude, longitude, speed, distance_km, recorded_at, accuracy, moved_m, is_idle) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'),
+  // Wrapper publik: mengisi default untuk kolom baru agar signature lama tetap valid.
+  recordPositionHistory: {
+    run(p) {
+      return module.exports._recordPositionHistoryStmt.run(
+        p.event_id,
+        p.rider_id,
+        p.latitude,
+        p.longitude,
+        p.speed != null ? p.speed : 0,
+        p.distance_km != null ? p.distance_km : 0,
+        p.recorded_at,
+        p.accuracy != null ? p.accuracy : null,
+        p.moved_m != null ? p.moved_m : null,
+        p.is_idle != null ? p.is_idle : 0
+      );
+    }
+  },
   getHistoryByEvent: db.prepare('SELECT h.*, r.bib as rider_bib, r.name as rider_name, r.color as rider_color FROM position_history h JOIN riders r ON h.rider_id = r.id WHERE h.event_id = ? ORDER BY h.recorded_at ASC'),
   getHistoryByEventAndRider: db.prepare('SELECT h.*, r.bib as rider_bib, r.name as rider_name, r.color as rider_color FROM position_history h JOIN riders r ON h.rider_id = r.id WHERE h.event_id = ? AND h.rider_id = ? ORDER BY h.recorded_at ASC'),
 
@@ -502,14 +531,14 @@ module.exports = {
   countApprovedAlaUltraRegistrations: db.prepare("SELECT COUNT(*) as c FROM ala_ultra_registrations WHERE registration_status = 'Disetujui'"),
   createAlaUltraRegistration: db.prepare(`
     INSERT INTO ala_ultra_registrations (
-      reg_code, event_id, full_name, birth_date, gender, whatsapp, email, city, instagram, community, occupation,
+      reg_code, event_id, full_name, birth_date, gender, whatsapp, email, city, instagram, community, occupation, jersey_size,
       emergency_name, emergency_relation, emergency_whatsapp,
       bike_type, strava_profile_url, strava_activity_url, longest_distance_km, has_ultra_experience, past_events,
       bike_roadworthy, has_helmet_gear, medical_conditions,
       terms_agreed, media_consent, partner_data_consent,
       payer_account_name, payment_amount, payment_date, payment_proof_path, payment_proof_original_name, payment_proof_mime
     ) VALUES (
-      @reg_code, @event_id, @full_name, @birth_date, @gender, @whatsapp, @email, @city, @instagram, @community, @occupation,
+      @reg_code, @event_id, @full_name, @birth_date, @gender, @whatsapp, @email, @city, @instagram, @community, @occupation, @jersey_size,
       @emergency_name, @emergency_relation, @emergency_whatsapp,
       @bike_type, @strava_profile_url, @strava_activity_url, @longest_distance_km, @has_ultra_experience, @past_events,
       @bike_roadworthy, @has_helmet_gear, @medical_conditions,

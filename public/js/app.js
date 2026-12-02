@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── ALA-ALA ULTRA 2027 Dedicated Registration Form ──
   Router.register('/ala-ala-ultra', async () => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/pages/ala-ultra-register.js?v=17'],
+      ['/js/lib/utils.js', '/js/pages/ala-ultra-register.js?v=18'],
       ['/css/ala-ultra.css?v=12']
     );
     renderAlaUltraRegisterPage();
@@ -130,7 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/rider/cockpit', async () => {
     await loadPageDeps(
-      ['/js/lib/gpx-utils.js', '/js/lib/utils.js', '/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=5', '/js/pages/rider-cockpit.js?v=104'],
+      ['/js/lib/gpx-utils.js', '/js/lib/utils.js', '/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=5', '/js/pages/rider-cockpit.js?v=105'],
       ['/css/cockpit.css?v=103', '/css/rider.css?v=97']
     );
     renderRiderCockpit();
@@ -149,7 +149,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Live map (public) ──
   Router.register('/watch/:eventId', async (params) => {
     await loadPageDeps(
-      ['/js/lib/gpx-utils.js', '/js/lib/utils.js', '/js/pages/live-map.js?v=102'],
+      ['/js/lib/gpx-utils.js', '/js/lib/utils.js', '/js/pages/live-map.js?v=103'],
       ['/css/map.css?v=95']
     );
     renderLiveMap(params);
@@ -175,7 +175,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Official Event Results & Brevet Certificate ──
   Router.register('/events/:id/results', async (params) => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/pages/event-results.js?v=95'],
+      ['/js/lib/utils.js', '/js/pages/event-results.js?v=96'],
       ['/css/results.css?v=87']
     );
     renderEventResults(params);
@@ -220,7 +220,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/winata/logs', async (params) => {
     await loadPageDeps(
-      ['/js/pages/admin-dashboard.js?v=98', '/js/pages/admin-logs.js?v=89'],
+      ['/js/pages/admin-dashboard.js?v=98', '/js/pages/admin-logs.js?v=90'],
       ['/css/admin.css?v=97']
     );
     renderAdminLogs(params);
@@ -236,7 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/winata/ala-ultra', async () => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=98', '/js/pages/admin-ala-ultra.js?v=12'],
+      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=98', '/js/pages/admin-ala-ultra.js?v=13'],
       ['/css/admin.css?v=97']
     );
     renderAdminAlaUltra();

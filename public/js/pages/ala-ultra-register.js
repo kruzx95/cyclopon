@@ -45,6 +45,24 @@ function renderAlaUltraRegisterPage() {
     }
   }
 
+  function isEarlyBidActive() {
+    if (state.config && typeof state.config.early_bid_active === 'boolean') {
+      return state.config.early_bid_active;
+    }
+    const endYmd = (state.config && state.config.early_bid_end_date) || '2026-12-15';
+    try {
+      const todayWib = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(new Date());
+      return todayWib <= endYmd;
+    } catch {
+      return new Date().toISOString().slice(0, 10) <= endYmd;
+    }
+  }
+
   const SECTIONS = [
     { num: 1, shortName: 'Data Diri', title: 'SECTION 1 - DATA DIRI PESERTA' },
     { num: 2, shortName: 'Darurat', title: 'SECTION 2 - KONTAK DARURAT' },
@@ -89,6 +107,7 @@ function renderAlaUltraRegisterPage() {
       instagram: '',
       community: '',
       occupation: '',
+      jersey_size: '',
       emergency_name: '',
       emergency_relation: '',
       emergency_whatsapp: '',
@@ -358,6 +377,9 @@ function renderAlaUltraRegisterPage() {
                 <span class="aau-tier-price mono">Rp250.000</span>
               </div>
               <p class="aau-tier-period">Periode sampai 15 Desember 2026.</p>
+              <p class="aau-tier-benefit">
+                <strong>Bonus jersey resmi event</strong> untuk pendaftar Early Bid (pilihan ukuran <strong>L</strong> atau <strong>XL</strong>).
+              </p>
             </div>
 
             <div class="aau-tier-card is-highlight">
@@ -471,9 +493,24 @@ function renderAlaUltraRegisterPage() {
           </div>
 
           <div class="aau-field">
-            <label class="aau-label" for="aauOccupation">9. Pekerjaan, profesi, atau bidang usaha (jika berkenan)</label>
-            <input class="aau-input" id="aauOccupation" name="occupation" type="text" maxlength="120" value="${escapeHtml(f.occupation)}" placeholder="Contoh: Karyawan Swasta / Wiraswasta / PNS (opsional)">
+            <label class="aau-label" for="aauOccupation">9. Pekerjaan, profesi, atau bidang usaha <span class="aau-req">*</span></label>
+            <input class="aau-input" id="aauOccupation" name="occupation" type="text" required maxlength="120" value="${escapeHtml(f.occupation)}" placeholder="Contoh: Karyawan Swasta / Wiraswasta / PNS">
           </div>
+
+          ${isEarlyBidActive() ? `
+            <fieldset class="aau-radio-group">
+              <legend>10. Pilihan ukuran jersey (Early Bid) <span class="aau-req">*</span></legend>
+              <div class="aau-radio-grid">
+                ${['L', 'XL'].map(opt => `
+                  <label class="aau-radio-option">
+                    <input type="radio" name="jersey_size" value="${opt}" ${f.jersey_size === opt ? 'checked' : ''} required>
+                    <span>Ukuran ${opt}</span>
+                  </label>
+                `).join('')}
+              </div>
+              <p class="aau-hint">Khusus pendaftar periode Early Bid (s.d. 15 Desember 2026). Tersedia ukuran L dan XL.</p>
+            </fieldset>
+          ` : ''}
         </div>
       `;
     }
@@ -741,7 +778,7 @@ function renderAlaUltraRegisterPage() {
         </div>
         <div class="aau-payment-tiers">
           <div class="aau-payment-tier-row">
-            <strong>Early Bid (Rp250.000):</strong> periode sampai 15 Desember 2026.
+            <strong>Early Bid (Rp250.000):</strong> periode sampai 15 Desember 2026. Bonus jersey resmi event (pilihan ukuran L atau XL).
           </div>
           <div class="aau-payment-tier-row">
             <strong>Regular Bid (Rp350.000):</strong> periode 16 Desember 2026 - 7 Januari 2027. Special benefit dari Mandiri Taspen: rekening tabungan dengan saldo awal Rp100.000 untuk 10 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.
@@ -836,6 +873,10 @@ function renderAlaUltraRegisterPage() {
       if (waDigits.length < 9 || waDigits.length > 16) return 'Nomor WhatsApp aktif tidak valid (minimal 9 digit angka).';
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return 'Alamat email tidak valid.';
       if (!f.city.trim()) return 'Kota/kabupaten domisili wajib diisi.';
+      if (!f.occupation.trim()) return 'Pekerjaan, profesi, atau bidang usaha wajib diisi.';
+      if (isEarlyBidActive() && !['L', 'XL'].includes(f.jersey_size)) {
+        return 'Pilihan ukuran jersey (L atau XL) wajib dipilih untuk pendaftar Early Bid.';
+      }
     } else if (state.step === 2) {
       if (!f.emergency_name.trim()) return 'Nama kontak darurat wajib diisi.';
       if (!f.emergency_relation.trim()) return 'Hubungan dengan peserta wajib diisi.';
@@ -1023,6 +1064,7 @@ function renderAlaUltraRegisterPage() {
         instagram: '@budicyclist',
         community: 'SUDDENLY.CC',
         occupation: 'Karyawan Swasta',
+        jersey_size: 'L',
         emergency_name: 'Siti Aminah',
         emergency_relation: 'Pasangan',
         emergency_whatsapp: '081987654321',

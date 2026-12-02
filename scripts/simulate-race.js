@@ -157,40 +157,47 @@ let isStopping = false;
 const RESET_COOLDOWN_TICKS = 4;
 let resetCooldown = RESET_COOLDOWN_TICKS;
 
-// HTTP POST helper to send position batches using deterministic IPv4 loopback
+// Kirim posisi lewat endpoint ingest produksi (/api/osmand), satu request per rider.
+// Dengan begitu simulasi menguji jalur yang sama dengan Traccar Client sungguhan:
+// filter akurasi, validasi fisika, akumulasi jarak, dan deteksi idle.
 function postPositions(batch) {
-  const payload = JSON.stringify({ positions: batch });
-  const req = http.request({
-    hostname: '127.0.0.1',
-    port: serverPort,
-    path: `/api/events/${eventId}/history`,
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Content-Length': Buffer.byteLength(payload)
-    }
-  }, res => {
-    res.resume();
-  });
+  for (const p of batch) {
+    const params = new URLSearchParams({
+      id: String(p.rider_id),
+      lat: String(p.latitude),
+      lon: String(p.longitude),
+      speed: String(p.speed || 0),
+      batt: String(p.battery != null ? p.battery : 0),
+      // Kirim epoch milidetik agar server memakai waktu simulasi, bukan waktu dinding.
+      timestamp: String(new Date(p.recorded_at).getTime())
+    });
 
-  req.on('error', () => {
-    // Fallback: insert directly into local SQLite if HTTP server is not listening
-    try {
-      const insertStmt = db.db.prepare(`
-        INSERT INTO position_history (event_id, rider_id, latitude, longitude, speed, distance_km, recorded_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-      `);
-      const insertTx = db.db.transaction((items) => {
-        for (const p of items) {
-          insertStmt.run(eventId, p.rider_id, p.latitude, p.longitude, p.speed, p.distance_km, p.recorded_at);
-        }
-      });
-      insertTx(batch);
-    } catch (e) {}
-  });
+    const req = http.request({
+      hostname: '127.0.0.1',
+      port: serverPort,
+      path: `/api/osmand?${params.toString()}`,
+      method: 'GET'
+    }, res => {
+      res.resume();
+    });
 
-  req.write(payload);
-  req.end();
+    req.on('error', () => {
+      // Fallback: simpan langsung ke SQLite bila server HTTP tidak berjalan.
+      // Kolom baru diisi agar perilakunya sejalan dengan jalur ingest normal.
+      try {
+        const insertStmt = db.db.prepare(`
+          INSERT INTO position_history (event_id, rider_id, latitude, longitude, speed, distance_km, recorded_at, accuracy, moved_m, is_idle)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `);
+        insertStmt.run(
+          eventId, p.rider_id, p.latitude, p.longitude, p.speed,
+          p.distance_km, p.recorded_at, null, null, 0
+        );
+      } catch (e) {}
+    });
+
+    req.end();
+  }
 }
 
 const insertSplitStmt = db.db.prepare(`

@@ -2034,6 +2034,8 @@ async function renderLiveMap(params) {
         deviationMeters: 0,
         isFinished: false,
         lastRouteIndex: null,
+        lastMovedM: null,
+        lastIsIdle: null,
         totalTraveledKm: (pos.distance_km != null && !isNaN(Number(pos.distance_km))) ? Number(pos.distance_km) : 0
       };
     }
@@ -2041,6 +2043,10 @@ async function renderLiveMap(params) {
     if (deviceId !== telemKey) {
       telemetryById[deviceId] = telem;
     }
+
+    // Penanda bergerak/diam dari ingest (berbasis jarak). Diabaikan bila tidak dikirim.
+    if (pos.moved_m != null) telem.lastMovedM = Number(pos.moved_m);
+    if (pos.is_idle != null) telem.lastIsIdle = Number(pos.is_idle);
 
     // Update battery if available
     let batteryLevel = null;
@@ -2145,23 +2151,17 @@ async function renderLiveMap(params) {
     });
     if (telem.history.length > 8) telem.history.shift();
 
-    // 6. Calculate Moving Average Speed (filtering out stops)
-    const validMoving = telem.history.filter(h => h.speed > 2);
-    if (validMoving.length >= 2) {
-      const first = validMoving[0];
-      const last = validMoving[validMoving.length - 1];
+    // 6. Laju tempuh rata-rata (km/jam) dihitung dari JARAK & WAKTU,
+    //    dipakai hanya untuk estimasi ETA. Bukan fitur kecepatan yang ditampilkan.
+    const windowPts = telem.history.filter(h => Number.isFinite(h.distanceKm));
+    if (windowPts.length >= 2) {
+      const first = windowPts[0];
+      const last = windowPts[windowPts.length - 1];
       const dtHr = (last.timeMs - first.timeMs) / 3600000;
       const dKm = last.distanceKm - first.distanceKm;
-      if (dtHr > 0.001 && dKm > 0) {
-        telem.movingAvg = Math.round((dKm / dtHr) * 10) / 10;
-      } else {
-        const sum = validMoving.reduce((acc, h) => acc + h.speed, 0);
-        telem.movingAvg = Math.round((sum / validMoving.length) * 10) / 10;
-      }
-    } else if (validMoving.length === 1) {
-      telem.movingAvg = validMoving[0].speed;
+      telem.movingAvg = (dtHr > 0.001 && dKm > 0) ? Math.round((dKm / dtHr) * 10) / 10 : 0;
     } else {
-      telem.movingAvg = speedKmh > 0 ? speedKmh : 0;
+      telem.movingAvg = 0;
     }
 
     telem.currentSpeed = speedKmh;
@@ -2436,8 +2436,9 @@ async function renderLiveMap(params) {
       routeDistanceKm: isFinished ? (totalDist > 0 ? totalDist : calc.distanceKm) : calc.distanceKm,
       progressPct: isFinished ? 100 : calc.progressPct,
       remainingKm: isFinished ? 0 : telem.remainingKm,
-      speed: telem.currentSpeed,
-      movingAvg: telem.movingAvg,
+      // Status bergerak/diam berasal dari ingest berbasis jarak (moved_m), bukan kecepatan.
+      movedM: telem.lastMovedM != null ? telem.lastMovedM : null,
+      isIdle: telem.lastIsIdle != null ? telem.lastIsIdle : null,
       etaTime: telem.etaTime,
       etaDuration: telem.etaDuration,
       etaBadgeClass: telem.etaBadgeClass,
@@ -2830,12 +2831,14 @@ async function renderLiveMap(params) {
       if (currentStatusFilter === 'moving') {
         entries = entries.filter(e => {
           const st = getRiderStatus(e.lastTime);
-          return st.text === 'Online' && e.speed > 2 && !e.isFinished;
+          // "Gowes" = online dan penanda jarak menyatakan bergerak.
+          return st.text === 'Online' && e.isIdle !== 1 && !e.isFinished;
         });
       } else if (currentStatusFilter === 'idle') {
         entries = entries.filter(e => {
           const st = getRiderStatus(e.lastTime);
-          return (st.text !== 'Online' || e.speed <= 2) && !e.isFinished;
+          // "Diam" = offline, atau ingest menandai posisi terakhir sebagai idle.
+          return (st.text !== 'Online' || e.isIdle === 1) && !e.isFinished;
         });
       } else if (currentStatusFilter === 'offroute') {
         entries = entries.filter(e => e.isOffRoute);
@@ -2930,8 +2933,6 @@ async function renderLiveMap(params) {
 
       const status = getRiderStatus(e.lastTime);
       const isOnline = status && status.text === 'Online';
-      const isMoving = isOnline && (e.speed > 2);
-      const displaySpeed = isOnline ? e.speed : 0;
       const displayEta = e.isFinished ? 'Finish' : (isOnline && e.etaTime && e.etaTime !== '-' ? e.etaTime : '-');
       const etaBadgeClass = e.isFinished ? 'eta-finished' : (isOnline && e.etaTime && e.etaTime !== '-' ? (e.etaBadgeClass || 'eta-active') : 'eta-idle');
       const isTarget = targetRider && String(targetRider.bib).toLowerCase() === String(e.rider.bib).toLowerCase();

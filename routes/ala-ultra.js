@@ -48,7 +48,7 @@ const uploadProof = multer({
   limits: { fileSize: 10 * 1024 * 1024 }
 });
 
-// Rate limiter for public ALA-ALA ULTRA submissions (15 req / minute per IP)
+// Rate limiter for public ALA-ALA ULTRA submissions (30 req / minute per IP)
 const submitRateMap = new Map();
 const rateCleanupTimer = setInterval(() => {
   const now = Date.now();
@@ -68,7 +68,7 @@ function submitRateLimiter(req, res, next) {
   } else {
     rec.count++;
   }
-  if (rec.count > 15) {
+  if (rec.count > 30) {
     return res.status(429).json({ error: 'Terlalu banyak percobaan pengiriman formulir. Silakan tunggu sebentar.' });
   }
   next();
@@ -123,6 +123,13 @@ function getJakartaDateYmd() {
   }
 }
 
+const EARLY_BID_END_YMD = '2026-12-15';
+const VALID_JERSEY_SIZES = ['L', 'XL'];
+
+function isEarlyBidPeriod() {
+  return getJakartaDateYmd() <= EARLY_BID_END_YMD;
+}
+
 function computeRegistrationAvailability(cfg, activeCount) {
   const isOpenFlag = Number(cfg?.is_open ?? 1) === 1;
   const maxQuota = cfg?.max_quota != null && Number(cfg.max_quota) > 0 ? Number(cfg.max_quota) : null;
@@ -172,6 +179,8 @@ function buildPublicConfigPayload() {
     event_location: cfg.event_location || 'Tasikmalaya',
     registered_count: activeCount,
     approved_count: approvedCount,
+    early_bid_active: isEarlyBidPeriod(),
+    early_bid_end_date: EARLY_BID_END_YMD,
     ...avail
   };
 }
@@ -244,7 +253,9 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
       const city = cleanStr(body.city, 100);
       const instagram = cleanStr(body.instagram, 80) || null;
       const community = cleanStr(body.community, 100) || null;
-      const occupation = cleanStr(body.occupation, 120) || null;
+      const occupation = cleanStr(body.occupation, 120);
+      const jerseySizeRaw = cleanStr(body.jersey_size, 10).toUpperCase();
+      const earlyBidActive = isEarlyBidPeriod();
 
       if (!fullName) return fail(400, 'Nama lengkap sesuai KTP wajib diisi.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return fail(400, 'Tanggal lahir tidak valid.');
@@ -253,6 +264,11 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
       if (waDigits.length < 9 || waDigits.length > 16) return fail(400, 'Nomor WhatsApp aktif tidak valid.');
       if (!isValidEmail(email)) return fail(400, 'Alamat email tidak valid.');
       if (!city) return fail(400, 'Kota/kabupaten domisili wajib diisi.');
+      if (!occupation) return fail(400, 'Pekerjaan, profesi, atau bidang usaha wajib diisi.');
+      if (earlyBidActive && !VALID_JERSEY_SIZES.includes(jerseySizeRaw)) {
+        return fail(400, 'Pilihan ukuran jersey (L atau XL) wajib dipilih untuk pendaftar Early Bid.');
+      }
+      const jerseySize = VALID_JERSEY_SIZES.includes(jerseySizeRaw) ? jerseySizeRaw : null;
 
       // Section 2: Kontak Darurat
       const emergencyName = cleanStr(body.emergency_name, 120);
@@ -367,6 +383,7 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
           instagram,
           community,
           occupation,
+          jersey_size: jerseySize,
           emergency_name: emergencyName,
           emergency_relation: emergencyRelation,
           emergency_whatsapp: emergencyWhatsapp,

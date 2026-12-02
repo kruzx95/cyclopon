@@ -40,6 +40,8 @@ function buildValidFormData(overrides = {}, includeProof = true) {
     city: 'Tasikmalaya',
     instagram: '@rakacycling',
     community: 'SUDDENLY.CC',
+    occupation: 'Karyawan Swasta',
+    jersey_size: 'L',
     emergency_name: 'Dewi Pratama',
     emergency_relation: 'Istri',
     emergency_whatsapp: '081987654321',
@@ -221,6 +223,27 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
       body: buildValidFormData({ partner_data_consent: '' })
     });
     assert.equal(missingPartnerConsent.status, 400);
+
+    const missingOccupation = await fetch(`${baseUrl}/api/ala-ultra/register`, {
+      method: 'POST',
+      body: buildValidFormData({ occupation: '' })
+    });
+    assert.equal(missingOccupation.status, 400);
+
+    const infoPayload = await (await fetch(`${baseUrl}/api/ala-ultra/info`)).json();
+    if (infoPayload.early_bid_active) {
+      const missingJersey = await fetch(`${baseUrl}/api/ala-ultra/register`, {
+        method: 'POST',
+        body: buildValidFormData({ jersey_size: '' })
+      });
+      assert.equal(missingJersey.status, 400);
+
+      const invalidJersey = await fetch(`${baseUrl}/api/ala-ultra/register`, {
+        method: 'POST',
+        body: buildValidFormData({ jersey_size: 'M' })
+      });
+      assert.equal(invalidJersey.status, 400);
+    }
   });
 
   await t.test('accepts valid registration with upload, serves proof to admin, supports verification, syncs rider, and exports Excel', async () => {
@@ -229,6 +252,7 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
       body: buildValidFormData({
         full_name: '=CMD() Budi',
         occupation: 'Wiraswasta',
+        jersey_size: 'XL',
         media_consent: 'Tidak bersedia',
         partner_data_consent: 'Saya bersedia',
         strava_profile_url: 'https://www.strava.com/athletes/budirider',
@@ -328,8 +352,10 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
     assert.match(dataXml, /Verifikasi Strava/);
     assert.match(dataXml, /Undangan Grup WA/);
     assert.match(dataXml, /Pekerjaan \/ Profesi/);
+    assert.match(dataXml, /Ukuran Jersey/);
     assert.match(dataXml, /Persetujuan Data Mandiri Taspen/);
     assert.match(dataXml, /Wiraswasta/);
+    assert.match(dataXml, /XL/);
     assert.match(dataXml, /Saya bersedia/);
     assert.match(dataXml, /TOTAL PENDAFTAR/);
     assert.match(dataXml, /<mergeCell /, 'grouped header bands should be merged');
@@ -403,6 +429,9 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
     assert.match(regPage, /Saya bersedia/);
     assert.match(regPage, /Saya tidak bersedia/);
     assert.match(regPage, /TERIMA KASIH TELAH MENDAFTAR ALA-ALA ULTRA 2027!/);
+    assert.match(regPage, /Bonus jersey resmi event/);
+    assert.match(regPage, /name="jersey_size"/);
+    assert.match(regPage, /9\. Pekerjaan, profesi, atau bidang usaha <span class="aau-req">\*<\/span>/);
 
     const adminSidebarSrc = fs.readFileSync(path.join(ROOT, 'public/js/pages/admin-dashboard.js'), 'utf8');
     assert.match(adminSidebarSrc, /href="\/winata\/ala-ultra"[\s\S]*?ALA-ALA ULTRA/);

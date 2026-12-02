@@ -14,7 +14,7 @@ setiap 10-30 detik       hitung km dan progres      leaderboard
 
 1. Rider daftar di `/register` atau lewat tautan dari panitia. Sistem menerbitkan nomor BIB dan pengaturan Traccar dalam bentuk QR.
 2. HP mengirim koordinat setiap 10 sampai 30 detik, lewat aplikasi Traccar Client (port 5055) atau endpoint `/api/osmand` kalau memakai pelacakan dari browser.
-3. Server mencocokkan koordinat ke rute GPX. Dari situ didapat jarak tempuh, persentase progres, status checkpoint, dan kecepatan rata-rata.
+3. Server mencocokkan koordinat ke rute GPX. Dari situ didapat jarak tempuh, persentase progres, status checkpoint, dan status bergerak/diam.
 4. Posisi dan hasil hitungan dikirim ke browser lewat WebSocket. Peta, daftar rider, dan leaderboard ikut bergerak tanpa refresh.
 5. Panitia memantau semuanya dari `/winata`, lalu menutup event setelah semua rider selesai.
 
@@ -31,7 +31,7 @@ setiap 10-30 detik       hitung km dan progres      leaderboard
 ## Fitur
 
 - Pelacakan tetap jalan saat layar HP mati, baik lewat Traccar Client maupun mode "Lacak di Kantong" di browser
-- Cockpit HUD untuk handlebar: kecepatan, grade tanjakan dari GPX, hitung mundur cut-off, dan peringatan keluar rute
+- Cockpit HUD untuk handlebar: jarak tempuh, waktu bergerak, total idle, grade tanjakan dari GPX, hitung mundur cut-off, dan peringatan keluar rute
 - Peta rute GPX dengan titik start, finish, checkpoint, dan posisi semua rider
 - Marker clustering supaya peta tetap terbaca saat rider berdekatan
 - Leaderboard langsung dengan split time di tiap checkpoint

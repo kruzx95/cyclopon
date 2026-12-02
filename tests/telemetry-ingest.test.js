@@ -1,0 +1,139 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const ingest = require('../lib/telemetry-ingest');
+
+// Helper: buat state titik sebelumnya dengan waktu tertentu.
+function prevPoint(lat, lon, totalKm, timeMs) {
+  return { lat, lon, totalKm, timeMs };
+}
+
+// Selisih 0.001 derajat lintang ~ 111 meter.
+const M_PER_DEG_LAT = 111_000;
+
+test('Telemetry Ingest — jarak, idle, dan filter akurasi', async (t) => {
+  await t.test('titik pertama diterima tanpa menambah odometer', () => {
+    const res = ingest.computeMovement(null, { lat: -6.9, lon: 107.6, timeMs: 1000 });
+    assert.equal(res.accepted, true);
+    assert.equal(res.totalKm, 0);
+    assert.equal(res.isIdle, 0);
+  });
+
+  await t.test('GPS drift kecil saat diam tercatat idle tanpa menambah jarak', () => {
+    const t0 = 1_000_000;
+    // Geser ~10 meter dalam 45 detik (drift GPS tipikal saat diam)
+    const prev = prevPoint(-6.9, 107.6, 5.0, t0);
+    const cur = { lat: -6.9 + (10 / M_PER_DEG_LAT), lon: 107.6, timeMs: t0 + 45_000 };
+    const res = ingest.computeMovement(prev, cur);
+
+    assert.equal(res.accepted, true);
+    assert.equal(res.isIdle, 1, 'Pergeseran < 30 m harus dianggap idle');
+    assert.equal(res.totalKm, 5.0, 'Odometer tidak boleh bertambah saat idle');
+  });
+
+  await t.test('rider bergerak pelan di tanjakan tetap terdeteksi bergerak', () => {
+    const t0 = 2_000_000;
+    // 3 km/jam dalam 45 detik ~ 37.5 meter
+    const prev = prevPoint(-6.9, 107.6, 10.0, t0);
+    const cur = { lat: -6.9 + (37.5 / M_PER_DEG_LAT), lon: 107.6, timeMs: t0 + 45_000 };
+    const res = ingest.computeMovement(prev, cur);
+
+    assert.equal(res.accepted, true);
+    assert.equal(res.isIdle, 0, 'Pergeseran > 30 m harus dianggap bergerak');
+    assert.ok(res.totalKm > 10.0, 'Odometer harus bertambah');
+  });
+
+  await t.test('lompatan mustahil ditolak, bukan diakumulasi', () => {
+    const t0 = 3_000_000;
+    // ~1.9 km dalam 10 detik = ~684 km/jam
+    const prev = prevPoint(-6.9, 107.6, 20.0, t0);
+    const cur = { lat: -6.9 + (1900 / M_PER_DEG_LAT), lon: 107.6, timeMs: t0 + 10_000 };
+    const res = ingest.computeMovement(prev, cur);
+
+    assert.equal(res.accepted, false);
+    assert.equal(res.reason, 'implausible_speed');
+    assert.equal(res.totalKm, 20.0, 'Odometer tidak boleh tercemar lompatan');
+  });
+
+  await t.test('timestamp mundur tidak merusak akumulasi', () => {
+    const t0 = 4_000_000;
+    const prev = prevPoint(-6.9, 107.6, 30.0, t0);
+    const cur = { lat: -6.91, lon: 107.6, timeMs: t0 - 30_000 };
+    const res = ingest.computeMovement(prev, cur);
+
+    assert.equal(res.accepted, false);
+    assert.equal(res.reason, 'non_monotonic_time');
+    assert.equal(res.totalKm, 30.0);
+  });
+
+  await t.test('celah data > 180 detik tidak dinilai idle maupun bergerak', () => {
+    const t0 = 5_000_000;
+    const prev = prevPoint(-6.9, 107.6, 40.0, t0);
+    const cur = { lat: -6.9 + (5 / M_PER_DEG_LAT), lon: 107.6, timeMs: t0 + 200_000 };
+    const res = ingest.computeMovement(prev, cur);
+
+    assert.equal(res.accepted, false);
+    assert.equal(res.reason, 'data_gap');
+    assert.equal(res.totalKm, 40.0);
+  });
+
+  await t.test('akurasi GPS buruk ditolak, akurasi baik diterima', () => {
+    assert.equal(ingest.isAccuracyAcceptable(null), true, 'Tanpa info akurasi dianggap layak');
+    assert.equal(ingest.isAccuracyAcceptable(15), true);
+    assert.equal(ingest.isAccuracyAcceptable(ingest.MAX_ACCURACY_M), true);
+    assert.equal(ingest.isAccuracyAcceptable(ingest.MAX_ACCURACY_M + 1), false);
+  });
+
+  await t.test('ekstraksi akurasi membaca accuracy, acc, dan hdop', () => {
+    assert.equal(ingest.extractAccuracy({ accuracy: '12.5' }), 12.5);
+    assert.equal(ingest.extractAccuracy({ acc: 20 }), 20);
+    assert.equal(ingest.extractAccuracy({ hdop: 3 }), 3);
+    assert.equal(ingest.extractAccuracy({}), null);
+    assert.equal(ingest.extractAccuracy({ accuracy: 'abc' }), null);
+  });
+
+  await t.test('normalisasi timestamp: detik, milidetik, dan ISO', () => {
+    const fromSec = ingest.normalizeTimestamp(1763200000);
+    const fromMs = ingest.normalizeTimestamp(1763200000000);
+    assert.equal(fromSec, fromMs, 'Detik dan milidetik harus menunjuk waktu yang sama');
+    assert.match(fromSec, /^\d{4}-\d{2}-\d{2}T/);
+
+    const fromIso = ingest.normalizeTimestamp('2026-11-15T06:00:00Z');
+    assert.equal(fromIso, '2026-11-15T06:00:00.000Z');
+
+    // Nilai tidak valid jatuh ke fallback
+    const fallback = '2026-01-01T00:00:00.000Z';
+    assert.equal(ingest.normalizeTimestamp('bukan-waktu', fallback), fallback);
+  });
+
+  await t.test('preparePosition mengembalikan payload siap simpan', () => {
+    const t0 = 6_000_000;
+    const prev = prevPoint(-6.9, 107.6, 1.0, t0);
+    const prepared = ingest.preparePosition(prev, {
+      lat: -6.9 + (50 / M_PER_DEG_LAT),
+      lon: 107.6,
+      accuracy: 8,
+      recordedAt: '2026-11-15T06:00:45.000Z',
+      timeMs: t0 + 45_000
+    });
+
+    assert.ok(prepared);
+    assert.equal(prepared.accuracy, 8);
+    assert.equal(prepared.is_idle, 0);
+    assert.ok(prepared.moved_m >= 45 && prepared.moved_m <= 55, `moved_m tak wajar: ${prepared.moved_m}`);
+    assert.equal(prepared.recorded_at, '2026-11-15T06:00:45.000Z');
+    assert.ok(prepared.distance_km > 1.0);
+  });
+
+  await t.test('preparePosition menolak titik yang gagal validasi', () => {
+    const t0 = 7_000_000;
+    const prev = prevPoint(-6.9, 107.6, 2.0, t0);
+    const prepared = ingest.preparePosition(prev, {
+      lat: -6.9 + (5000 / M_PER_DEG_LAT),
+      lon: 107.6,
+      accuracy: 8,
+      recordedAt: '2026-11-15T06:00:10.000Z',
+      timeMs: t0 + 10_000
+    });
+    assert.equal(prepared, null);
+  });
+});

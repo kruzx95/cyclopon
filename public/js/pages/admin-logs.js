@@ -390,7 +390,7 @@ async function renderAdminLogs(params = {}) {
                 <th>Total Titik</th>
                 <th>Jeda Terlama (Blank Spot)</th>
                 <th>Interval Kirim</th>
-                <th>Kecepatan (Avg / Max)</th>
+                <th>Total Idle</th>
                 <th>Jarak Max</th>
                 <th>Kondisi Sinyal</th>
               </tr>
@@ -429,7 +429,7 @@ async function renderAdminLogs(params = {}) {
                       ${r.avgIntervalSeconds > 0 ? `~${r.avgIntervalSeconds} dtk/titik` : '—'}
                     </td>
                     <td>
-                      ${r.avgSpeed} / <strong>${r.maxSpeed} km/h</strong>
+                      ${r.idleSeconds > 0 ? `<strong>${r.idleMinutes} menit</strong>` : '—'}
                     </td>
                     <td>
                       ${r.maxDistanceKm > 0 ? `${r.maxDistanceKm} km` : '—'}
@@ -599,13 +599,14 @@ async function renderAdminLogs(params = {}) {
 
     md += `---\n\n`;
     md += `## 3. Audit Sinyal & Blank Spot Per Rider\n\n`;
-    md += `| BIB | Nama Rider | Peran | Total Titik | Jeda Terlama | Interval Kirim | Kecepatan (Avg/Max) | Status Sinyal |\n`;
+    md += `| BIB | Nama Rider | Peran | Total Titik | Jeda Terlama | Interval Kirim | Total Idle | Status Sinyal |\n`;
     md += `| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n`;
     riders.forEach(r => {
       const statusText = r.pings === 0 ? 'Tanpa Data' : (r.hasBlankSpot ? `Blank Spot (${r.longestGapMinutes}m)` : 'Lancar');
       const gapText = r.longestGapMinutes > 0 ? `${r.longestGapMinutes} m` : '—';
       const intText = r.avgIntervalSeconds > 0 ? `~${r.avgIntervalSeconds} dtk` : '—';
-      md += `| #${r.bib} | ${r.name} | ${r.role} | ${r.pings} | ${gapText} | ${intText} | ${r.avgSpeed} / ${r.maxSpeed} km/h | ${statusText} |\n`;
+      const idleText = r.idleSeconds > 0 ? `${r.idleMinutes} mnt` : '—';
+      md += `| #${r.bib} | ${r.name} | ${r.role} | ${r.pings} | ${gapText} | ${intText} | ${idleText} | ${statusText} |\n`;
     });
     md += `\n---\n\n`;
 
@@ -629,11 +630,11 @@ async function renderAdminLogs(params = {}) {
   // Generate CSV for Rider Telemetry
   function generateCsvData(data) {
     const riders = data.riderLogs || [];
-    let csv = `BIB,Nama Rider,Peran,Total Titik,Jeda Terlama (Menit),Interval Kirim (Detik),Kecepatan Rata2 (km/h),Kecepatan Maks (km/h),Jarak Max (km),Status Sinyal\n`;
+    let csv = `BIB,Nama Rider,Peran,Total Titik,Jeda Terlama (Menit),Interval Kirim (Detik),Total Idle (Menit),Jarak Max (km),Status Sinyal\n`;
     riders.forEach(r => {
       const statusText = r.pings === 0 ? 'Tanpa Data' : (r.hasBlankSpot ? `Blank Spot (${r.longestGapMinutes}m)` : 'Lancar');
       const cleanName = `"${(r.name || '').replace(/"/g, '""')}"`;
-      csv += `${r.bib},${cleanName},${r.role},${r.pings},${r.longestGapMinutes},${r.avgIntervalSeconds},${r.avgSpeed},${r.maxSpeed},${r.maxDistanceKm},"${statusText}"\n`;
+      csv += `${r.bib},${cleanName},${r.role},${r.pings},${r.longestGapMinutes},${r.avgIntervalSeconds},${r.idleMinutes},${r.maxDistanceKm},"${statusText}"\n`;
     });
     return csv;
   }

@@ -296,7 +296,7 @@ router.get('/event-logs/:id', (req, res) => {
     } catch (e) {}
 
     // Overall telemetry stats
-    const pSummary = db.db.prepare('SELECT COUNT(*) as total_pings, MIN(recorded_at) as first_ping, MAX(recorded_at) as last_ping, MAX(speed) as top_speed, AVG(speed) as avg_speed FROM position_history WHERE event_id = ?').get(eventId) || {};
+    const pSummary = db.db.prepare('SELECT COUNT(*) as total_pings, MIN(recorded_at) as first_ping, MAX(recorded_at) as last_ping, SUM(COALESCE(is_idle, 0)) as idle_pings FROM position_history WHERE event_id = ?').get(eventId) || {};
     const totalPings = Number(pSummary.total_pings) || 0;
     const firstPing = pSummary.first_ping || null;
     const lastPing = pSummary.last_ping || null;
@@ -309,18 +309,25 @@ router.get('/event-logs/:id', (req, res) => {
     let totalBlankSpotIncidents = 0;
     let zeroPingRiders = 0;
     const riderLogs = riders.map(r => {
-      const stats = db.db.prepare('SELECT COUNT(*) as pings, MIN(recorded_at) as first_seen, MAX(recorded_at) as last_seen, MAX(speed) as max_speed, AVG(speed) as avg_speed, MAX(distance_km) as max_dist FROM position_history WHERE event_id = ? AND rider_id = ?').get(eventId, r.id) || {};
+      const stats = db.db.prepare('SELECT COUNT(*) as pings, MIN(recorded_at) as first_seen, MAX(recorded_at) as last_seen, MAX(distance_km) as max_dist FROM position_history WHERE event_id = ? AND rider_id = ?').get(eventId, r.id) || {};
       const pingsCount = Number(stats.pings) || 0;
 
       let longestGapMinutes = 0;
+      let idleSeconds = 0;
       if (pingsCount > 1) {
-        const pingTimes = db.db.prepare('SELECT recorded_at FROM position_history WHERE event_id = ? AND rider_id = ? ORDER BY recorded_at ASC').all(eventId, r.id);
+        const pingRows = db.db.prepare('SELECT recorded_at, is_idle FROM position_history WHERE event_id = ? AND rider_id = ? ORDER BY recorded_at ASC').all(eventId, r.id);
         let maxGapMs = 0;
-        for (let i = 1; i < pingTimes.length; i++) {
-          const diff = new Date(pingTimes[i].recorded_at).getTime() - new Date(pingTimes[i - 1].recorded_at).getTime();
+        for (let i = 1; i < pingRows.length; i++) {
+          const diff = new Date(pingRows[i].recorded_at).getTime() - new Date(pingRows[i - 1].recorded_at).getTime();
           if (diff > maxGapMs) maxGapMs = diff;
+          // Idle dihitung dari penanda jarak hasil ingest, bukan dari kecepatan.
+          // Celah > 3 menit diabaikan agar data gap tidak dianggap diam.
+          if (diff > 0 && diff <= 180000 && Number(pingRows[i].is_idle) === 1) {
+            idleSeconds += diff / 1000;
+          }
         }
         longestGapMinutes = Math.round(maxGapMs / 60000);
+        idleSeconds = Math.round(idleSeconds);
       }
 
       if (pingsCount === 0) zeroPingRiders++;
@@ -341,8 +348,8 @@ router.get('/event-logs/:id', (req, res) => {
         lastSeen: stats.last_seen || null,
         longestGapMinutes,
         avgIntervalSeconds,
-        maxSpeed: Math.round((Number(stats.max_speed) || 0) * 10) / 10,
-        avgSpeed: Math.round((Number(stats.avg_speed) || 0) * 10) / 10,
+        idleSeconds,
+        idleMinutes: Math.round(idleSeconds / 60),
         maxDistanceKm: Math.round((Number(stats.max_dist) || 0) * 10) / 10,
         hasBlankSpot: longestGapMinutes >= 10
       };
@@ -464,6 +471,7 @@ router.get('/event-logs/:id', (req, res) => {
         totalRiders: riders.length,
         activeRidersWithPings: riders.length - zeroPingRiders,
         totalPings,
+        idlePings: Number(pSummary.idle_pings) || 0,
         durationMinutes,
         firstPing,
         lastPing,

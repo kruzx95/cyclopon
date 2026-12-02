@@ -147,13 +147,14 @@ test('Official Results & CSV Export API', async (t) => {
     assert.equal(r1.checkpoints_cleared, 2);
     assert.equal(r1.total_checkpoints, 2);
     assert.equal(r1.distance_km, 100);
-    assert.equal(r1.avg_speed, 26.8);
     assert.equal(r1.elapsed_seconds, 23400);
     assert.ok(r1.elapsed_time);
     assert.equal(r1.moving_seconds, 0);
-    assert.equal(r1.stop_seconds, 23400);
+    assert.equal(r1.idle_seconds, 23400);
+    assert.equal(r1.stop_seconds, 23400, 'stop_seconds dipertahankan sebagai alias idle');
     assert.equal(r1.moving_time, '00:00:00');
-    assert.equal(r1.stop_time, '06:30:00');
+    assert.equal(r1.idle_time, '06:30:00');
+    assert.equal(r1.idle_pct, 100);
     assert.ok(Array.isArray(r1.splits));
     assert.equal(r1.splits.length, 2);
     assert.equal(r1.splits[0].checkpoint_name, 'CP 1 Waduk Cirata');
@@ -211,6 +212,105 @@ test('Official Results & CSV Export API', async (t) => {
       assert.equal(rider.stop_seconds, 645);    // 45s + 600s
       assert.equal(rider.moving_time, '00:01:30');
       assert.equal(rider.stop_time, '00:10:45');
+    } finally {
+      db.db.prepare('DELETE FROM events WHERE id = ?').run(evId);
+    }
+  });
+
+  await t.test('idle dihitung dari jarak (moved_m), bukan dari kecepatan', async () => {
+    const evRes = db.createEvent.run({ name: 'Idle Basis Jarak Event', date: '2026-12-01' });
+    const evId = Number(evRes.lastInsertRowid);
+    try {
+      const rRes = db.createRider.run({
+        event_id: evId, bib: '401', name: 'Idle Rider', pin: '4010'
+      });
+      const rId = Number(rRes.lastInsertRowid);
+
+      // Empat titik, tiap segmen 45 detik.
+      // Titik 2: speed TINGGI (60 km/h) tapi hanya bergeser 10 m → harus IDLE.
+      // Titik 3: speed NOL tapi bergeser 200 m             → harus BERGERAK.
+      // Titik 4: speed nol, bergeser 0 m                   → harus IDLE.
+      const rows = [
+        { lat: -7.0000, lon: 108.0000, speed: 25, moved: 0,   idle: 0, t: 0 },
+        // ~10 m: 10/111000 derajat
+        { lat: -7.0000 - (10 / 111000), lon: 108.0000, speed: 60, moved: 10,  idle: 1, t: 45 },
+        // ~200 m ke selatan dari titik sebelumnya
+        { lat: -7.0000 - (210 / 111000), lon: 108.0000, speed: 0, moved: 200, idle: 0, t: 90 },
+        { lat: -7.0000 - (210 / 111000), lon: 108.0000, speed: 0, moved: 0,   idle: 1, t: 135 }
+      ];
+
+      const baseMs = new Date('2026-12-01T06:00:00Z').getTime();
+      for (const r of rows) {
+        db.recordPositionHistory.run({
+          event_id: evId,
+          rider_id: rId,
+          latitude: r.lat,
+          longitude: r.lon,
+          speed: r.speed,
+          distance_km: 0,
+          recorded_at: new Date(baseMs + r.t * 1000).toISOString(),
+          moved_m: r.moved,
+          is_idle: r.idle
+        });
+      }
+
+      const res = await fetch(`${baseUrl}/api/events/${evId}/results`);
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      const rider = data.results[0];
+
+      // Elapsed 135s. Segmen bergerak hanya segmen ke-3 (45s).
+      assert.equal(rider.elapsed_seconds, 135);
+      assert.equal(rider.moving_seconds, 45, 'Hanya segmen dengan pergeseran nyata yang dihitung bergerak');
+      assert.equal(rider.idle_seconds, 90);
+      assert.equal(rider.idle_time, '00:01:30');
+      assert.equal(rider.idle_pct, 66.7);
+
+      // Kecepatan tidak boleh mempengaruhi hasil sama sekali.
+      assert.equal(rider.avg_speed, undefined, 'avg_speed tidak lagi diekspos');
+    } finally {
+      db.db.prepare('DELETE FROM events WHERE id = ?').run(evId);
+    }
+  });
+
+  await t.test('campuran data lama (tanpa moved_m) dan baru tetap konsisten', async () => {
+    const evRes = db.createEvent.run({ name: 'Mixed Data Event', date: '2026-12-02' });
+    const evId = Number(evRes.lastInsertRowid);
+    try {
+      const rRes = db.createRider.run({
+        event_id: evId, bib: '402', name: 'Mixed Rider', pin: '4020'
+      });
+      const rId = Number(rRes.lastInsertRowid);
+
+      const baseMs = new Date('2026-12-02T06:00:00Z').getTime();
+
+      // Baris 1: gaya lama (moved_m NULL), dipakai sebagai titik acuan.
+      db.recordPositionHistory.run({
+        event_id: evId, rider_id: rId,
+        latitude: -7.0000, longitude: 108.0000, speed: 25, distance_km: 0,
+        recorded_at: new Date(baseMs).toISOString()
+      });
+      // Baris 2: gaya lama, bergeser ~278 m → fallback haversine menilai BERGERAK.
+      db.recordPositionHistory.run({
+        event_id: evId, rider_id: rId,
+        latitude: -7.0025, longitude: 108.0000, speed: 25, distance_km: 0.3,
+        recorded_at: new Date(baseMs + 45000).toISOString()
+      });
+      // Baris 3: gaya baru, idle (moved_m 0).
+      db.recordPositionHistory.run({
+        event_id: evId, rider_id: rId,
+        latitude: -7.0025, longitude: 108.0000, speed: 25, distance_km: 0.3,
+        recorded_at: new Date(baseMs + 90000).toISOString(),
+        moved_m: 0, is_idle: 1
+      });
+
+      const res = await fetch(`${baseUrl}/api/events/${evId}/results`);
+      const data = await res.json();
+      const rider = data.results[0];
+
+      assert.equal(rider.elapsed_seconds, 90);
+      assert.equal(rider.moving_seconds, 45, 'Baris lama dinilai lewat haversine, baris baru lewat is_idle');
+      assert.equal(rider.idle_seconds, 45);
     } finally {
       db.db.prepare('DELETE FROM events WHERE id = ?').run(evId);
     }

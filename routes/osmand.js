@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db/database');
+const ingest = require('../lib/telemetry-ingest');
 
 // Universal body parsers for Traccar Client / OsmAnd payloads (form-urlencoded, text, JSON)
 router.use(express.urlencoded({ extended: true, limit: '1mb' }));
@@ -15,15 +16,12 @@ try {
 }
 
 function calcHaversineKm(lat1, lon1, lat2, lon2) {
-  const R = 6371;
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return ingest.haversineKm(lat1, lon1, lat2, lon2);
 }
 
-// In-memory cache for last coordinates and odometer distance to prevent DB hammering
-const lastCoords = new Map(); // rider_id -> { lat, lon, totalKm, lastTime }
+// In-memory cache for last coordinates and odometer distance to prevent DB hammering.
+// Shape: rider_id -> { lat, lon, totalKm, lastTime, timeMs }
+const lastCoords = new Map();
 
 // Pre-compiled statements to avoid SQL re-preparation on every GPS ping
 const findRiderByEventStmt = db.db.prepare(`
@@ -48,8 +46,8 @@ const findRiderGlobalStmt = db.db.prepare(`
 `);
 
 const getAllRidersStmt = db.db.prepare('SELECT * FROM riders');
-const getLastDistanceByRiderStmt = db.db.prepare(
-  'SELECT distance_km FROM position_history WHERE rider_id = ? ORDER BY id DESC LIMIT 1'
+const getLastPositionByRiderStmt = db.db.prepare(
+  'SELECT latitude, longitude, distance_km, recorded_at FROM position_history WHERE rider_id = ? ORDER BY id DESC LIMIT 1'
 );
 
 /**
@@ -148,63 +146,83 @@ async function handleOsmandPosition(req, res) {
       return res.status(200).send('OK (Rider not found)');
     }
 
-    // Throttle writes per rider: minimum 1000ms between records
+    // Throttle writes per rider: minimum interval between records (default 1000ms)
     const now = Date.now();
     const prev = lastCoords.get(rider.id);
-    if (prev && now - prev.lastTime < 1000) {
+    if (prev && now - prev.lastTime < ingest.MIN_WRITE_INTERVAL_MS) {
       return res.status(200).send('OK (Throttled)');
     }
 
-    // Calculate speed: OsmAnd protocol in Traccar sends knots by default
+    // GPS accuracy gate: buang fix yang melenceng terlalu jauh agar peta & jarak bersih.
+    const accuracy = ingest.extractAccuracy(source);
+    if (!ingest.isAccuracyAcceptable(accuracy)) {
+      return res.status(200).send('OK (Low Accuracy)');
+    }
+
+    // Timestamp dinormalisasi (epoch detik / milidetik / ISO string)
+    const recordedAt = ingest.normalizeTimestamp(
+      source.timestamp || source.time,
+      new Date(now).toISOString()
+    );
+    const timeMs = new Date(recordedAt).getTime();
+
+    // Speed tetap dibaca untuk kompatibilitas data lama; tidak dipakai untuk idle.
     const rawSpeed = parseFloat(source.speed || 0);
-    // If rawSpeed > 70 it's likely already in km/h, otherwise convert knots to km/h (1 knot = 1.852 km/h)
     const speedKmh = rawSpeed > 70 ? rawSpeed : Math.round(rawSpeed * 1.852 * 10) / 10;
 
     // Battery percentage
     const rawBatt = source.batt || source.battery;
     const battPct = rawBatt != null ? Math.round(Number(rawBatt)) : null;
 
-    // Cumulative distance calculation
-    let totalDistKm = 0;
-    if (prev) {
-      const delta = calcHaversineKm(prev.lat, prev.lon, lat, lon);
-      if (delta >= 0.003 && delta < 2.0) {
-        totalDistKm = Math.round((prev.totalKm + delta) * 100) / 100;
-      } else {
-        totalDistKm = prev.totalKm;
-      }
-    } else {
+    // Titik pembanding: cache memori, atau baris terakhir di DB (setelah restart).
+    let base = prev;
+    if (!base) {
       try {
-        const lastRow = getLastDistanceByRiderStmt.get(rider.id);
-        totalDistKm = lastRow && lastRow.distance_km ? Number(lastRow.distance_km) : 0;
+        const lastRow = getLastPositionByRiderStmt.get(rider.id);
+        if (lastRow) {
+          base = {
+            lat: Number(lastRow.latitude),
+            lon: Number(lastRow.longitude),
+            totalKm: Number(lastRow.distance_km) || 0,
+            timeMs: new Date(lastRow.recorded_at).getTime()
+          };
+        }
       } catch (e) {
-        totalDistKm = 0;
+        base = null;
       }
     }
 
-    lastCoords.set(rider.id, { lat, lon, totalKm: totalDistKm, lastTime: now });
+    const prepared = ingest.preparePosition(base, {
+      lat,
+      lon,
+      accuracy,
+      recordedAt,
+      timeMs
+    });
 
-    // Timestamp
-    let recordedAt = new Date().toISOString();
-    const rawTime = source.timestamp || source.time;
-    if (rawTime) {
-      const numTime = Number(rawTime);
-      if (!isNaN(numTime)) {
-        // If seconds (10 digits), convert to ms
-        const ms = numTime < 10000000000 ? numTime * 1000 : numTime;
-        recordedAt = new Date(ms).toISOString();
-      }
+    // Titik ditolak (waktu mundur, gap terlalu besar, atau lompatan mustahil).
+    // Kembalikan 200 agar Traccar Client tidak melakukan retry yang menguras baterai.
+    if (!prepared) {
+      return res.status(200).send('OK (Rejected)');
     }
+
+    const totalDistKm = prepared.distance_km;
+
+    // Simpan ke cache memori sebagai titik valid terakhir
+    lastCoords.set(rider.id, { lat, lon, totalKm: totalDistKm, lastTime: now, timeMs });
 
     // 1. Record in position_history
     db.recordPositionHistory.run({
       event_id:    rider.event_id,
       rider_id:    rider.id,
-      latitude:    lat,
-      longitude:   lon,
+      latitude:    prepared.latitude,
+      longitude:   prepared.longitude,
       speed:       speedKmh,
-      distance_km: totalDistKm,
-      recorded_at: recordedAt
+      distance_km: prepared.distance_km,
+      recorded_at: prepared.recorded_at,
+      accuracy:    prepared.accuracy,
+      moved_m:     prepared.moved_m,
+      is_idle:     prepared.is_idle
     });
 
     // 2. Broadcast via WebSocket to all spectators on Live Map
@@ -214,12 +232,14 @@ async function handleOsmandPosition(req, res) {
         deviceId:    devId,
         rider_id:    rider.id,
         event_id:    rider.event_id,
-        latitude:    lat,
-        longitude:   lon,
+        latitude:    prepared.latitude,
+        longitude:   prepared.longitude,
         speed:       speedKmh,
         isKmh:       true,
-        distance_km: totalDistKm,
-        fixTime:     recordedAt,
+        distance_km: prepared.distance_km,
+        moved_m:     prepared.moved_m,
+        is_idle:     prepared.is_idle,
+        fixTime:     prepared.recorded_at,
         attributes:  battPct != null ? { batteryLevel: battPct } : {}
       };
       wsBroadcastFn(JSON.stringify({ positions: [wsPosition] }), rider.event_id);

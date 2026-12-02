@@ -1,6 +1,10 @@
 /**
  * CycloPon Rider Live Cockpit HUD (/rider/cockpit)
- * Mobile-first handlebar display with speedometer, telemetry, COT countdown, mini-map & SOS.
+ * Tampilan stang sepeda mobile-first: jarak, waktu bergerak, total idle,
+ * COT countdown, peringatan off-route, dan SOS.
+ *
+ * Catatan: cockpit ini sengaja TIDAK menampilkan kecepatan. Basis perhitungan
+ * adalah perpindahan nyata (jarak) dan waktu.
  */
 
 let cockpitActive = false;
@@ -14,6 +18,16 @@ let cockpitCotTimer = null;
 let audioCtx = null;
 let audioAlertEnabled = localStorage.getItem('cyclopon_cockpit_audio') !== 'false';
 const notifiedCpSet = new Set();
+
+/** Jarak dua koordinat dalam meter (great-circle). */
+function haversineMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 function playCheckpointChime() {
   if (!audioAlertEnabled) return;
@@ -259,7 +273,7 @@ async function renderRiderCockpit() {
           <div class="cockpit-stat-value" id="cockpitMovingTime" style="font-size:22px">
             00:00:00
           </div>
-          <div class="cockpit-stat-sub">Elapsed Time</div>
+          <div class="cockpit-stat-sub">Idle <span id="cockpitIdleTime">00:00:00</span></div>
         </div>
 
         <div class="cockpit-stat-box">
@@ -388,16 +402,18 @@ async function renderRiderCockpit() {
   let totalKm = 0;
   let currentLat = null;
   let currentLng = null;
-  let currentSpeed = 0;
-  let smoothedSpeed = 0;
-  let maxSpeed = 0;
-  let speedSamples = [];
   let coveredKm = 0;
   let totalGroundKm = null;
   let lastNearestIndex = null;
   let lastOdoLat = null;
   let lastOdoLng = null;
   let movingSeconds = 0;
+  // Idle dihitung dari jarak tempuh antar fix GPS, bukan dari kecepatan.
+  let idleSeconds = 0;
+  let lastMoveLat = null;
+  let lastMoveLng = null;
+  let lastMoveTimeMs = null;
+  const IDLE_THRESHOLD_M = 30;
   let currentBatteryLevel = null;
   let deviceBatteryManager = null;
   let batteryChangeHandler = null;
@@ -492,18 +508,21 @@ async function renderRiderCockpit() {
     Router.onUnmount(teardownRiderCockpit);
   }
 
-  // ── 3. Moving Time & Elapsed Clock ──
+  // ── 3. Moving & Idle Clock ──
+  // Durasi dihitung dari perpindahan nyata (lihat updateTelemetry), bukan dari kecepatan.
   const movingTimeEl = document.getElementById('cockpitMovingTime');
+  const idleTimeEl = document.getElementById('cockpitIdleTime');
+  const formatClock = (totalSec) => {
+    const hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+    const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+    const secs = String(totalSec % 60).padStart(2, '0');
+    return `${hrs}:${mins}:${secs}`;
+  };
   if (cockpitTimerInterval) clearInterval(cockpitTimerInterval);
   cockpitTimerInterval = setInterval(() => {
     if (!cockpitActive) return;
-    if (currentSpeed > 2.0) {
-      movingSeconds++;
-    }
-    const hrs = String(Math.floor(movingSeconds / 3600)).padStart(2, '0');
-    const mins = String(Math.floor((movingSeconds % 3600) / 60)).padStart(2, '0');
-    const secs = String(movingSeconds % 60).padStart(2, '0');
-    if (movingTimeEl) movingTimeEl.textContent = `${hrs}:${mins}:${secs}`;
+    if (movingTimeEl) movingTimeEl.textContent = formatClock(movingSeconds);
+    if (idleTimeEl) idleTimeEl.textContent = formatClock(idleSeconds);
   }, 1000);
 
   // ── 4. Fetch Event & Checkpoints & GPX ──
@@ -570,51 +589,29 @@ async function renderRiderCockpit() {
   cockpitCotTimer = setInterval(refreshCotStatus, 10000);
 
   // ── 5. Telemetry Update Handler ──
+  // Parameter speed dipertahankan agar pemanggil lama tetap valid, tetapi tidak dipakai:
+  // cockpit ini fokus pada pergerakan, jarak, dan idle.
   function updateTelemetry(lat, lng, speedKmh, batteryLevel = null, isKmh = true) {
     currentLat = lat;
     currentLng = lng;
 
-    // 1. Normalize speed (knots conversion, deadband <1.8km/h, and max 90km/h clamp)
-    const rawTarget = typeof normalizeSpeedKmh === 'function'
-      ? normalizeSpeedKmh(speedKmh, isKmh)
-      : (speedKmh < 1.8 ? 0 : Math.min(90, Math.max(0, Math.round((speedKmh || 0) * 10) / 10)));
-
-    // 2. Exponential Moving Average (EMA) Speed Smoothing
-    if (rawTarget === 0) {
-      smoothedSpeed = 0; // Immediate zero when stopping (no sluggish lag at lights)
-    } else if (smoothedSpeed === 0) {
-      smoothedSpeed = rawTarget; // Instant response on acceleration from standstill
-    } else {
-      // Responsive yet jitter-free smoothing filter
-      smoothedSpeed = (rawTarget * 0.45) + (smoothedSpeed * 0.55);
+    // Hitung perpindahan nyata sejak fix terakhir untuk menentukan bergerak / diam.
+    const nowMs = Date.now();
+    if (lastMoveLat != null && lastMoveLng != null && lastMoveTimeMs != null) {
+      const elapsedSec = Math.round((nowMs - lastMoveTimeMs) / 1000);
+      // Abaikan celah panjang (sinyal hilang) agar tidak dihitung sebagai waktu diam.
+      if (elapsedSec > 0 && elapsedSec <= 180) {
+        const movedM = haversineMeters(lastMoveLat, lastMoveLng, lat, lng);
+        if (movedM >= IDLE_THRESHOLD_M) {
+          movingSeconds += elapsedSec;
+        } else {
+          idleSeconds += elapsedSec;
+        }
+      }
     }
-    currentSpeed = Math.round(smoothedSpeed * 10) / 10;
-
-    if (currentSpeed > maxSpeed) maxSpeed = currentSpeed;
-    if (currentSpeed > 2.0) {
-      speedSamples.push(currentSpeed);
-      if (speedSamples.length > 300) speedSamples.shift();
-    }
-
-    // Garmin/Wahoo style Average Moving Speed (Distance / Moving Hours)
-    const movingHours = movingSeconds / 3600;
-    let avgSpeed = 0;
-    if (movingHours > (10 / 3600) && coveredKm > 0.05) {
-      avgSpeed = Math.round((coveredKm / movingHours) * 10) / 10;
-    } else if (speedSamples.length > 0) {
-      avgSpeed = Math.round((speedSamples.reduce((a, b) => a + b, 0) / speedSamples.length) * 10) / 10;
-    } else {
-      avgSpeed = currentSpeed;
-    }
-
-    // Update Speed Display
-    // Update Speed Display (safe if element removed)
-    const spdEl = document.getElementById('cockpitSpeedVal');
-    if (spdEl) spdEl.textContent = currentSpeed.toFixed(1);
-    const maxSpdEl = document.getElementById('cockpitMaxSpeed');
-    if (maxSpdEl) maxSpdEl.textContent = maxSpeed.toFixed(1);
-    const avgSpdEl = document.getElementById('cockpitAvgSpeed');
-    if (avgSpdEl) avgSpdEl.textContent = avgSpeed.toFixed(1);
+    lastMoveLat = lat;
+    lastMoveLng = lng;
+    lastMoveTimeMs = nowMs;
 
     // Battery Display with Multi-Format Normalization
     if (batteryLevel != null) {
@@ -658,14 +655,12 @@ async function renderRiderCockpit() {
     document.getElementById('cockpitCoordsSub').textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
 
     // Update OLED Dark Pocket Mode Display
-    const oledSpeed = document.getElementById('oledSpeedVal');
-    if (oledSpeed) oledSpeed.textContent = currentSpeed.toFixed(1);
     const oledDist = document.getElementById('oledDistVal');
     if (oledDist) {
       const hrs = String(Math.floor(movingSeconds / 3600)).padStart(2, '0');
       const mins = String(Math.floor((movingSeconds % 3600) / 60)).padStart(2, '0');
       const secs = String(movingSeconds % 60).padStart(2, '0');
-      oledDist.textContent = `${coveredKm.toFixed(1)} km • ${hrs}:${mins}:${secs}`;
+      oledDist.textContent = `${coveredKm.toFixed(1)} km • Gowes ${hrs}:${mins}:${secs}`;
     }
 
     // Off-Route Check (Sound-Only Alert, No Vibration)
@@ -701,10 +696,10 @@ async function renderRiderCockpit() {
     }
 
     // Checkpoint Calculation (simple progress fill towards next checkpoint)
-    updateCheckpointWidget(coveredKm, avgSpeed);
+    updateCheckpointWidget(coveredKm);
   }
 
-  function updateCheckpointWidget(currentCoveredKm, movingAvg) {
+  function updateCheckpointWidget(currentCoveredKm) {
     lastCoveredKm = currentCoveredKm;
     renderCotWidget(currentCoveredKm);
 
@@ -926,7 +921,8 @@ async function renderRiderCockpit() {
             rider_id: rider.id,
             latitude: pos.coords.latitude,
             longitude: pos.coords.longitude,
-            speed: currentSpeed,
+            // Cockpit tidak menghitung kecepatan; kirim 0 agar kolom warisan tetap terisi.
+            speed: 0,
             distance_km: coveredKm,
             battery: currentBatteryLevel,
             recorded_at: new Date().toISOString()

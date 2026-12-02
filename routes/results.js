@@ -11,7 +11,6 @@ const getHistoryStatsByEventStmt = db.db.prepare(`
     rider_id,
     COUNT(*) AS point_count,
     MAX(COALESCE(distance_km, 0)) AS max_distance_km,
-    AVG(CASE WHEN speed > 2 THEN speed END) AS avg_moving_speed,
     MIN(recorded_at) AS first_recorded_at,
     MAX(recorded_at) AS last_recorded_at
   FROM position_history
@@ -20,15 +19,16 @@ const getHistoryStatsByEventStmt = db.db.prepare(`
 `);
 
 const getHistoryTimingByEventStmt = db.db.prepare(`
-  SELECT rider_id, latitude, longitude, speed, recorded_at
+  SELECT rider_id, latitude, longitude, speed, moved_m, is_idle, recorded_at
   FROM position_history
   WHERE event_id = ?
   ORDER BY rider_id ASC, id ASC
 `);
 
 const MOVING_GAP_MAX_SEC = 180;
-const MOVING_SPEED_MIN_KMH = 2.0;
-const MOVING_SPEED_MAX_KMH = 90.0;
+// Ambang idle berbasis jarak (meter). Sumber utama `moved_m` dari ingest;
+// fallback haversine dipakai untuk baris lama yang belum punya kolom tersebut.
+const IDLE_THRESHOLD_M = Number(process.env.IDLE_THRESHOLD_M || 30);
 
 function haversineKm(lat1, lon1, lat2, lon2) {
   const R = 6371;
@@ -39,6 +39,15 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+/**
+ * Hitung total detik BERGERAK per rider.
+ *
+ * Basis keputusan adalah JARAK, bukan kecepatan:
+ * - Baris dengan `moved_m` terisi → pakai penanda `is_idle` dari ingest.
+ * - Baris lama tanpa `moved_m` → fallback haversine antar titik, dibandingkan
+ *   dengan IDLE_THRESHOLD_M.
+ * Kecepatan (`speed`) tidak dipakai sama sekali di sini.
+ */
 function computeMovingSecondsByRider(eventId) {
   const movingByRider = new Map();
   let lastRiderId = null;
@@ -56,15 +65,21 @@ function computeMovingSecondsByRider(eventId) {
 
     const dtSec = (tCur - prev.time) / 1000;
     if (dtSec > 0 && dtSec <= MOVING_GAP_MAX_SEC) {
-      const reportedSpeed = Number(row.speed);
-      let isMoving = Number.isFinite(reportedSpeed) && reportedSpeed > MOVING_SPEED_MIN_KMH;
-      if (!isMoving && Number.isFinite(prev.lat) && Number.isFinite(prev.lon) && Number.isFinite(row.latitude) && Number.isFinite(row.longitude)) {
-        const dKm = haversineKm(prev.lat, prev.lon, row.latitude, row.longitude);
-        const segKmh = (dKm / dtSec) * 3600;
-        if (dKm >= 0.015 && segKmh > MOVING_SPEED_MIN_KMH && segKmh <= MOVING_SPEED_MAX_KMH) {
-          isMoving = true;
+      let isMoving;
+
+      if (row.moved_m != null) {
+        // Jalur baru: ingest sudah menilai bergerak/diam dari jarak.
+        isMoving = Number(row.is_idle) !== 1;
+      } else {
+        // Jalur lama: nilai sendiri dari jarak antar titik.
+        isMoving = false;
+        if (Number.isFinite(prev.lat) && Number.isFinite(prev.lon) &&
+            Number.isFinite(row.latitude) && Number.isFinite(row.longitude)) {
+          const movedM = haversineKm(prev.lat, prev.lon, row.latitude, row.longitude) * 1000;
+          isMoving = movedM >= IDLE_THRESHOLD_M;
         }
       }
+
       if (isMoving) {
         movingByRider.set(row.rider_id, (movingByRider.get(row.rider_id) || 0) + dtSec);
       }
@@ -152,12 +167,6 @@ function calculateEventResults(eventId) {
     }
     distanceKm = Math.round(distanceKm * 10) / 10;
 
-    // Speed computation
-    let avgSpeed = 0;
-    if (historyStats && historyStats.avg_moving_speed != null) {
-      avgSpeed = Math.round(Number(historyStats.avg_moving_speed) * 10) / 10;
-    }
-
     // Time computation
     let elapsedSeconds = null;
     if (historyStats && historyStats.point_count >= 2) {
@@ -201,17 +210,16 @@ function calculateEventResults(eventId) {
       dnfReason = virtualDnf ? 'VIRTUAL_COT' : 'INCOMPLETE';
     }
 
-    // If speed is still 0 but we have distance & time
-    if (avgSpeed === 0 && distanceKm > 0 && elapsedSeconds && elapsedSeconds > 0) {
-      avgSpeed = Math.round((distanceKm / (elapsedSeconds / 3600)) * 10) / 10;
-    }
-
     let movingSeconds = null;
-    let stopSeconds = null;
+    let idleSeconds = null;
     if (historyStats && historyStats.point_count >= 2 && elapsedSeconds && elapsedSeconds > 0) {
       movingSeconds = Math.min(elapsedSeconds, Math.round(rawMovingByRider.get(rider.id) || 0));
-      stopSeconds = Math.max(0, elapsedSeconds - movingSeconds);
+      idleSeconds = Math.max(0, elapsedSeconds - movingSeconds);
     }
+
+    const idlePct = (idleSeconds != null && elapsedSeconds > 0)
+      ? Math.round((idleSeconds / elapsedSeconds) * 1000) / 10
+      : null;
 
     return {
       rider_id: rider.id,
@@ -230,10 +238,13 @@ function calculateEventResults(eventId) {
       elapsed_time: formatDuration(elapsedSeconds),
       moving_seconds: movingSeconds,
       moving_time: formatDuration(movingSeconds),
-      stop_seconds: stopSeconds,
-      stop_time: formatDuration(stopSeconds),
+      idle_seconds: idleSeconds,
+      idle_time: formatDuration(idleSeconds),
+      idle_pct: idlePct,
+      // Alias lama agar konsumen yang belum diperbarui tetap berfungsi.
+      stop_seconds: idleSeconds,
+      stop_time: formatDuration(idleSeconds),
       distance_km: distanceKm,
-      avg_speed: avgSpeed,
       checkpoints_cleared: clearedCpCount,
       pending_verification_count: pendingVerifyCount,
       total_checkpoints: totalCps,
