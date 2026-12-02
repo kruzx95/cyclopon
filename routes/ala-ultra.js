@@ -376,13 +376,16 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
       // Section 5: Persetujuan Peserta
       const termsAgreed = cleanStr(body.terms_agreed, 40);
       const mediaConsent = cleanStr(body.media_consent, 30);
-      const partnerDataConsent = cleanStr(body.partner_data_consent, 30) || 'Tidak berlaku';
+      const partnerDataConsent = cleanStr(body.partner_data_consent, 30);
 
       if (termsAgreed !== 'Saya menyatakan setuju.') {
         return fail(400, 'Persetujuan seluruh ketentuan merupakan syarat wajib pendaftaran.');
       }
       if (!['Bersedia', 'Tidak bersedia'].includes(mediaConsent)) {
         return fail(400, 'Pilihan persetujuan dokumentasi wajib dipilih.');
+      }
+      if (!['Saya bersedia', 'Saya tidak bersedia'].includes(partnerDataConsent)) {
+        return fail(400, 'Pilihan persetujuan penggunaan dan pembagian data peserta wajib dipilih.');
       }
 
       // Section 6: Data Pembayaran
