@@ -156,7 +156,6 @@ function renderAlaUltraRegisterPage() {
       medical_conditions: '',
       terms_agreed: '',
       media_consent: '',
-      partner_data_consent: '',
       payer_account_name: '',
       payment_amount: '',
       payment_date: ''
@@ -420,7 +419,7 @@ function renderAlaUltraRegisterPage() {
                 <span class="aau-tier-price mono">${escapeHtml(formatTierPrice(cfg?.regular_bid_price, '350000'))}</span>
               </div>
               <p class="aau-tier-period">${escapeHtml(cfg?.regular_bid_period_label || 'Periode 16 Desember 2026 - 7 Januari 2027.')}</p>
-              <p class="aau-tier-benefit">${escapeHtml(cfg?.regular_bid_benefit || 'Special benefit dari Mandiri Taspen: rekening tabungan dengan saldo awal Rp100.000 untuk 10 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.')}</p>
+              ${cfg?.regular_bid_benefit ? `<p class="aau-tier-benefit">${escapeHtml(cfg.regular_bid_benefit)}</p>` : ''}
             </div>
           </div>
 
@@ -726,51 +725,6 @@ function renderAlaUltraRegisterPage() {
               `).join('')}
             </div>
           </fieldset>
-
-          <div class="aau-waiver-box aau-partner-consent-box">
-            <h3 class="aau-consent-heading">PERSETUJUAN PENGGUNAAN DAN PEMBAGIAN DATA PESERTA</h3>
-            <p>
-              Dalam rangka penyelenggaraan ALA-ALA ULTRA 2027 dan kerja sama dengan <strong>Bank Mandiri Taspen sebagai Main Partner</strong>, panitia memberikan pilihan kepada peserta untuk menyetujui penggunaan dan penyampaian sebagian data pendaftaran kepada Bank Mandiri Taspen.
-            </p>
-            <p style="margin:8px 0 4px">Data yang dapat disampaikan meliputi:</p>
-            <ul class="aau-consent-list">
-              <li>Nama lengkap.</li>
-              <li>Nomor telepon/WhatsApp.</li>
-              <li>Alamat email.</li>
-              <li>Kota domisili.</li>
-              <li>Pekerjaan, profesi, atau bidang usaha.</li>
-            </ul>
-            <p>
-              Data tersebut dapat digunakan oleh Bank Mandiri Taspen untuk memperkenalkan produk dan layanan perbankan, menyampaikan informasi dan penawaran produk, serta melakukan komunikasi dan tindak lanjut pemasaran kepada peserta melalui telepon, WhatsApp, atau email.
-            </p>
-            <p>
-              Penyampaian data kepada Bank Mandiri Taspen hanya dilakukan bagi peserta yang memberikan persetujuan.
-            </p>
-            <p>
-              <strong>Persetujuan ini bersifat sukarela dan terpisah dari persyaratan pendaftaran event.</strong> Peserta yang tidak memberikan persetujuan tetap dapat melakukan pendaftaran dan mengikuti ALA-ALA ULTRA 2027 tanpa kehilangan hak sebagai peserta.
-            </p>
-            <p>
-              Data peserta akan diproses secara terbatas sesuai tujuan yang disampaikan, dijaga kerahasiaannya, dan dikelola sesuai ketentuan Pelindungan Data Pribadi yang berlaku.
-            </p>
-            <p style="margin-bottom:0">
-              Persetujuan dapat ditarik kembali melalui kontak resmi panitia atau kanal layanan Bank Mandiri Taspen sesuai mekanisme yang berlaku.
-            </p>
-          </div>
-
-          <fieldset class="aau-radio-group">
-            <legend>
-              <strong>KONFIRMASI PERSETUJUAN</strong><br>
-              Dengan memilih salah satu jawaban berikut, saya menyatakan telah membaca dan memahami informasi mengenai penggunaan serta penyampaian data pribadi tersebut. <span class="aau-req">*</span>
-            </legend>
-            <div class="aau-radio-grid">
-              ${['Saya bersedia', 'Saya tidak bersedia'].map(opt => `
-                <label class="aau-radio-option">
-                  <input type="radio" name="partner_data_consent" value="${opt}" ${f.partner_data_consent === opt ? 'checked' : ''} required>
-                  <span>${opt}</span>
-                </label>
-              `).join('')}
-            </div>
-          </fieldset>
         </div>
       `;
     }
@@ -815,7 +769,7 @@ function renderAlaUltraRegisterPage() {
             <strong>Early Bid (${escapeHtml(formatTierPrice(cfg.early_bid_price, '250000'))}):</strong> ${escapeHtml(cfg.early_bid_period_label || 'Periode sampai 15 Desember 2026.')} ${escapeHtml(cfg.early_bid_benefit || 'Bonus jersey resmi event untuk pendaftar Early Bid (pilihan ukuran L atau XL).')}
           </div>
           <div class="aau-payment-tier-row">
-            <strong>Regular Bid (${escapeHtml(formatTierPrice(cfg.regular_bid_price, '350000'))}):</strong> ${escapeHtml(cfg.regular_bid_period_label || 'Periode 16 Desember 2026 - 7 Januari 2027.')} ${escapeHtml(cfg.regular_bid_benefit || 'Special benefit dari Mandiri Taspen: rekening tabungan dengan saldo awal Rp100.000 untuk 10 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.')}
+            <strong>Regular Bid (${escapeHtml(formatTierPrice(cfg?.regular_bid_price, '350000'))}):</strong> ${escapeHtml(cfg?.regular_bid_period_label || 'Periode 16 Desember 2026 - 7 Januari 2027.')}${cfg?.regular_bid_benefit ? ` ${escapeHtml(cfg.regular_bid_benefit)}` : ''}
           </div>
         </div>
       </div>
@@ -944,7 +898,6 @@ function renderAlaUltraRegisterPage() {
         return null;
       }
       if (!f.media_consent) return 'Pilih persetujuan dokumentasi terlebih dahulu.';
-      if (!f.partner_data_consent) return 'Pilih konfirmasi persetujuan penggunaan dan pembagian data peserta terlebih dahulu.';
     } else if (state.step === 6) {
       if (!f.payer_account_name.trim()) return 'Nama pemilik rekening pengirim wajib diisi.';
       const amt = Number(f.payment_amount);
@@ -1116,7 +1069,6 @@ function renderAlaUltraRegisterPage() {
         medical_conditions: 'Tidak ada',
         terms_agreed: 'Saya menyatakan setuju.',
         media_consent: 'Bersedia',
-        partner_data_consent: 'Saya bersedia',
         payer_account_name: 'Budi Santoso',
         payment_amount: '250000',
         payment_date: '2026-12-01'

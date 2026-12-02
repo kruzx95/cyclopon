@@ -178,7 +178,7 @@ db.exec(`
     early_bid_jersey_sizes TEXT DEFAULT 'L, XL',
     regular_bid_price TEXT DEFAULT '350000',
     regular_bid_period_label TEXT DEFAULT 'Periode 16 Desember 2026 - 7 Januari 2027.',
-    regular_bid_benefit TEXT DEFAULT 'Special benefit dari Mandiri Taspen: rekening tabungan dengan saldo awal Rp100.000 untuk 10 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.',
+    regular_bid_benefit TEXT DEFAULT '',
     updated_at      TEXT DEFAULT (datetime('now'))
   );
   INSERT OR IGNORE INTO ala_ultra_config (id) VALUES (1);
@@ -330,7 +330,8 @@ try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN early_bid_jersey_enabled 
 try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN early_bid_jersey_sizes TEXT DEFAULT 'L, XL';"); } catch (e) {}
 try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN regular_bid_price TEXT DEFAULT '350000';"); } catch (e) {}
 try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN regular_bid_period_label TEXT DEFAULT 'Periode 16 Desember 2026 - 7 Januari 2027.';"); } catch (e) {}
-try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN regular_bid_benefit TEXT DEFAULT 'Special benefit dari Mandiri Taspen: rekening tabungan dengan saldo awal Rp100.000 untuk 10 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.';"); } catch (e) {}
+try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN regular_bid_benefit TEXT DEFAULT '';"); } catch (e) {}
+try { db.exec("UPDATE ala_ultra_config SET regular_bid_benefit = '' WHERE regular_bid_benefit LIKE '%rekening tabungan dengan saldo awal Rp100.000%';"); } catch (e) {}
 
 // ── Migrations for ala_ultra_registrations (occupation, jersey_size & Mandiri Taspen data consent) ──
 try { db.exec("ALTER TABLE ala_ultra_registrations ADD COLUMN occupation TEXT;"); } catch (e) {}

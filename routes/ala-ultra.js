@@ -132,7 +132,7 @@ const DEFAULT_TIER_CONFIG = {
   early_bid_jersey_sizes: 'L, XL',
   regular_bid_price: '350000',
   regular_bid_period_label: 'Periode 16 Desember 2026 - 7 Januari 2027.',
-  regular_bid_benefit: 'Special benefit dari Mandiri Taspen: rekening tabungan dengan saldo awal Rp100.000 untuk 10 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.'
+  regular_bid_benefit: ''
 };
 
 function parseJerseySizes(raw) {
@@ -174,7 +174,7 @@ function normalizeTierConfig(cfg = {}) {
     early_bid_jersey_options: jerseySizesList,
     regular_bid_price: cleanStr(cfg.regular_bid_price, 60) || DEFAULT_TIER_CONFIG.regular_bid_price,
     regular_bid_period_label: cleanStr(cfg.regular_bid_period_label, 160) || DEFAULT_TIER_CONFIG.regular_bid_period_label,
-    regular_bid_benefit: cleanStr(cfg.regular_bid_benefit, 500) || DEFAULT_TIER_CONFIG.regular_bid_benefit
+    regular_bid_benefit: cfg.regular_bid_benefit != null ? cleanStr(cfg.regular_bid_benefit, 500) : DEFAULT_TIER_CONFIG.regular_bid_benefit
   };
 }
 
@@ -376,16 +376,13 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
       // Section 5: Persetujuan Peserta
       const termsAgreed = cleanStr(body.terms_agreed, 40);
       const mediaConsent = cleanStr(body.media_consent, 30);
-      const partnerDataConsent = cleanStr(body.partner_data_consent, 30);
+      const partnerDataConsent = cleanStr(body.partner_data_consent, 30) || 'Tidak berlaku';
 
       if (termsAgreed !== 'Saya menyatakan setuju.') {
         return fail(400, 'Persetujuan seluruh ketentuan merupakan syarat wajib pendaftaran.');
       }
       if (!['Bersedia', 'Tidak bersedia'].includes(mediaConsent)) {
         return fail(400, 'Pilihan persetujuan dokumentasi wajib dipilih.');
-      }
-      if (!['Saya bersedia', 'Saya tidak bersedia'].includes(partnerDataConsent)) {
-        return fail(400, 'Pilihan persetujuan penggunaan dan pembagian data peserta wajib dipilih.');
       }
 
       // Section 6: Data Pembayaran
@@ -626,7 +623,7 @@ function handleUpdateConfig(req, res) {
     early_bid_jersey_sizes: earlyBidJerseySizes,
     regular_bid_price: pickText('regular_bid_price', 60) || DEFAULT_TIER_CONFIG.regular_bid_price,
     regular_bid_period_label: pickText('regular_bid_period_label', 160) || DEFAULT_TIER_CONFIG.regular_bid_period_label,
-    regular_bid_benefit: pickText('regular_bid_benefit', 500) || DEFAULT_TIER_CONFIG.regular_bid_benefit
+    regular_bid_benefit: hasBodyField(body, 'regular_bid_benefit') ? (cleanStr(body.regular_bid_benefit, 500) || '') : (existing.regular_bid_benefit ?? '')
   });
 
   const updated = db.getAlaUltraConfig.get();

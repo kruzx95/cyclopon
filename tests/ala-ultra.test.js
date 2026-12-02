@@ -56,7 +56,6 @@ function buildValidFormData(overrides = {}, includeProof = true) {
     medical_conditions: 'Tidak ada',
     terms_agreed: 'Saya menyatakan setuju.',
     media_consent: 'Bersedia',
-    partner_data_consent: 'Saya tidak bersedia',
     payer_account_name: 'Raka Pratama',
     payment_amount: '250000',
     payment_date: '2026-11-30',
@@ -235,12 +234,6 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
     });
     assert.equal(missingProof.status, 400);
 
-    const missingPartnerConsent = await fetch(`${baseUrl}/api/ala-ultra/register`, {
-      method: 'POST',
-      body: buildValidFormData({ partner_data_consent: '' })
-    });
-    assert.equal(missingPartnerConsent.status, 400);
-
     const missingOccupation = await fetch(`${baseUrl}/api/ala-ultra/register`, {
       method: 'POST',
       body: buildValidFormData({ occupation: '' })
@@ -271,7 +264,6 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
         occupation: 'Wiraswasta',
         jersey_size: 'XL',
         media_consent: 'Tidak bersedia',
-        partner_data_consent: 'Saya bersedia',
         strava_profile_url: 'https://www.strava.com/athletes/budirider',
         strava_activity_url: 'https://strava.app.link/Ride2026Abc'
       })
@@ -370,10 +362,8 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
     assert.match(dataXml, /Undangan Grup WA/);
     assert.match(dataXml, /Pekerjaan \/ Profesi/);
     assert.match(dataXml, /Ukuran Jersey/);
-    assert.match(dataXml, /Persetujuan Data Mandiri Taspen/);
     assert.match(dataXml, /Wiraswasta/);
     assert.match(dataXml, /XL/);
-    assert.match(dataXml, /Saya bersedia/);
     assert.match(dataXml, /TOTAL PENDAFTAR/);
     assert.match(dataXml, /<mergeCell /, 'grouped header bands should be merged');
     assert.match(dataXml, /<pane[^>]*state="frozen"/, 'data sheet should freeze the header rows');
@@ -442,13 +432,12 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
     assert.match(regPage, /ALA-ALA ULTRA 2027 - FORMULIR PENDAFTARAN PESERTA/);
     assert.match(regPage, /SECTION 4 - KESELAMATAN DAN PERLENGKAPAN/);
     assert.match(regPage, /3\. Apakah ada kondisi kesehatan/);
-    assert.match(regPage, /PERSETUJUAN PENGGUNAAN DAN PEMBAGIAN DATA PESERTA/);
-    assert.match(regPage, /Saya bersedia/);
-    assert.match(regPage, /Saya tidak bersedia/);
+    assert.equal(/PERSETUJUAN PENGGUNAAN DAN PEMBAGIAN DATA PESERTA|partner_data_consent/.test(regPage), false, 'ala-ultra-register.js must not show partner data sharing consent');
     assert.match(regPage, /TERIMA KASIH TELAH MENDAFTAR ALA-ALA ULTRA 2027!/);
     assert.match(regPage, /Bonus jersey resmi event/);
     assert.match(regPage, /name="jersey_size"/);
     assert.match(regPage, /9\. Pekerjaan, profesi, atau bidang usaha <span class="aau-req">\*<\/span>/);
+    assert.equal(/rekening tabungan|saldo awal Rp100\.000/i.test(regPage), false, 'ala-ultra-register.js must not show legacy Regular Bid savings benefit');
 
     const adminSidebarSrc = fs.readFileSync(path.join(ROOT, 'public/js/pages/admin-dashboard.js'), 'utf8');
     assert.match(adminSidebarSrc, /href="\/winata\/ala-ultra"[\s\S]*?ALA-ALA ULTRA/);
@@ -500,7 +489,7 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
         early_bid_jersey_sizes: origConfig.early_bid_jersey_sizes ?? 'L, XL',
         regular_bid_price: origConfig.regular_bid_price ?? '350000',
         regular_bid_period_label: origConfig.regular_bid_period_label ?? 'Periode 16 Desember 2026 - 7 Januari 2027.',
-        regular_bid_benefit: origConfig.regular_bid_benefit ?? 'Special benefit dari Mandiri Taspen: rekening tabungan dengan saldo awal Rp100.000 untuk 10 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.'
+        regular_bid_benefit: origConfig.regular_bid_benefit ?? ''
       });
     }
     await new Promise(resolve => server.close(resolve));
