@@ -1078,7 +1078,19 @@ function renderAlaUltraRegisterPage() {
         method: 'POST',
         body: fd
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data = null;
+      try {
+        data = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        data = null;
+      }
+      if (!data) {
+        if (res.status === 413) {
+          throw new Error('Ukuran berkas bukti transfer melebihi batas server (maks 10 MB). Silakan pilih atau screenshot ulang.');
+        }
+        throw new Error('Koneksi ke server sempat terputus atau sedang restart. Data Anda masih tersimpan, silakan kirim ulang.');
+      }
       if (!res.ok || !data.success) {
         throw new Error(data.error || 'Pendaftaran gagal dikirim. Periksa kembali data Anda.');
       }
@@ -1643,7 +1655,9 @@ function renderAlaUltraRegisterPage() {
       if (!file) return;
       const ext = '.' + (file.name.split('.').pop() || '').toLowerCase();
       if (!['.jpg', '.jpeg', '.png', '.pdf'].includes(ext)) {
-        state.errorMsg = 'Format file bukti transfer harus JPG, PNG, atau PDF.';
+        state.errorMsg = (ext === '.heic' || ext === '.heif')
+          ? 'Format foto iPhone (.HEIC) tidak didukung. Pilih foto lewat Perpustakaan Foto (bukan app Files) atau pakai tangkapan layar (PNG/JPG).'
+          : 'Format file bukti transfer harus JPG, PNG, atau PDF.';
         e.target.value = '';
         render();
         return;
@@ -1756,11 +1770,23 @@ function renderAlaUltraRegisterPage() {
       if (!res.ok) return;
       const fresh = await res.json();
       syncClockOffset(fresh);
-      if (JSON.stringify(stripClockField(fresh)) !== JSON.stringify(stripClockField(state.config))) {
+      const prev = state.config;
+      if (JSON.stringify(stripClockField(fresh)) !== JSON.stringify(stripClockField(prev))) {
+        const criticalChanged = !prev ||
+          prev.can_register !== fresh.can_register ||
+          prev.effective_status !== fresh.effective_status ||
+          prev.early_bid_active !== fresh.early_bid_active ||
+          prev.early_bid_jersey_active !== fresh.early_bid_jersey_active ||
+          prev.early_bid_price !== fresh.early_bid_price ||
+          prev.regular_bid_price !== fresh.regular_bid_price ||
+          prev.open_at_epoch_ms !== fresh.open_at_epoch_ms;
         syncInputsFromDom();
         state.config = fresh;
         if (fresh.can_register) stopOpenCountdownTimer();
-        render();
+        // Avoid replacing Step 6 file input DOM on background count-only changes (e.g. returning from iOS photo picker)
+        if (criticalChanged || state.step !== 6) {
+          render();
+        }
       }
     } catch {}
   }

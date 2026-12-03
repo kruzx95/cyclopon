@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cyclopon-v186';
+const CACHE_NAME = 'cyclopon-v187';
 
 // Core shell assets to cache on install
 const SHELL_ASSETS = [
