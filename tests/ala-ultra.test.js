@@ -601,6 +601,7 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
     assert.match(adminAauSrc, /id="btnDownloadAauQrPoster"/);
     assert.match(adminAauSrc, /id="btnDownloadAauQrPlain"/);
     assert.match(adminAauSrc, /id="btnCopyAauShareUrl"/);
+    assert.match(adminAauSrc, /formatWibTimestamp/);
 
     const swSrc = fs.readFileSync(path.join(ROOT, 'public/sw.js'), 'utf8');
     assert.match(swSrc, /if \(request\.method !== 'GET'\) return;/);

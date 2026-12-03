@@ -24,6 +24,15 @@ async function renderAdminAlaUltra() {
       .replace(/'/g, '&#39;');
   };
 
+  const formatWibTimestamp = (value) => {
+    if (!value) return '-';
+    if (typeof formatSosTime === 'function') {
+      const formatted = formatSosTime(value, true);
+      if (formatted && formatted !== '-') return `${formatted} WIB`;
+    }
+    return String(value).slice(0, 16);
+  };
+
   const state = {
     activeTab: 'registrations', // 'registrations' | 'settings'
     loading: true,
@@ -254,7 +263,7 @@ async function renderAdminAlaUltra() {
   function openDetailModal(reg) {
     const items = [
       ['Nomor Registrasi', reg.reg_code],
-      ['Waktu Daftar', reg.created_at],
+      ['Waktu Daftar', formatWibTimestamp(reg.created_at)],
       ['Nama Lengkap (KTP)', reg.full_name],
       ['Tanggal Lahir', reg.birth_date],
       ['Jenis Kelamin', reg.gender],
@@ -428,7 +437,7 @@ async function renderAdminAlaUltra() {
         <tr data-reg-id="${r.id}">
           <td class="aau-cell-reg">
             <strong style="font-family:var(--font-mono);font-size:12.5px;color:#0D1117">${escapeHtml(r.reg_code)}</strong>
-            <div style="font-size:11px;color:#475569">${escapeHtml((r.created_at || '').slice(0, 16))}</div>
+            <div style="font-size:11px;color:#475569">${escapeHtml(formatWibTimestamp(r.created_at))}</div>
             ${syncedBadge}
           </td>
           <td class="aau-cell-participant">
