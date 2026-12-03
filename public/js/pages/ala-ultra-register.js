@@ -1706,6 +1706,7 @@ function renderAlaUltraRegisterPage() {
     if (!targetMs) return;
 
     let refreshCooldown = 0;
+    let pollCounter = 0;
     const tick = () => {
       const el = document.getElementById('aauOpenCountdownVal');
       const serverNowMs = Date.now() + (state.clockOffsetMs || 0);
@@ -1719,6 +1720,10 @@ function renderAlaUltraRegisterPage() {
           refreshCooldown--;
         }
         return;
+      }
+      pollCounter++;
+      if (pollCounter % 15 === 0) {
+        refreshConfigQuietly();
       }
       if (!el) return;
       const hrs = Math.floor(diffSec / 3600);

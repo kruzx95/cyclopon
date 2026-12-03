@@ -451,6 +451,41 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
     });
     assert.equal(earlySubmitRes.status, 403);
 
+    // Admin can manually force-open the gate before scheduled WIB open time
+    const forceOpenRes = await fetch(`${baseUrl}/api/admin/ala-ultra/config`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${adminToken}`,
+        'x-enforce-auth': '1'
+      },
+      body: JSON.stringify({ gate_mode: 'manual_open' })
+    });
+    assert.equal(forceOpenRes.status, 200);
+    const forceOpenData = await forceOpenRes.json();
+    assert.equal(forceOpenData.config.manual_open_override, true);
+
+    const forceOpenInfo = await (await fetch(`${baseUrl}/api/ala-ultra/info`)).json();
+    assert.equal(forceOpenInfo.effective_status, 'open');
+    assert.equal(forceOpenInfo.can_register, true);
+    assert.equal(forceOpenInfo.manual_open_override, true);
+    assert.equal(forceOpenInfo.is_not_open_yet, false);
+
+    // Switching back to auto schedule re-engages future WIB gate lock
+    await fetch(`${baseUrl}/api/admin/ala-ultra/config`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${adminToken}`,
+        'x-enforce-auth': '1'
+      },
+      body: JSON.stringify({ gate_mode: 'auto' })
+    });
+    const reLockedInfo = await (await fetch(`${baseUrl}/api/ala-ultra/info`)).json();
+    assert.equal(reLockedInfo.effective_status, 'not_open_yet');
+    assert.equal(reLockedInfo.can_register, false);
+    assert.equal(reLockedInfo.manual_open_override, false);
+
     const cutoffRes = await fetch(`${baseUrl}/api/admin/ala-ultra/config`, {
       method: 'PUT',
       headers: {
@@ -547,6 +582,7 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
       db.updateAlaUltraConfig.run({
         linked_event_id: origConfig.linked_event_id ?? null,
         is_open: origConfig.is_open ?? 1,
+        manual_open_override: origConfig.manual_open_override ?? 0,
         open_date: origConfig.open_date ?? '2026-12-03',
         open_time: origConfig.open_time ?? '17:00',
         close_date: origConfig.close_date ?? null,

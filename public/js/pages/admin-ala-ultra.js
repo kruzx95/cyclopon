@@ -663,8 +663,11 @@ async function renderAdminAlaUltra() {
 
   function readSettingsFormValues() {
     if (!document.getElementById('aauConfigForm')) return null;
+    const gateMode = document.getElementById('cfgIsOpen').value;
     return {
-      is_open: document.getElementById('cfgIsOpen').value === '1',
+      gate_mode: gateMode,
+      is_open: gateMode !== 'closed',
+      manual_open_override: gateMode === 'manual_open',
       linked_event_id: document.getElementById('cfgLinkedEvent').value || null,
       open_date: document.getElementById('cfgOpenDate').value,
       open_time: document.getElementById('cfgOpenTime').value || null,
@@ -704,6 +707,8 @@ async function renderAdminAlaUltra() {
       ? formatSosTime(saved.updated_at, true)
       : (saved.updated_at || '-');
 
+    const gateModeVal = cfg.gate_mode || (!cfg.is_open ? 'closed' : (cfg.manual_open_override ? 'manual_open' : 'auto'));
+
     bodyEl.innerHTML = `
       <form class="card" id="aauConfigForm">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #E5E7EB;padding-bottom:12px;margin-bottom:18px">
@@ -724,9 +729,11 @@ async function renderAdminAlaUltra() {
           <div class="form-group">
             <label for="cfgIsOpen">Status Formulir Pendaftaran</label>
             <select class="input" id="cfgIsOpen">
-              <option value="1" ${cfg.is_open ? 'selected' : ''}>Dibuka (Menerima Pendaftaran)</option>
-              <option value="0" ${!cfg.is_open ? 'selected' : ''}>Ditutup Sementara</option>
+              <option value="auto" ${gateModeVal === 'auto' ? 'selected' : ''}>Dibuka Sesuai Jadwal Otomatis (WIB)</option>
+              <option value="manual_open" ${gateModeVal === 'manual_open' ? 'selected' : ''}>Buka Gate Manual Sekarang (Abaikan Jam Gate)</option>
+              <option value="closed" ${gateModeVal === 'closed' ? 'selected' : ''}>Ditutup Sementara</option>
             </select>
+            <div style="font-size:11px;color:#4B5563;margin-top:4px">Pilih <strong>Buka Gate Manual Sekarang</strong> sebagai antisipasi jika ingin membuka formulir sebelum jam jadwal otomatis WIB.</div>
           </div>
 
           <div class="form-group">

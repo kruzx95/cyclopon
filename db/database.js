@@ -154,6 +154,7 @@ db.exec(`
     id              INTEGER PRIMARY KEY CHECK (id = 1),
     linked_event_id INTEGER REFERENCES events(id) ON DELETE SET NULL,
     is_open         INTEGER NOT NULL DEFAULT 1,
+    manual_open_override INTEGER NOT NULL DEFAULT 0,
     open_date       TEXT DEFAULT '2026-12-03',
     open_time       TEXT DEFAULT '17:00',
     close_date      TEXT,
@@ -336,6 +337,7 @@ try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN regular_bid_benefit TEXT 
 try { db.exec("UPDATE ala_ultra_config SET regular_bid_benefit = '' WHERE regular_bid_benefit LIKE '%rekening tabungan dengan saldo awal Rp100.000%';"); } catch (e) {}
 try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN open_time TEXT DEFAULT '17:00';"); } catch (e) {}
 try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN early_bid_quota INTEGER DEFAULT 20;"); } catch (e) {}
+try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN manual_open_override INTEGER NOT NULL DEFAULT 0;"); } catch (e) {}
 try { db.exec("UPDATE ala_ultra_config SET open_date = '2026-12-03', open_time = '17:00' WHERE id = 1 AND open_date = '2026-11-30';"); } catch (e) {}
 try { db.exec("UPDATE ala_ultra_config SET early_bid_period_label = 'Periode: Sampai 15 Desember 2026' WHERE early_bid_period_label = 'Periode sampai 15 Desember 2026.';"); } catch (e) {}
 try { db.exec("UPDATE ala_ultra_config SET early_bid_benefit = 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.' WHERE early_bid_benefit LIKE 'Bonus jersey resmi event%';"); } catch (e) {}
@@ -533,6 +535,7 @@ module.exports = {
     UPDATE ala_ultra_config
     SET linked_event_id=@linked_event_id,
         is_open=@is_open,
+        manual_open_override=@manual_open_override,
         open_date=@open_date,
         open_time=@open_time,
         close_date=@close_date,

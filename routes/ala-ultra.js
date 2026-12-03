@@ -224,11 +224,12 @@ function normalizeTierConfig(cfg = {}) {
 
 function computeRegistrationAvailability(cfg, activeCount) {
   const isOpenFlag = Number(cfg?.is_open ?? 1) === 1;
+  const manualOpenOverride = Number(cfg?.manual_open_override ?? 0) === 1;
   const maxQuota = cfg?.max_quota != null && Number(cfg.max_quota) > 0 ? Number(cfg.max_quota) : null;
   const closeDate = cfg?.close_date ? String(cfg.close_date).trim() : null;
   const todayWib = getJakartaDateYmd();
   const openAtEpochMs = getOpenAtEpochMs(cfg);
-  const isNotOpenYet = !!(openAtEpochMs != null && Date.now() < openAtEpochMs);
+  const isNotOpenYet = !manualOpenOverride && !!(openAtEpochMs != null && Date.now() < openAtEpochMs);
 
   const isExpired = !!(closeDate && /^\d{4}-\d{2}-\d{2}$/.test(closeDate) && todayWib > closeDate);
   const isQuotaFull = !!(maxQuota && activeCount >= maxQuota);
@@ -242,6 +243,7 @@ function computeRegistrationAvailability(cfg, activeCount) {
   return {
     effective_status: status,
     can_register: status === 'open',
+    manual_open_override: manualOpenOverride,
     is_not_open_yet: isNotOpenYet,
     open_at_epoch_ms: openAtEpochMs,
     is_quota_full: isQuotaFull,
@@ -563,7 +565,8 @@ adminRouter.get('/config', (_req, res) => {
       event_elevation: cfg.event_elevation || '2.200 Meter',
       event_location: cfg.event_location || 'Tasikmalaya',
       ...normalizeTierConfig(cfg),
-      is_open: Number(cfg.is_open) === 1
+      is_open: Number(cfg.is_open) === 1,
+      manual_open_override: Number(cfg.manual_open_override ?? 0) === 1
     },
     events
   });
@@ -587,9 +590,30 @@ function handleUpdateConfig(req, res) {
     }
   }
 
-  const isOpen = hasBodyField(body, 'is_open')
+  let isOpen = hasBodyField(body, 'is_open')
     ? (body.is_open === false || body.is_open === 0 || body.is_open === '0' ? 0 : 1)
     : (Number(existing.is_open ?? 1) === 1 ? 1 : 0);
+
+  let manualOpenOverride = Number(existing.manual_open_override ?? 0) === 1 ? 1 : 0;
+  if (hasBodyField(body, 'gate_mode')) {
+    const mode = cleanStr(body.gate_mode, 30);
+    if (mode === 'closed') {
+      isOpen = 0;
+      manualOpenOverride = 0;
+    } else if (mode === 'manual_open') {
+      isOpen = 1;
+      manualOpenOverride = 1;
+    } else if (mode === 'auto') {
+      isOpen = 1;
+      manualOpenOverride = 0;
+    } else {
+      return res.status(400).json({ error: 'Mode gate pendaftaran tidak valid.' });
+    }
+  } else if (hasBodyField(body, 'manual_open_override')) {
+    manualOpenOverride = (!isOpen || body.manual_open_override === false || body.manual_open_override === 0 || body.manual_open_override === '0') ? 0 : 1;
+  } else if (!isOpen) {
+    manualOpenOverride = 0;
+  }
 
   const openDate = hasBodyField(body, 'open_date')
     ? (cleanStr(body.open_date, 20) || DEFAULT_TIER_CONFIG.open_date)
@@ -690,6 +714,7 @@ function handleUpdateConfig(req, res) {
   db.updateAlaUltraConfig.run({
     linked_event_id: linkedEventId,
     is_open: isOpen,
+    manual_open_override: manualOpenOverride,
     open_date: openDate,
     open_time: openTime,
     close_date: closeDate,
@@ -725,7 +750,8 @@ function handleUpdateConfig(req, res) {
     config: {
       ...updated,
       ...normalizeTierConfig(updated),
-      is_open: Number(updated.is_open) === 1
+      is_open: Number(updated.is_open) === 1,
+      manual_open_override: Number(updated.manual_open_override ?? 0) === 1
     }
   });
 }
