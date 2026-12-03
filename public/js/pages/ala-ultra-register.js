@@ -37,7 +37,7 @@ function renderAlaUltraRegisterPage() {
     return raw || fallback || '';
   }
 
-  function renderTierBenefit(rawText) {
+  function renderTierBenefit(rawText, slotBadgeText = '') {
     const clean = String(rawText || '').trim();
     if (!clean) return '';
     const dashIdx = clean.indexOf(' - ');
@@ -49,7 +49,10 @@ function renderAlaUltraRegisterPage() {
       const detail = clean.slice(splitIdx + sepLen).trim();
       return `
         <div class="aau-tier-benefit">
-          <span class="aau-tier-promo-tag">${escapeHtml(headline)}</span>
+          <div class="aau-tier-promo-row">
+            <span class="aau-tier-promo-tag">${escapeHtml(headline)}</span>
+            ${slotBadgeText ? `<span class="aau-tier-promo-slot mono">${escapeHtml(slotBadgeText)}</span>` : ''}
+          </div>
           ${detail ? `<p class="aau-tier-benefit-sub">${escapeHtml(detail)}</p>` : ''}
         </div>
       `;
@@ -358,9 +361,10 @@ function renderAlaUltraRegisterPage() {
       ? `<div class="aau-spec-row"><dt>Pendaftaran Ditutup</dt><dd>${escapeHtml(formatDateDisplay(cfg.close_date, cfg.close_date))}</dd></div>`
       : '';
 
+    const regCount = Number(cfg?.registered_count || 0);
     const quotaRow = cfg?.max_quota
-      ? `<div class="aau-spec-row"><dt>Kuota Peserta</dt><dd class="mono">${Number(cfg.registered_count || 0)} / ${Number(cfg.max_quota)}</dd></div>`
-      : '';
+      ? `<div class="aau-spec-row"><dt>Kuota Peserta</dt><dd class="mono">${regCount} / ${Number(cfg.max_quota)}</dd></div>`
+      : `<div class="aau-spec-row"><dt>Peserta Terdaftar</dt><dd class="mono">${regCount} Peserta</dd></div>`;
 
     const minKmRow = cfg?.min_strava_km
       ? `<div class="aau-spec-row"><dt>Syarat Minimal Strava</dt><dd class="mono">${Number(cfg.min_strava_km)} KM</dd></div>`
@@ -375,6 +379,10 @@ function renderAlaUltraRegisterPage() {
 
     const earlyActive = cfg ? isEarlyBidActive() : true;
     const earlyJerseyActive = cfg ? isEarlyBidJerseyActive() : true;
+    const earlyRemaining = cfg?.early_bid_remaining != null ? Number(cfg.early_bid_remaining) : null;
+    const earlyJerseySlotLabel = (earlyJerseyActive && earlyRemaining != null)
+      ? `SISA ${earlyRemaining} SLOT JERSEY`
+      : '';
 
     const earlyPeriodText = cfg?.early_bid_period_label || 'Periode: Sampai 19 Desember 2026';
     const earlyBenefitText = cfg?.early_bid_benefit || 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.';
@@ -490,7 +498,7 @@ function renderAlaUltraRegisterPage() {
                   </div>
                   <span class="aau-tier-price mono">${escapeHtml(formatTierPrice(cfg?.early_bid_price, '250000'))}</span>
                 </div>
-                ${earlyJerseyActive ? renderTierBenefit(earlyBenefitText) : ''}
+                ${earlyJerseyActive ? renderTierBenefit(earlyBenefitText, earlyJerseySlotLabel) : ''}
                 <p class="aau-tier-period">${calendarIconSvg}<span>${escapeHtml(earlyPeriodText)}</span></p>
               </div>
             ` : ''}
@@ -613,6 +621,8 @@ function renderAlaUltraRegisterPage() {
           ${isEarlyBidJerseyRequired() ? (() => {
             const jerseyOpts = getJerseySizeOptions();
             const endDisplay = formatDateDisplay(cfg.early_bid_end_date || '2026-12-19', '19 Desember 2026');
+            const remSlot = cfg.early_bid_remaining != null ? Number(cfg.early_bid_remaining) : null;
+            const remHint = remSlot != null ? ` (tersisa ${remSlot} slot jersey)` : '';
             return `
               <fieldset class="aau-radio-group">
                 <legend>10. Pilihan ukuran jersey (Early Bid) <span class="aau-req">*</span></legend>
@@ -624,7 +634,7 @@ function renderAlaUltraRegisterPage() {
                     </label>
                   `).join('')}
                 </div>
-                <p class="aau-hint">Khusus pendaftar periode Early Bid (s.d. ${escapeHtml(endDisplay)}). Tersedia ukuran ${escapeHtml(jerseyOpts.join(', '))}.</p>
+                <p class="aau-hint">Khusus pendaftar Early Bid penerima Free Event Jersey s.d. ${escapeHtml(endDisplay)}${escapeHtml(remHint)}. Tersedia ukuran ${escapeHtml(jerseyOpts.join(', '))}.</p>
               </fieldset>
             `;
           })() : ''}

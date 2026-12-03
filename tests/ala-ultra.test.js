@@ -582,6 +582,8 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
     assert.match(regPage, /Saya tidak bersedia/);
     assert.match(regPage, /TERIMA KASIH TELAH MENDAFTAR ALA-ALA ULTRA 2027!/);
     assert.match(regPage, /FREE EVENT JERSEY/);
+    assert.match(regPage, /SISA \$\{earlyRemaining\} SLOT JERSEY/);
+    assert.match(regPage, /Peserta Terdaftar/);
     assert.match(regPage, /FREE KAOS KAKI MILDNESS/);
     assert.match(regPage, /name="jersey_size"/);
     assert.match(regPage, /9\. Pekerjaan, profesi, atau bidang usaha <span class="aau-req">\*<\/span>/);

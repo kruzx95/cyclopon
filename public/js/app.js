@@ -65,8 +65,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── ALA-ALA ULTRA 2027 Dedicated Registration Form ──
   Router.register('/ala-ala-ultra', async () => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/pages/ala-ultra-register.js?v=31'],
-      ['/css/ala-ultra.css?v=17']
+      ['/js/lib/utils.js', '/js/pages/ala-ultra-register.js?v=32'],
+      ['/css/ala-ultra.css?v=18']
     );
     renderAlaUltraRegisterPage();
   });
