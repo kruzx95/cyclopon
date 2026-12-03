@@ -103,7 +103,7 @@ function renderAlaUltraRegisterPage() {
     if (state.config && typeof state.config.early_bid_active === 'boolean') {
       return state.config.early_bid_active;
     }
-    const endYmd = (state.config && state.config.early_bid_end_date) || '2026-12-15';
+    const endYmd = (state.config && state.config.early_bid_end_date) || '2026-12-19';
     try {
       const todayWib = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Asia/Jakarta',
@@ -371,9 +371,9 @@ function renderAlaUltraRegisterPage() {
       : (earlyQuotaFull ? 'KUOTA 20 PENUH' : 'PERIODE BERAKHIR');
     const regularBadgeText = !earlyActive ? 'AKTIF SEKARANG' : 'MENYUSUL';
 
-    const earlyPeriodText = cfg?.early_bid_period_label || 'Periode: Sampai 15 Desember 2026';
+    const earlyPeriodText = cfg?.early_bid_period_label || 'Periode: Sampai 19 Desember 2026';
     const earlyBenefitText = cfg?.early_bid_benefit || 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.';
-    const regularPeriodText = cfg?.regular_bid_period_label || 'Periode: 16 Desember 2026 - 7 Januari 2027';
+    const regularPeriodText = cfg?.regular_bid_period_label || 'Periode: 20 Desember 2026 - 7 Januari 2027';
     const regularBenefitText = cfg?.regular_bid_benefit != null
       ? cfg.regular_bid_benefit
       : 'FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.';
@@ -607,7 +607,7 @@ function renderAlaUltraRegisterPage() {
 
           ${isEarlyBidJerseyRequired() ? (() => {
             const jerseyOpts = getJerseySizeOptions();
-            const endDisplay = formatDateDisplay(cfg.early_bid_end_date || '2026-12-15', '15 Desember 2026');
+            const endDisplay = formatDateDisplay(cfg.early_bid_end_date || '2026-12-19', '19 Desember 2026');
             return `
               <fieldset class="aau-radio-group">
                 <legend>10. Pilihan ukuran jersey (Early Bid) <span class="aau-req">*</span></legend>
@@ -896,10 +896,10 @@ function renderAlaUltraRegisterPage() {
         </div>
         <div class="aau-payment-tiers">
           <div class="aau-payment-tier-row">
-            <strong>Early Bid (${escapeHtml(formatTierPrice(cfg.early_bid_price, '250000'))}):</strong> ${escapeHtml(cfg.early_bid_period_label || 'Periode: Sampai 15 Desember 2026')}. ${escapeHtml(cfg.early_bid_benefit || 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.')}
+            <strong>Early Bid (${escapeHtml(formatTierPrice(cfg.early_bid_price, '250000'))}):</strong> ${escapeHtml(cfg.early_bid_period_label || 'Periode: Sampai 19 Desember 2026')}. ${escapeHtml(cfg.early_bid_benefit || 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.')}
           </div>
           <div class="aau-payment-tier-row">
-            <strong>Regular Bid (${escapeHtml(formatTierPrice(cfg?.regular_bid_price, '350000'))}):</strong> ${escapeHtml(cfg?.regular_bid_period_label || 'Periode: 16 Desember 2026 - 7 Januari 2027')}${((cfg?.regular_bid_benefit != null ? cfg.regular_bid_benefit : 'FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.')) ? `. ${escapeHtml(cfg?.regular_bid_benefit != null ? cfg.regular_bid_benefit : 'FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.')}` : ''}
+            <strong>Regular Bid (${escapeHtml(formatTierPrice(cfg?.regular_bid_price, '350000'))}):</strong> ${escapeHtml(cfg?.regular_bid_period_label || 'Periode: 20 Desember 2026 - 7 Januari 2027')}${((cfg?.regular_bid_benefit != null ? cfg.regular_bid_benefit : 'FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.')) ? `. ${escapeHtml(cfg?.regular_bid_benefit != null ? cfg.regular_bid_benefit : 'FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.')}` : ''}
           </div>
         </div>
       </div>

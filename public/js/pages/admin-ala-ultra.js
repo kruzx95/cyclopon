@@ -820,7 +820,7 @@ async function renderAdminAlaUltra() {
           <div class="form-row">
             <div class="form-group">
               <label for="cfgEarlyBidEndDate">Batas Akhir Early Bid (Tanggal)</label>
-              <input class="input" type="date" id="cfgEarlyBidEndDate" value="${escapeHtml(cfg.early_bid_end_date || '2026-12-15')}">
+              <input class="input" type="date" id="cfgEarlyBidEndDate" value="${escapeHtml(cfg.early_bid_end_date || '2026-12-19')}">
               <div style="font-size:11px;color:#4B5563;margin-top:4px">Menentukan batas tanggal Early Bid dan pilihan ukuran jersey di formulir publik.</div>
             </div>
           </div>
@@ -828,7 +828,7 @@ async function renderAdminAlaUltra() {
           <div class="form-row">
             <div class="form-group">
               <label for="cfgEarlyBidPeriodLabel">Teks Periode Early Bid</label>
-              <input class="input" type="text" id="cfgEarlyBidPeriodLabel" maxlength="160" value="${escapeHtml(cfg.early_bid_period_label || 'Periode: Sampai 15 Desember 2026')}" placeholder="Periode: Sampai 15 Desember 2026">
+              <input class="input" type="text" id="cfgEarlyBidPeriodLabel" maxlength="160" value="${escapeHtml(cfg.early_bid_period_label || 'Periode: Sampai 19 Desember 2026')}" placeholder="Periode: Sampai 19 Desember 2026">
             </div>
             <div class="form-group">
               <label for="cfgEarlyBidJerseyEnabled">Pilihan Ukuran Jersey Early Bid</label>
@@ -857,7 +857,7 @@ async function renderAdminAlaUltra() {
             </div>
             <div class="form-group">
               <label for="cfgRegularBidPeriodLabel">Teks Periode Regular Bid</label>
-              <input class="input" type="text" id="cfgRegularBidPeriodLabel" maxlength="160" value="${escapeHtml(cfg.regular_bid_period_label || 'Periode: 16 Desember 2026 - 7 Januari 2027')}" placeholder="Periode: 16 Desember 2026 - 7 Januari 2027">
+              <input class="input" type="text" id="cfgRegularBidPeriodLabel" maxlength="160" value="${escapeHtml(cfg.regular_bid_period_label || 'Periode: 20 Desember 2026 - 7 Januari 2027')}" placeholder="Periode: 20 Desember 2026 - 7 Januari 2027">
             </div>
           </div>
 

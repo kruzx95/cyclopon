@@ -120,7 +120,7 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
       body: JSON.stringify({
         linked_event_id: testEventId,
         is_open: true,
-        open_date: '2026-11-30',
+        open_date: '2026-11-29',
         open_time: '17:00',
         close_date: '2027-01-15',
         max_quota: initialActiveCount + 2,
@@ -495,7 +495,7 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
       },
       body: JSON.stringify({
         is_open: true,
-        open_date: '2026-11-30',
+        open_date: '2026-11-29',
         open_time: '17:00',
         early_bid_quota: Math.max(1, initialActiveCount + 1),
         max_quota: initialActiveCount + 10
@@ -601,14 +601,14 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
         event_elevation: origConfig.event_elevation ?? '2.200 Meter',
         event_location: origConfig.event_location ?? 'Tasikmalaya',
         early_bid_price: origConfig.early_bid_price ?? '250000',
-        early_bid_end_date: origConfig.early_bid_end_date ?? '2026-12-15',
+        early_bid_end_date: origConfig.early_bid_end_date ?? '2026-12-19',
         early_bid_quota: origConfig.early_bid_quota ?? 20,
-        early_bid_period_label: origConfig.early_bid_period_label ?? 'Periode: Sampai 15 Desember 2026',
+        early_bid_period_label: origConfig.early_bid_period_label ?? 'Periode: Sampai 19 Desember 2026',
         early_bid_benefit: origConfig.early_bid_benefit ?? 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.',
         early_bid_jersey_enabled: origConfig.early_bid_jersey_enabled ?? 1,
         early_bid_jersey_sizes: origConfig.early_bid_jersey_sizes ?? 'L, XL',
         regular_bid_price: origConfig.regular_bid_price ?? '350000',
-        regular_bid_period_label: origConfig.regular_bid_period_label ?? 'Periode: 16 Desember 2026 - 7 Januari 2027',
+        regular_bid_period_label: origConfig.regular_bid_period_label ?? 'Periode: 20 Desember 2026 - 7 Januari 2027',
         regular_bid_benefit: origConfig.regular_bid_benefit ?? 'FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.'
       });
     }
