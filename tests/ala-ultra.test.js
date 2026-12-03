@@ -237,6 +237,15 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
     });
     assert.equal(missingProof.status, 400);
 
+    const truncatedMultipart = await fetch(`${baseUrl}/api/ala-ultra/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'multipart/form-data; boundary=----CycloPonTruncatedBoundary' },
+      body: '------CycloPonTruncatedBoundary\r\nContent-Disposition: form-data; name="payment_proof"; filename="bukti.png"\r\nContent-Type: image/png\r\n\r\nabc'
+    });
+    assert.equal(truncatedMultipart.status, 400);
+    const truncatedData = await truncatedMultipart.json();
+    assert.match(truncatedData.error, /terputus sebelum selesai/i);
+
     const missingPartnerConsent = await fetch(`${baseUrl}/api/ala-ultra/register`, {
       method: 'POST',
       body: buildValidFormData({ partner_data_consent: '' })
@@ -568,6 +577,9 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
     assert.match(adminAauSrc, /id="btnDownloadAauQrPoster"/);
     assert.match(adminAauSrc, /id="btnDownloadAauQrPlain"/);
     assert.match(adminAauSrc, /id="btnCopyAauShareUrl"/);
+
+    const swSrc = fs.readFileSync(path.join(ROOT, 'public/sw.js'), 'utf8');
+    assert.match(swSrc, /if \(request\.method !== 'GET'\) return;/);
   });
 
   await t.test('teardown: clean test registrations, test event, and restore config', async () => {

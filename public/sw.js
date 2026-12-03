@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cyclopon-v186';
+const CACHE_NAME = 'cyclopon-v187';
 
 // Core shell assets to cache on install
 const SHELL_ASSETS = [
@@ -113,6 +113,8 @@ self.addEventListener('notificationclick', event => {
 // Fetch strategy
 self.addEventListener('fetch', event => {
   const { request } = event;
+  // Never intercept non-GET requests (prevents iOS Safari/WebKit multipart FormData truncation)
+  if (request.method !== 'GET') return;
   const url = new URL(request.url);
 
   // WebSocket — skip (browser handles directly)

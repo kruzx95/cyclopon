@@ -326,7 +326,15 @@ publicRouter.get('/info', (_req, res) => {
 publicRouter.post('/register', submitRateLimiter, (req, res) => {
   uploadProof.single('payment_proof')(req, res, (uploadErr) => {
     if (uploadErr) {
-      return res.status(uploadErr.status || 400).json({ error: uploadErr.message });
+      cleanupUploadedFile(req.file);
+      const rawMsg = String(uploadErr.message || '');
+      let friendlyMsg = rawMsg || 'Gagal memproses berkas bukti transfer.';
+      if (uploadErr.code === 'LIMIT_FILE_SIZE') {
+        friendlyMsg = 'Ukuran berkas bukti transfer melebihi batas maksimal 10 MB.';
+      } else if (/unexpected end of form|multipart|part ended/i.test(rawMsg)) {
+        friendlyMsg = 'Pengunggahan berkas bukti transfer terputus sebelum selesai. Pastikan koneksi stabil, pilih ulang berkas, lalu kirim lagi.';
+      }
+      return res.status(uploadErr.status || 400).json({ error: friendlyMsg });
     }
 
     const body = req.body || {};
