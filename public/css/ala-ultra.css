@@ -186,6 +186,12 @@
   border-color: #6EE7B7;
 }
 
+.aau-status-badge.is-upcoming {
+  background: #FEF3C7;
+  color: #92400E;
+  border-color: #FCD34D;
+}
+
 .aau-status-badge.is-closed {
   background: #FEF2F2;
   color: #991B1B;
@@ -1238,12 +1244,75 @@
   background: #FFFFFF;
 }
 
+.aau-tier-card.is-muted {
+  opacity: 0.78;
+}
+
 .aau-tier-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 10px;
+}
+
+.aau-tier-head-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.aau-tier-state {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+.aau-tier-state.is-active {
+  background: #0D1117;
+  color: #FFFFFF;
+}
+
+.aau-tier-state.is-ended {
+  background: #FEF2F2;
+  color: #991B1B;
+  border: 1px solid #FCA5A5;
+}
+
+.aau-tier-state.is-upcoming {
+  background: #F1F5F9;
+  color: #475569;
+  border: 1px solid #CBD5E1;
+}
+
+.aau-open-countdown-box {
+  margin-top: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #F8FAFC;
+  border: 1.5px solid #0D1117;
+  border-radius: 8px;
+}
+
+.aau-open-countdown-lbl {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #475569;
+}
+
+.aau-open-countdown-val {
+  font-size: 16px;
+  font-weight: 900;
+  color: #0D1117;
+  font-variant-numeric: tabular-nums;
 }
 
 .aau-tier-label {

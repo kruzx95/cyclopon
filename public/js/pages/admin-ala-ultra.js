@@ -667,6 +667,7 @@ async function renderAdminAlaUltra() {
       is_open: document.getElementById('cfgIsOpen').value === '1',
       linked_event_id: document.getElementById('cfgLinkedEvent').value || null,
       open_date: document.getElementById('cfgOpenDate').value,
+      open_time: document.getElementById('cfgOpenTime').value || null,
       close_date: document.getElementById('cfgCloseDate').value || null,
       max_quota: document.getElementById('cfgMaxQuota').value || null,
       min_strava_km: document.getElementById('cfgMinStrava').value || null,
@@ -676,6 +677,7 @@ async function renderAdminAlaUltra() {
       event_location: document.getElementById('cfgEventLocation').value,
       early_bid_price: document.getElementById('cfgEarlyBidPrice').value,
       early_bid_end_date: document.getElementById('cfgEarlyBidEndDate').value,
+      early_bid_quota: document.getElementById('cfgEarlyBidQuota').value || null,
       early_bid_period_label: document.getElementById('cfgEarlyBidPeriodLabel').value,
       early_bid_benefit: document.getElementById('cfgEarlyBidBenefit').value,
       early_bid_jersey_enabled: document.getElementById('cfgEarlyBidJerseyEnabled').value === '1',
@@ -742,9 +744,17 @@ async function renderAdminAlaUltra() {
 
         <div class="form-row">
           <div class="form-group">
-            <label for="cfgOpenDate">Tanggal Pendaftaran Dibuka (Info)</label>
-            <input class="input" type="date" id="cfgOpenDate" value="${escapeHtml(cfg.open_date || '2026-11-30')}">
+            <label for="cfgOpenDate">Tanggal Pendaftaran Dibuka</label>
+            <input class="input" type="date" id="cfgOpenDate" value="${escapeHtml(cfg.open_date || '2026-12-03')}">
           </div>
+          <div class="form-group">
+            <label for="cfgOpenTime">Jam Buka Otomatis (WIB, Opsional)</label>
+            <input class="input" type="time" id="cfgOpenTime" value="${escapeHtml(cfg.open_time || '')}">
+            <div style="font-size:11px;color:#4B5563;margin-top:4px">Contoh: 17:00. Formulir otomatis terbuka tepat pada jam tersebut.</div>
+          </div>
+        </div>
+
+        <div class="form-row">
           <div class="form-group">
             <label for="cfgCloseDate">Tanggal Penutupan Pendaftaran (Opsional)</label>
             <input class="input" type="date" id="cfgCloseDate" value="${escapeHtml(cfg.close_date || '')}">
@@ -794,9 +804,17 @@ async function renderAdminAlaUltra() {
               <input class="input" type="text" id="cfgEarlyBidPrice" maxlength="60" value="${escapeHtml(cfg.early_bid_price || '250000')}" placeholder="Contoh: 250000">
             </div>
             <div class="form-group">
+              <label for="cfgEarlyBidQuota">Kuota Early Bid (Pendaftar Pertama)</label>
+              <input class="input" type="number" min="1" step="1" id="cfgEarlyBidQuota" value="${cfg.early_bid_quota ?? ''}" placeholder="Contoh: 20 (kosong = tanpa batas)">
+              <div style="font-size:11px;color:#4B5563;margin-top:4px">Otomatis pindah ke Regular Bid jika kuota ini tercapai.</div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
               <label for="cfgEarlyBidEndDate">Batas Akhir Early Bid (Tanggal)</label>
               <input class="input" type="date" id="cfgEarlyBidEndDate" value="${escapeHtml(cfg.early_bid_end_date || '2026-12-15')}">
-              <div style="font-size:11px;color:#4B5563;margin-top:4px">Menentukan periode aktif pilihan ukuran jersey Early Bid di formulir publik.</div>
+              <div style="font-size:11px;color:#4B5563;margin-top:4px">Menentukan batas tanggal Early Bid dan pilihan ukuran jersey di formulir publik.</div>
             </div>
           </div>
 

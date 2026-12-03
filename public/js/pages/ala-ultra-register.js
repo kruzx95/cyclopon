@@ -323,19 +323,26 @@ function renderAlaUltraRegisterPage() {
 
   function renderBanner(cfg) {
     const isOpen = cfg ? cfg.can_register : true;
+    const isNotOpenYet = !!(cfg && cfg.effective_status === 'not_open_yet');
+    const openTimeLabel = cfg?.open_time ? `${cfg.open_time} WIB` : '';
     const statusLabel = !cfg
       ? 'MEMERIKSA STATUS'
       : cfg.effective_status === 'open'
         ? 'PENDAFTARAN DIBUKA'
-        : cfg.effective_status === 'quota_full'
-          ? 'KUOTA PENUH'
-          : cfg.effective_status === 'expired'
-            ? 'PENDAFTARAN BERAKHIR'
-            : 'PENDAFTARAN DITUTUP';
+        : isNotOpenYet
+          ? (openTimeLabel ? `DIBUKA ${openTimeLabel}` : 'BELUM DIBUKA')
+          : cfg.effective_status === 'quota_full'
+            ? 'KUOTA PENUH'
+            : cfg.effective_status === 'expired'
+              ? 'PENDAFTARAN BERAKHIR'
+              : 'PENDAFTARAN DITUTUP';
 
-    const openDateDisplay = cfg?.open_date === '2026-11-30'
+    const statusClass = isOpen ? 'is-open' : (isNotOpenYet ? 'is-upcoming' : 'is-closed');
+
+    const openDateBase = cfg?.open_date === '2026-11-30'
       ? '30 November 2026'
-      : formatDateDisplay(cfg?.open_date, '30 November 2026');
+      : formatDateDisplay(cfg?.open_date, '3 Desember 2026');
+    const openDateDisplay = openTimeLabel ? `${openDateBase} · ${openTimeLabel}` : openDateBase;
 
     const closeDateRow = cfg?.close_date
       ? `<div class="aau-spec-row"><dt>Pendaftaran Ditutup</dt><dd>${escapeHtml(formatDateDisplay(cfg.close_date, cfg.close_date))}</dd></div>`
@@ -355,6 +362,14 @@ function renderAlaUltraRegisterPage() {
     const eventLocation = cfg?.event_location || 'Rodalink Tasikmalaya';
     const contactPhoneRaw = cfg?.admin_whatsapp || '0822-1573-9924';
     const contactWaDigits = String(contactPhoneRaw).replace(/\D/g, '').replace(/^0/, '62');
+
+    const earlyActive = cfg ? Boolean(cfg.early_bid_active) : true;
+    const earlyQuotaFull = Boolean(cfg?.early_bid_quota_reached);
+    const earlyRemaining = cfg?.early_bid_remaining != null ? Number(cfg.early_bid_remaining) : null;
+    const earlyBadgeText = earlyActive
+      ? (earlyRemaining != null ? `AKTIF · SISA ${earlyRemaining} SLOT` : 'AKTIF SEKARANG')
+      : (earlyQuotaFull ? 'KUOTA 20 PENUH' : 'PERIODE BERAKHIR');
+    const regularBadgeText = !earlyActive ? 'AKTIF SEKARANG' : 'MENYUSUL';
 
     const earlyPeriodText = cfg?.early_bid_period_label || 'Periode: Sampai 15 Desember 2026';
     const earlyBenefitText = cfg?.early_bid_benefit || 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.';
@@ -411,7 +426,7 @@ function renderAlaUltraRegisterPage() {
           <div class="aau-dossier-intro">
             <div class="aau-org-line">
               <span class="aau-org-tag">SUDDENLY × MANDIRI TASPEN</span>
-              <span class="aau-status-badge ${isOpen ? 'is-open' : 'is-closed'}">
+              <span class="aau-status-badge ${statusClass}">
                 <span class="aau-status-dot" aria-hidden="true"></span>
                 <span>${escapeHtml(statusLabel)}</span>
               </span>
@@ -462,18 +477,24 @@ function renderAlaUltraRegisterPage() {
 
         <div class="aau-dossier-packages">
           <div class="aau-packages-grid">
-            <div class="aau-tier-card">
+            <div class="aau-tier-card ${earlyActive ? 'is-highlight' : 'is-muted'}">
               <div class="aau-tier-head">
-                <span class="aau-tier-label">EARLY BID</span>
+                <div class="aau-tier-head-badges">
+                  <span class="aau-tier-label">EARLY BID</span>
+                  <span class="aau-tier-state ${earlyActive ? 'is-active' : 'is-ended'}">${escapeHtml(earlyBadgeText)}</span>
+                </div>
                 <span class="aau-tier-price mono">${escapeHtml(formatTierPrice(cfg?.early_bid_price, '250000'))}</span>
               </div>
               ${renderTierBenefit(earlyBenefitText)}
               <p class="aau-tier-period">${calendarIconSvg}<span>${escapeHtml(earlyPeriodText)}</span></p>
             </div>
 
-            <div class="aau-tier-card is-highlight">
+            <div class="aau-tier-card ${!earlyActive ? 'is-highlight' : ''}">
               <div class="aau-tier-head">
-                <span class="aau-tier-label">REGULAR BID</span>
+                <div class="aau-tier-head-badges">
+                  <span class="aau-tier-label">REGULAR BID</span>
+                  <span class="aau-tier-state ${!earlyActive ? 'is-active' : 'is-upcoming'}">${escapeHtml(regularBadgeText)}</span>
+                </div>
                 <span class="aau-tier-price mono">${escapeHtml(formatTierPrice(cfg?.regular_bid_price, '350000'))}</span>
               </div>
               ${renderTierBenefit(regularBenefitText)}
@@ -833,7 +854,13 @@ function renderAlaUltraRegisterPage() {
     }
 
     // Section 6
-    const feeDisplay = formatRupiahOrRaw(cfg.fee_amount);
+    const earlyActive = isEarlyBidActive();
+    const activeTierLabel = earlyActive ? 'Early Bid' : 'Regular Bid';
+    const activePriceRaw = earlyActive
+      ? (cfg.early_bid_price || cfg.fee_amount || '250000')
+      : (cfg.regular_bid_price || '350000');
+    const feeExampleDigits = String(activePriceRaw).replace(/\D/g, '') || (earlyActive ? '250000' : '350000');
+    const feeDisplay = formatRupiahOrRaw(activePriceRaw);
     const bankDisplay = cfg.bank_name || '[DIISI PANITIA]';
     const holderDisplay = cfg.account_holder || '[DIISI PANITIA]';
     const accNumDisplay = cfg.account_number || '[DIISI PANITIA]';
@@ -848,7 +875,7 @@ function renderAlaUltraRegisterPage() {
         <h3 class="aau-payment-heading">INFORMASI PEMBAYARAN</h3>
         <div class="aau-payment-grid">
           <div class="aau-payment-cell">
-            <span class="aau-payment-lbl">Biaya Aktif (Race Control)</span>
+            <span class="aau-payment-lbl">Biaya Aktif (${escapeHtml(activeTierLabel)})</span>
             <span class="aau-payment-val mono">${escapeHtml(feeDisplay)}</span>
           </div>
           <div class="aau-payment-cell">
@@ -894,7 +921,7 @@ function renderAlaUltraRegisterPage() {
           <div class="aau-field">
             <label class="aau-label" for="aauPayAmount">2. Nominal pembayaran <span class="aau-req">*</span></label>
             <input class="aau-input" id="aauPayAmount" name="payment_amount" type="number" min="1" step="1" required value="${escapeHtml(f.payment_amount)}" placeholder="Nominal angka" aria-describedby="aauPayAmountHint">
-            <p class="aau-hint" id="aauPayAmountHint">Tulis angka saja tanpa titik atau Rp, contoh: 250000</p>
+            <p class="aau-hint" id="aauPayAmountHint">Tulis angka saja tanpa titik atau Rp, contoh: ${escapeHtml(feeExampleDigits)}</p>
           </div>
 
           <div class="aau-field">
@@ -1277,15 +1304,32 @@ function renderAlaUltraRegisterPage() {
       ? (state.devForceView === 'closed' || (!cfg.can_register && !state.devForceView))
       : !cfg.can_register;
     if (showClosedScreen) {
+      const isNotOpenYet = cfg.effective_status === 'not_open_yet';
+      const openDateStr = formatDateDisplay(cfg?.open_date, '3 Desember 2026');
+      const openTimeStr = cfg?.open_time ? `${cfg.open_time} WIB` : '';
+
       const closedTitle = cfg.effective_status === 'quota_full'
         ? 'Kuota Peserta ALA-ALA ULTRA 2027 Sudah Penuh'
-        : cfg.effective_status === 'expired'
-          ? 'Pendaftaran ALA-ALA ULTRA 2027 Telah Ditutup'
-          : 'Pendaftaran ALA-ALA ULTRA 2027 Belum Dibuka / Sedang Ditutup';
+        : isNotOpenYet
+          ? `Pendaftaran ALA-ALA ULTRA 2027 Dibuka ${openTimeStr ? `Pukul ${openTimeStr}` : openDateStr}`
+          : cfg.effective_status === 'expired'
+            ? 'Pendaftaran ALA-ALA ULTRA 2027 Telah Ditutup'
+            : 'Pendaftaran ALA-ALA ULTRA 2027 Belum Dibuka / Sedang Ditutup';
 
       const closedDesc = cfg.effective_status === 'quota_full'
         ? `Jumlah pendaftar telah mencapai batas kuota panitia (${cfg.registered_count} / ${cfg.max_quota} peserta).`
-        : 'Formulir pendaftaran saat ini tidak menerima kiriman baru. Silakan pantau pengumuman resmi dari panitia SUDDENLY.CC.';
+        : isNotOpenYet
+          ? `Formulir pendaftaran akan dibuka otomatis pada ${openDateStr}${openTimeStr ? ` pukul ${openTimeStr}` : ''}. Halaman ini akan terbuka otomatis saat waktu tiba.`
+          : 'Formulir pendaftaran saat ini tidak menerima kiriman baru. Silakan pantau pengumuman resmi dari panitia SUDDENLY.CC.';
+
+      const countdownBlock = isNotOpenYet && cfg.open_at_epoch_ms
+        ? `
+          <div class="aau-open-countdown-box" role="status" aria-live="polite">
+            <span class="aau-open-countdown-lbl">DIBUKA OTOMATIS DALAM</span>
+            <span class="aau-open-countdown-val mono" id="aauOpenCountdownVal">Menghitung...</span>
+          </div>
+        `
+        : '';
 
       const waLink = cfg.admin_whatsapp
         ? `https://wa.me/${cfg.admin_whatsapp.replace(/\D/g, '').replace(/^0/, '62')}`
@@ -1297,12 +1341,14 @@ function renderAlaUltraRegisterPage() {
         <section class="aau-state-card">
           <h2>${escapeHtml(closedTitle)}</h2>
           <p>${escapeHtml(closedDesc)}</p>
+          ${countdownBlock}
           <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px">
             <a href="/" data-link class="aau-btn-secondary">Kembali ke Beranda</a>
             ${waLink ? `<a href="${waLink}" target="_blank" rel="noopener noreferrer" class="aau-btn-primary">Hubungi Panitia via WhatsApp</a>` : ''}
           </div>
         </section>
       `;
+      if (isNotOpenYet) startOpenCountdownTimer();
       wireDevPreviewBar();
       return;
     }
@@ -1511,6 +1557,7 @@ function renderAlaUltraRegisterPage() {
       state.step = Math.max(1, state.step - 1);
       saveDraft();
       render();
+      if (state.step === 1) refreshConfigQuietly();
       scrollToFormSection();
     });
 
@@ -1527,6 +1574,7 @@ function renderAlaUltraRegisterPage() {
         state.maxReached = 6;
         saveDraft();
         render();
+        if (state.step === 6) refreshConfigQuietly();
         scrollToFormSection();
         return;
       }
@@ -1546,6 +1594,7 @@ function renderAlaUltraRegisterPage() {
       state.maxReached = Math.max(state.maxReached, state.step);
       saveDraft();
       render();
+      if (state.step === 6) refreshConfigQuietly();
       scrollToFormSection();
     });
 
@@ -1613,14 +1662,27 @@ function renderAlaUltraRegisterPage() {
     wireDevPreviewBar();
   }
 
+  function syncClockOffset(cfgPayload) {
+    if (cfgPayload && cfgPayload.server_now_epoch_ms) {
+      state.clockOffsetMs = Number(cfgPayload.server_now_epoch_ms) - Date.now();
+    }
+  }
+
+  function stripClockField(obj) {
+    if (!obj) return null;
+    const { server_now_epoch_ms, ...rest } = obj;
+    return rest;
+  }
+
   async function loadConfig() {
     state.loading = true;
     state.loadError = null;
     render();
     try {
-      const res = await fetch('/api/ala-ultra/info');
+      const res = await fetch('/api/ala-ultra/info', { cache: 'no-store' });
       if (!res.ok) throw new Error('Server gagal merespons data event.');
       state.config = await res.json();
+      syncClockOffset(state.config);
     } catch (e) {
       state.loadError = e.message || 'Gagal memuat informasi pendaftaran.';
     } finally {
@@ -1629,15 +1691,58 @@ function renderAlaUltraRegisterPage() {
     }
   }
 
+  let openCountdownTimer = null;
+
+  function stopOpenCountdownTimer() {
+    if (openCountdownTimer) {
+      clearInterval(openCountdownTimer);
+      openCountdownTimer = null;
+    }
+  }
+
+  function startOpenCountdownTimer() {
+    stopOpenCountdownTimer();
+    const targetMs = Number(state.config?.open_at_epoch_ms || 0);
+    if (!targetMs) return;
+
+    let refreshCooldown = 0;
+    const tick = () => {
+      const el = document.getElementById('aauOpenCountdownVal');
+      const serverNowMs = Date.now() + (state.clockOffsetMs || 0);
+      const diffSec = Math.ceil((targetMs - serverNowMs) / 1000);
+      if (diffSec <= 0) {
+        if (el) el.textContent = '00j 00m 00d';
+        if (refreshCooldown <= 0) {
+          refreshCooldown = 2;
+          refreshConfigQuietly();
+        } else {
+          refreshCooldown--;
+        }
+        return;
+      }
+      if (!el) return;
+      const hrs = Math.floor(diffSec / 3600);
+      const mins = Math.floor((diffSec % 3600) / 60);
+      const secs = diffSec % 60;
+      const pad2 = n => String(n).padStart(2, '0');
+      el.textContent = `${pad2(hrs)}j ${pad2(mins)}m ${pad2(secs)}d`;
+    };
+
+    tick();
+    openCountdownTimer = setInterval(tick, 1000);
+  }
+
   async function refreshConfigQuietly() {
     if (state.loading || state.submitting || state.submittedReg) return;
     try {
       const res = await fetch('/api/ala-ultra/info', { cache: 'no-store' });
       if (!res.ok) return;
       const fresh = await res.json();
-      if (JSON.stringify(fresh) !== JSON.stringify(state.config)) {
+      syncClockOffset(fresh);
+      if (JSON.stringify(stripClockField(fresh)) !== JSON.stringify(stripClockField(state.config))) {
         syncInputsFromDom();
         state.config = fresh;
+        if (fresh.can_register) stopOpenCountdownTimer();
         render();
       }
     } catch {}
@@ -1652,6 +1757,7 @@ function renderAlaUltraRegisterPage() {
   document.addEventListener('visibilitychange', onVisibilityOrFocus);
   if (typeof Router !== 'undefined' && typeof Router.onUnmount === 'function') {
     Router.onUnmount(() => {
+      stopOpenCountdownTimer();
       window.removeEventListener('focus', refreshConfigQuietly);
       document.removeEventListener('visibilitychange', onVisibilityOrFocus);
     });

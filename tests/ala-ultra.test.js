@@ -121,6 +121,7 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
         linked_event_id: testEventId,
         is_open: true,
         open_date: '2026-11-30',
+        open_time: '17:00',
         close_date: '2027-01-15',
         max_quota: initialActiveCount + 2,
         min_strava_km: 100,
@@ -137,6 +138,7 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
         event_location: 'Garut',
         early_bid_price: '275000',
         early_bid_end_date: '2026-12-20',
+        early_bid_quota: initialActiveCount + 20,
         early_bid_period_label: 'Periode sampai 20 Desember 2026.',
         early_bid_benefit: 'Bonus jersey resmi event untuk pendaftar Early Bid (pilihan ukuran M, L, XL).',
         early_bid_jersey_enabled: true,
@@ -422,6 +424,73 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
     assert.equal(closedInfo.event_distance, '150 KM');
   });
 
+  await t.test('enforces auto-open WIB schedule gate and Early Bid 20-quota cutoff automatically', async () => {
+    const futureRes = await fetch(`${baseUrl}/api/admin/ala-ultra/config`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${adminToken}`,
+        'x-enforce-auth': '1'
+      },
+      body: JSON.stringify({
+        is_open: true,
+        open_date: '2099-12-03',
+        open_time: '17:00',
+        max_quota: initialActiveCount + 10
+      })
+    });
+    assert.equal(futureRes.status, 200);
+    const futureInfo = await (await fetch(`${baseUrl}/api/ala-ultra/info`)).json();
+    assert.equal(futureInfo.effective_status, 'not_open_yet');
+    assert.equal(futureInfo.can_register, false);
+    assert.equal(futureInfo.is_not_open_yet, true);
+
+    const earlySubmitRes = await fetch(`${baseUrl}/api/ala-ultra/register`, {
+      method: 'POST',
+      body: buildValidFormData({ jersey_size: 'L' })
+    });
+    assert.equal(earlySubmitRes.status, 403);
+
+    const cutoffRes = await fetch(`${baseUrl}/api/admin/ala-ultra/config`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${adminToken}`,
+        'x-enforce-auth': '1'
+      },
+      body: JSON.stringify({
+        is_open: true,
+        open_date: '2026-11-30',
+        open_time: '17:00',
+        early_bid_quota: Math.max(1, initialActiveCount + 1),
+        max_quota: initialActiveCount + 10
+      })
+    });
+    assert.equal(cutoffRes.status, 200);
+    const cutoffInfo = await (await fetch(`${baseUrl}/api/ala-ultra/info`)).json();
+    assert.equal(cutoffInfo.can_register, true);
+    assert.equal(cutoffInfo.early_bid_active, false);
+    assert.equal(cutoffInfo.early_bid_quota_reached, true);
+    assert.equal(cutoffInfo.early_bid_remaining, 0);
+
+    const regNoJersey = await fetch(`${baseUrl}/api/ala-ultra/register`, {
+      method: 'POST',
+      body: buildValidFormData({ jersey_size: '', payment_amount: '350000' })
+    });
+    assert.equal(regNoJersey.status, 201);
+    const regNoJerseyData = await regNoJersey.json();
+    if (regNoJerseyData?.reg_code) {
+      const created = await (await fetch(`${baseUrl}/api/admin/ala-ultra/registrations`, {
+        headers: {
+          'Authorization': `Bearer ${adminToken}`,
+          'x-enforce-auth': '1'
+        }
+      })).json();
+      const row = (created.registrations || []).find(r => r.reg_code === regNoJerseyData.reg_code);
+      if (row) createdRegIds.push(row.id);
+    }
+  });
+
   await t.test('header navigation, route, exact copy, and antislop compliance checks pass', () => {
     const navFiles = [
       'public/index.html',
@@ -478,7 +547,8 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
       db.updateAlaUltraConfig.run({
         linked_event_id: origConfig.linked_event_id ?? null,
         is_open: origConfig.is_open ?? 1,
-        open_date: origConfig.open_date ?? '2026-11-30',
+        open_date: origConfig.open_date ?? '2026-12-03',
+        open_time: origConfig.open_time ?? '17:00',
         close_date: origConfig.close_date ?? null,
         max_quota: origConfig.max_quota ?? null,
         min_strava_km: origConfig.min_strava_km ?? null,
@@ -496,6 +566,7 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
         event_location: origConfig.event_location ?? 'Tasikmalaya',
         early_bid_price: origConfig.early_bid_price ?? '250000',
         early_bid_end_date: origConfig.early_bid_end_date ?? '2026-12-15',
+        early_bid_quota: origConfig.early_bid_quota ?? 20,
         early_bid_period_label: origConfig.early_bid_period_label ?? 'Periode: Sampai 15 Desember 2026',
         early_bid_benefit: origConfig.early_bid_benefit ?? 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.',
         early_bid_jersey_enabled: origConfig.early_bid_jersey_enabled ?? 1,

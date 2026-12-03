@@ -124,8 +124,11 @@ function getJakartaDateYmd() {
 }
 
 const DEFAULT_TIER_CONFIG = {
+  open_date: '2026-12-03',
+  open_time: '17:00',
   early_bid_price: '250000',
   early_bid_end_date: '2026-12-15',
+  early_bid_quota: 20,
   early_bid_period_label: 'Periode: Sampai 15 Desember 2026',
   early_bid_benefit: 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.',
   early_bid_jersey_enabled: 1,
@@ -151,22 +154,63 @@ function parseJerseySizes(raw) {
   return list.length > 0 ? list : ['L', 'XL'];
 }
 
+function parseOpenTimeWib(raw) {
+  const s = raw != null ? String(raw).trim() : '';
+  const m = s.match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+  return m ? `${m[1]}:${m[2]}` : null;
+}
+
+function getOpenAtEpochMs(cfg) {
+  const openDate = cfg?.open_date ? String(cfg.open_date).trim() : '';
+  const dateMatch = openDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!dateMatch) return null;
+  const openTime = parseOpenTimeWib(cfg?.open_time) || '00:00';
+  const [hh, mm] = openTime.split(':').map(Number);
+  return Date.UTC(Number(dateMatch[1]), Number(dateMatch[2]) - 1, Number(dateMatch[3]), hh - 7, mm, 0);
+}
+
 function getEffectiveEarlyBidEndDate(cfg) {
   const raw = cfg?.early_bid_end_date ? String(cfg.early_bid_end_date).trim() : '';
   return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : DEFAULT_TIER_CONFIG.early_bid_end_date;
 }
 
-function isEarlyBidPeriod(cfg) {
-  return getJakartaDateYmd() <= getEffectiveEarlyBidEndDate(cfg);
+function getEffectiveEarlyBidQuota(cfg) {
+  if (cfg?.early_bid_quota === null || cfg?.early_bid_quota === '') return null;
+  if (cfg?.early_bid_quota === undefined) return DEFAULT_TIER_CONFIG.early_bid_quota;
+  const q = Number(cfg.early_bid_quota);
+  return Number.isInteger(q) && q >= 1 ? q : null;
+}
+
+function evaluateEarlyBidState(cfg, activeCount = 0) {
+  const endDate = getEffectiveEarlyBidEndDate(cfg);
+  const quota = getEffectiveEarlyBidQuota(cfg);
+  const withinDate = getJakartaDateYmd() <= endDate;
+  const count = Number(activeCount || 0);
+  const quotaReached = quota != null && count >= quota;
+  const active = withinDate && !quotaReached;
+  const remaining = quota != null ? Math.max(0, quota - count) : null;
+  return {
+    active,
+    quota,
+    remaining,
+    quotaReached,
+    dateExpired: !withinDate
+  };
+}
+
+function isEarlyBidPeriod(cfg, activeCount = 0) {
+  return evaluateEarlyBidState(cfg, activeCount).active;
 }
 
 function normalizeTierConfig(cfg = {}) {
   const jerseySizesList = parseJerseySizes(cfg.early_bid_jersey_sizes);
   const jerseyEnabled = Number(cfg.early_bid_jersey_enabled ?? DEFAULT_TIER_CONFIG.early_bid_jersey_enabled) === 1;
   const endYmd = getEffectiveEarlyBidEndDate(cfg);
+  const earlyQuota = getEffectiveEarlyBidQuota(cfg);
   return {
     early_bid_price: cleanStr(cfg.early_bid_price, 60) || DEFAULT_TIER_CONFIG.early_bid_price,
     early_bid_end_date: endYmd,
+    early_bid_quota: earlyQuota,
     early_bid_period_label: cleanStr(cfg.early_bid_period_label, 160) || DEFAULT_TIER_CONFIG.early_bid_period_label,
     early_bid_benefit: cleanStr(cfg.early_bid_benefit, 500) || DEFAULT_TIER_CONFIG.early_bid_benefit,
     early_bid_jersey_enabled: jerseyEnabled,
@@ -183,18 +227,23 @@ function computeRegistrationAvailability(cfg, activeCount) {
   const maxQuota = cfg?.max_quota != null && Number(cfg.max_quota) > 0 ? Number(cfg.max_quota) : null;
   const closeDate = cfg?.close_date ? String(cfg.close_date).trim() : null;
   const todayWib = getJakartaDateYmd();
+  const openAtEpochMs = getOpenAtEpochMs(cfg);
+  const isNotOpenYet = !!(openAtEpochMs != null && Date.now() < openAtEpochMs);
 
   const isExpired = !!(closeDate && /^\d{4}-\d{2}-\d{2}$/.test(closeDate) && todayWib > closeDate);
   const isQuotaFull = !!(maxQuota && activeCount >= maxQuota);
 
   let status = 'open';
   if (!isOpenFlag) status = 'closed';
+  else if (isNotOpenYet) status = 'not_open_yet';
   else if (isExpired) status = 'expired';
   else if (isQuotaFull) status = 'quota_full';
 
   return {
     effective_status: status,
     can_register: status === 'open',
+    is_not_open_yet: isNotOpenYet,
+    open_at_epoch_ms: openAtEpochMs,
     is_quota_full: isQuotaFull,
     is_expired: isExpired,
     max_quota: maxQuota
@@ -202,17 +251,18 @@ function computeRegistrationAvailability(cfg, activeCount) {
 }
 
 function buildPublicConfigPayload() {
-  const cfg = db.getAlaUltraConfig.get() || { id: 1, is_open: 1, open_date: '2026-11-30' };
+  const cfg = db.getAlaUltraConfig.get() || { id: 1, is_open: 1, open_date: DEFAULT_TIER_CONFIG.open_date, open_time: DEFAULT_TIER_CONFIG.open_time };
   const activeCount = Number(db.countActiveAlaUltraRegistrations.get()?.c || 0);
   const approvedCount = Number(db.countApprovedAlaUltraRegistrations.get()?.c || 0);
   const avail = computeRegistrationAvailability(cfg, activeCount);
   const tier = normalizeTierConfig(cfg);
-  const earlyBidActive = isEarlyBidPeriod(cfg);
+  const earlyState = evaluateEarlyBidState(cfg, activeCount);
 
   return {
     linked_event_id: cfg.linked_event_id || null,
     is_open: Number(cfg.is_open) === 1,
-    open_date: cfg.open_date || '2026-11-30',
+    open_date: cfg.open_date || DEFAULT_TIER_CONFIG.open_date,
+    open_time: parseOpenTimeWib(cfg.open_time) || null,
     close_date: cfg.close_date || null,
     max_quota: avail.max_quota,
     min_strava_km: cfg.min_strava_km != null && cfg.min_strava_km !== '' ? Number(cfg.min_strava_km) : null,
@@ -229,7 +279,11 @@ function buildPublicConfigPayload() {
     event_location: cfg.event_location || 'Tasikmalaya',
     registered_count: activeCount,
     approved_count: approvedCount,
-    early_bid_active: earlyBidActive,
+    early_bid_active: earlyState.active,
+    early_bid_remaining: earlyState.remaining,
+    early_bid_quota_reached: earlyState.quotaReached,
+    early_bid_date_expired: earlyState.dateExpired,
+    server_now_epoch_ms: Date.now(),
     ...tier,
     ...avail
   };
@@ -262,7 +316,7 @@ function isValidEmail(str) {
 
 // GET /api/ala-ultra/info
 publicRouter.get('/info', (_req, res) => {
-  res.set('Cache-Control', 'no-cache');
+  res.set('Cache-Control', 'no-store');
   res.json(buildPublicConfigPayload());
 });
 
@@ -287,6 +341,11 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
       if (avail.effective_status === 'closed') {
         return fail(403, 'Pendaftaran ALA-ALA ULTRA 2027 sedang ditutup oleh panitia.');
       }
+      if (avail.effective_status === 'not_open_yet') {
+        const openTimeStr = parseOpenTimeWib(cfg.open_time);
+        const openWhen = openTimeStr ? `pada ${cfg.open_date} pukul ${openTimeStr} WIB` : `pada ${cfg.open_date}`;
+        return fail(403, `Pendaftaran ALA-ALA ULTRA 2027 belum dibuka. Pendaftaran akan dibuka otomatis ${openWhen}.`);
+      }
       if (avail.effective_status === 'expired') {
         return fail(403, 'Batas waktu pendaftaran ALA-ALA ULTRA 2027 telah berakhir.');
       }
@@ -306,7 +365,7 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
       const occupation = cleanStr(body.occupation, 120);
       const jerseySizeRaw = cleanStr(body.jersey_size, 10).toUpperCase();
       const tierCfg = normalizeTierConfig(cfg);
-      const earlyBidActive = isEarlyBidPeriod(cfg);
+      const earlyBidActive = isEarlyBidPeriod(cfg, activeCount);
       const validJerseySizes = tierCfg.early_bid_jersey_options;
 
       if (!fullName) return fail(400, 'Nama lengkap sesuai KTP wajib diisi.');
@@ -320,7 +379,9 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
       if (earlyBidActive && tierCfg.early_bid_jersey_enabled && !validJerseySizes.includes(jerseySizeRaw)) {
         return fail(400, `Pilihan ukuran jersey (${validJerseySizes.join(' atau ')}) wajib dipilih untuk pendaftar Early Bid.`);
       }
-      const jerseySize = validJerseySizes.includes(jerseySizeRaw) ? jerseySizeRaw : null;
+      const jerseySize = (earlyBidActive && tierCfg.early_bid_jersey_enabled && validJerseySizes.includes(jerseySizeRaw))
+        ? jerseySizeRaw
+        : null;
 
       // Section 2: Kontak Darurat
       const emergencyName = cleanStr(body.emergency_name, 120);
@@ -531,8 +592,22 @@ function handleUpdateConfig(req, res) {
     : (Number(existing.is_open ?? 1) === 1 ? 1 : 0);
 
   const openDate = hasBodyField(body, 'open_date')
-    ? (cleanStr(body.open_date, 20) || '2026-11-30')
-    : (existing.open_date || '2026-11-30');
+    ? (cleanStr(body.open_date, 20) || DEFAULT_TIER_CONFIG.open_date)
+    : (existing.open_date || DEFAULT_TIER_CONFIG.open_date);
+
+  let openTime = existing.open_time !== undefined ? parseOpenTimeWib(existing.open_time) : DEFAULT_TIER_CONFIG.open_time;
+  if (hasBodyField(body, 'open_time')) {
+    const rawTime = cleanStr(body.open_time, 10);
+    if (rawTime) {
+      const parsedTime = parseOpenTimeWib(rawTime);
+      if (!parsedTime) {
+        return res.status(400).json({ error: 'Format jam buka otomatis harus HH:MM (WIB), contoh: 17:00.' });
+      }
+      openTime = parsedTime;
+    } else {
+      openTime = null;
+    }
+  }
 
   let closeDate = existing.close_date ?? null;
   if (hasBodyField(body, 'close_date')) {
@@ -591,6 +666,19 @@ function handleUpdateConfig(req, res) {
     earlyBidEndDate = rawEnd || DEFAULT_TIER_CONFIG.early_bid_end_date;
   }
 
+  let earlyBidQuota = getEffectiveEarlyBidQuota(existing);
+  if (hasBodyField(body, 'early_bid_quota')) {
+    if (body.early_bid_quota !== '' && body.early_bid_quota != null) {
+      const q = Number(body.early_bid_quota);
+      if (!Number.isInteger(q) || q < 1) {
+        return res.status(400).json({ error: 'Kuota Early Bid harus berupa angka bulat minimal 1.' });
+      }
+      earlyBidQuota = q;
+    } else {
+      earlyBidQuota = null;
+    }
+  }
+
   const earlyBidJerseyEnabled = hasBodyField(body, 'early_bid_jersey_enabled')
     ? (body.early_bid_jersey_enabled === false || body.early_bid_jersey_enabled === 0 || body.early_bid_jersey_enabled === '0' ? 0 : 1)
     : (Number(existing.early_bid_jersey_enabled ?? 1) === 1 ? 1 : 0);
@@ -603,6 +691,7 @@ function handleUpdateConfig(req, res) {
     linked_event_id: linkedEventId,
     is_open: isOpen,
     open_date: openDate,
+    open_time: openTime,
     close_date: closeDate,
     max_quota: maxQuota,
     min_strava_km: minStravaKm,
@@ -620,6 +709,7 @@ function handleUpdateConfig(req, res) {
     event_location: pickText('event_location', 120) || 'Tasikmalaya',
     early_bid_price: pickText('early_bid_price', 60) || DEFAULT_TIER_CONFIG.early_bid_price,
     early_bid_end_date: earlyBidEndDate,
+    early_bid_quota: earlyBidQuota,
     early_bid_period_label: pickText('early_bid_period_label', 160) || DEFAULT_TIER_CONFIG.early_bid_period_label,
     early_bid_benefit: pickText('early_bid_benefit', 500) || DEFAULT_TIER_CONFIG.early_bid_benefit,
     early_bid_jersey_enabled: earlyBidJerseyEnabled,

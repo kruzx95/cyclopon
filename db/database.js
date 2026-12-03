@@ -154,7 +154,8 @@ db.exec(`
     id              INTEGER PRIMARY KEY CHECK (id = 1),
     linked_event_id INTEGER REFERENCES events(id) ON DELETE SET NULL,
     is_open         INTEGER NOT NULL DEFAULT 1,
-    open_date       TEXT DEFAULT '2026-11-30',
+    open_date       TEXT DEFAULT '2026-12-03',
+    open_time       TEXT DEFAULT '17:00',
     close_date      TEXT,
     max_quota       INTEGER,
     min_strava_km   REAL,
@@ -172,6 +173,7 @@ db.exec(`
     event_location  TEXT DEFAULT 'Tasikmalaya',
     early_bid_price TEXT DEFAULT '250000',
     early_bid_end_date TEXT DEFAULT '2026-12-15',
+    early_bid_quota INTEGER DEFAULT 20,
     early_bid_period_label TEXT DEFAULT 'Periode: Sampai 15 Desember 2026',
     early_bid_benefit TEXT DEFAULT 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.',
     early_bid_jersey_enabled INTEGER NOT NULL DEFAULT 1,
@@ -332,6 +334,9 @@ try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN regular_bid_price TEXT DE
 try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN regular_bid_period_label TEXT DEFAULT 'Periode: 16 Desember 2026 - 7 Januari 2027';"); } catch (e) {}
 try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN regular_bid_benefit TEXT DEFAULT 'FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.';"); } catch (e) {}
 try { db.exec("UPDATE ala_ultra_config SET regular_bid_benefit = '' WHERE regular_bid_benefit LIKE '%rekening tabungan dengan saldo awal Rp100.000%';"); } catch (e) {}
+try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN open_time TEXT DEFAULT '17:00';"); } catch (e) {}
+try { db.exec("ALTER TABLE ala_ultra_config ADD COLUMN early_bid_quota INTEGER DEFAULT 20;"); } catch (e) {}
+try { db.exec("UPDATE ala_ultra_config SET open_date = '2026-12-03', open_time = '17:00' WHERE id = 1 AND open_date = '2026-11-30';"); } catch (e) {}
 try { db.exec("UPDATE ala_ultra_config SET early_bid_period_label = 'Periode: Sampai 15 Desember 2026' WHERE early_bid_period_label = 'Periode sampai 15 Desember 2026.';"); } catch (e) {}
 try { db.exec("UPDATE ala_ultra_config SET early_bid_benefit = 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.' WHERE early_bid_benefit LIKE 'Bonus jersey resmi event%';"); } catch (e) {}
 try { db.exec("UPDATE ala_ultra_config SET regular_bid_period_label = 'Periode: 16 Desember 2026 - 7 Januari 2027' WHERE regular_bid_period_label = 'Periode 16 Desember 2026 - 7 Januari 2027.';"); } catch (e) {}
@@ -529,6 +534,7 @@ module.exports = {
     SET linked_event_id=@linked_event_id,
         is_open=@is_open,
         open_date=@open_date,
+        open_time=@open_time,
         close_date=@close_date,
         max_quota=@max_quota,
         min_strava_km=@min_strava_km,
@@ -546,6 +552,7 @@ module.exports = {
         event_location=@event_location,
         early_bid_price=@early_bid_price,
         early_bid_end_date=@early_bid_end_date,
+        early_bid_quota=@early_bid_quota,
         early_bid_period_label=@early_bid_period_label,
         early_bid_benefit=@early_bid_benefit,
         early_bid_jersey_enabled=@early_bid_jersey_enabled,

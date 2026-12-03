@@ -8,8 +8,7 @@ function renderLanding() {
     { order: '03', name: 'Modal Dengkul / MDCC', logo: '/img/partners/03-modal-dengkul.png?v=2', width: 582, height: 601, url: 'https://www.instagram.com/modaldengkulcc/' },
     { order: '04', name: 'AnakanSepeda', logo: '/img/partners/04-anakansepeda.png?v=2', width: 764, height: 903, url: 'https://www.instagram.com/anakansepeda/' },
     { order: '05', name: 'Temoe Rasa', logo: '/img/partners/05-temoe-rasa.jpeg?v=2', width: 517, height: 456, url: 'https://www.instagram.com/warkoptemoerasa/' },
-    { order: '06', name: 'Leafhaus', logo: '/img/partners/06-leafhaus.png?v=2', width: 1400, height: 241, url: 'https://www.instagram.com/leafhaus.id/' },
-    { order: '07', name: 'Mildness', logo: '/img/partners/07-mildness.jpeg?v=2', width: 656, height: 115, url: 'https://www.instagram.com/mildnessofficial/' }
+    { order: '06', name: 'Leafhaus', logo: '/img/partners/06-leafhaus.png?v=2', width: 1400, height: 241, url: 'https://www.instagram.com/leafhaus.id/' }
   ];
 
   app.innerHTML = `
