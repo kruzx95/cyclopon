@@ -373,11 +373,6 @@ function renderAlaUltraRegisterPage() {
 
     const earlyActive = cfg ? isEarlyBidActive() : true;
     const earlyJerseyActive = cfg ? isEarlyBidJerseyActive() : true;
-    const earlyRemaining = cfg?.early_bid_remaining != null ? Number(cfg.early_bid_remaining) : null;
-    const earlyBadgeText = earlyJerseyActive
-      ? (earlyRemaining != null ? `AKTIF · SISA ${earlyRemaining} SLOT` : 'AKTIF SEKARANG')
-      : 'AKTIF';
-    const regularBadgeText = !earlyActive ? 'AKTIF SEKARANG' : 'MENYUSUL';
 
     const earlyPeriodText = cfg?.early_bid_period_label || 'Periode: Sampai 15 Desember 2026';
     const earlyBenefitText = cfg?.early_bid_benefit || 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.';
@@ -490,7 +485,6 @@ function renderAlaUltraRegisterPage() {
                 <div class="aau-tier-head">
                   <div class="aau-tier-head-badges">
                     <span class="aau-tier-label">EARLY BID</span>
-                    <span class="aau-tier-state is-active">${escapeHtml(earlyBadgeText)}</span>
                   </div>
                   <span class="aau-tier-price mono">${escapeHtml(formatTierPrice(cfg?.early_bid_price, '250000'))}</span>
                 </div>
@@ -503,7 +497,6 @@ function renderAlaUltraRegisterPage() {
               <div class="aau-tier-head">
                 <div class="aau-tier-head-badges">
                   <span class="aau-tier-label">REGULAR BID</span>
-                  <span class="aau-tier-state ${!earlyActive ? 'is-active' : 'is-upcoming'}">${escapeHtml(regularBadgeText)}</span>
                 </div>
                 <span class="aau-tier-price mono">${escapeHtml(formatTierPrice(cfg?.regular_bid_price, '350000'))}</span>
               </div>
