@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ── Landing page ──
   Router.register('/', async () => {
-    await loadPageDeps(['/js/lib/gpx-utils.js', '/js/pages/landing.js?v=113']);
+    await loadPageDeps(['/js/lib/gpx-utils.js', '/js/pages/landing.js?v=117']);
     renderLanding();
   });
 
