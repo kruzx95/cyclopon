@@ -30,6 +30,7 @@ const demoEvents = db.db.prepare(`
      OR name LIKE '%Trial Run%'
      OR name LIKE '%Test%'
      OR name LIKE '%Gran Fondo%'
+     OR name IN ('Past COT Event', 'Geo Radius Event')
      OR name = 'ULTRA'
 `).all();
 

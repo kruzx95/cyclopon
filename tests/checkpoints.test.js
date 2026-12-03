@@ -214,40 +214,43 @@ test('Checkpoints & Split Times API & Database', async (t) => {
   await t.test('POST /api/checkpoints/checkin evaluates OVER_COT when close_time has passed in WIB', async () => {
     const pastEvent = db.createEvent.run({ name: 'Past COT Event', date: '2020-01-01' });
     const pastEventId = Number(pastEvent.lastInsertRowid);
-    const cpRes = db.createCheckpoint.run({
-      event_id: pastEventId,
-      name: 'CP Expired',
-      km_distance: 25,
-      open_time: '05:00',
-      close_time: '06:00'
-    });
-    const cp = db.getCheckpointById.get(Number(cpRes.lastInsertRowid));
-    const rRes = db.createRider.run({
-      event_id: pastEventId,
-      bib: '777',
-      name: 'Late Rider',
-      pin: '1111'
-    });
-    const lateRider = db.getRiderById.get(Number(rRes.lastInsertRowid));
+    try {
+      const cpRes = db.createCheckpoint.run({
+        event_id: pastEventId,
+        name: 'CP Expired',
+        km_distance: 25,
+        open_time: '05:00',
+        close_time: '06:00'
+      });
+      const cp = db.getCheckpointById.get(Number(cpRes.lastInsertRowid));
+      const rRes = db.createRider.run({
+        event_id: pastEventId,
+        bib: '777',
+        name: 'Late Rider',
+        pin: '1111'
+      });
+      const lateRider = db.getRiderById.get(Number(rRes.lastInsertRowid));
 
-    const res = await fetch(`${baseUrl}/api/checkpoints/checkin`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-rider-token': lateRider.token
-      },
-      body: JSON.stringify({ qr_token: cp.qr_token })
-    });
-    assert.equal(res.status, 201);
-    const data = await res.json();
-    assert.equal(data.split.status, 'OVER_COT');
-
-    db.db.prepare('DELETE FROM events WHERE id = ?').run(pastEventId);
+      const res = await fetch(`${baseUrl}/api/checkpoints/checkin`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-rider-token': lateRider.token
+        },
+        body: JSON.stringify({ qr_token: cp.qr_token })
+      });
+      assert.equal(res.status, 201);
+      const data = await res.json();
+      assert.equal(data.split.status, 'OVER_COT');
+    } finally {
+      db.db.prepare('DELETE FROM events WHERE id = ?').run(pastEventId);
+    }
   });
 
   await t.test('PUT checkpoint coords/radius and enforce geofence radius lock on QR check-in with fresh telemetry fallback', async () => {
     const geoEvent = db.createEvent.run({ name: 'Geo Radius Event', date: '2026-10-20' });
     const geoEventId = Number(geoEvent.lastInsertRowid);
+    try {
 
     // Reject radius lock without coordinates
     const invalidRes = await fetch(`${baseUrl}/api/events/${geoEventId}/checkpoints`, {
@@ -416,8 +419,9 @@ test('Checkpoints & Split Times API & Database', async (t) => {
     assert.equal(delSplitRes.status, 200);
     const checkAfterDel = db.getSplitByRiderAndCheckpoint.get(r3.id, created.checkpoint.id);
     assert.equal(checkAfterDel, undefined);
-
-    db.db.prepare('DELETE FROM events WHERE id = ?').run(geoEventId);
+    } finally {
+      db.db.prepare('DELETE FROM events WHERE id = ?').run(geoEventId);
+    }
   });
 
   await t.test('GET /api/events/:id/checkpoints returns checkpoints list ordered by km', async () => {
