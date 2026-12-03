@@ -127,14 +127,14 @@ const DEFAULT_TIER_CONFIG = {
   open_date: '2026-12-03',
   open_time: '17:00',
   early_bid_price: '250000',
-  early_bid_end_date: '2026-12-15',
+  early_bid_end_date: '2026-12-19',
   early_bid_quota: 20,
-  early_bid_period_label: 'Periode: Sampai 15 Desember 2026',
+  early_bid_period_label: 'Periode: Sampai 19 Desember 2026',
   early_bid_benefit: 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.',
   early_bid_jersey_enabled: 1,
   early_bid_jersey_sizes: 'L, XL',
   regular_bid_price: '350000',
-  regular_bid_period_label: 'Periode: 16 Desember 2026 - 7 Januari 2027',
+  regular_bid_period_label: 'Periode: 20 Desember 2026 - 7 Januari 2027',
   regular_bid_benefit: 'FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.'
 };
 
@@ -331,7 +331,15 @@ publicRouter.get('/info', (_req, res) => {
 publicRouter.post('/register', submitRateLimiter, (req, res) => {
   uploadProof.single('payment_proof')(req, res, (uploadErr) => {
     if (uploadErr) {
-      return res.status(uploadErr.status || 400).json({ error: uploadErr.message });
+      cleanupUploadedFile(req.file);
+      const rawMsg = String(uploadErr.message || '');
+      let friendlyMsg = rawMsg || 'Gagal memproses berkas bukti transfer.';
+      if (uploadErr.code === 'LIMIT_FILE_SIZE') {
+        friendlyMsg = 'Ukuran berkas bukti transfer melebihi batas maksimal 10 MB.';
+      } else if (/unexpected end of form|multipart|part ended/i.test(rawMsg)) {
+        friendlyMsg = 'Pengunggahan berkas bukti transfer terputus sebelum selesai. Pastikan koneksi stabil, pilih ulang berkas, lalu kirim lagi.';
+      }
+      return res.status(uploadErr.status || 400).json({ error: friendlyMsg });
     }
 
     const body = req.body || {};

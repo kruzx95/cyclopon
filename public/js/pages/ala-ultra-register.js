@@ -111,7 +111,7 @@ function renderAlaUltraRegisterPage() {
     if (state.config && typeof state.config.early_bid_active === 'boolean') {
       return state.config.early_bid_active;
     }
-    const endYmd = (state.config && state.config.early_bid_end_date) || '2026-12-15';
+    const endYmd = (state.config && state.config.early_bid_end_date) || '2026-12-19';
     try {
       const todayWib = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Asia/Jakarta',
@@ -155,9 +155,11 @@ function renderAlaUltraRegisterPage() {
       ? { reg_code: 'AAU-0001', full_name: 'Peserta Preview Localhost' }
       : null,
     submitting: false,
+    readingProof: false,
     errorMsg: '',
     fieldErrors: {},
     proofFile: null,
+    proofFileName: '',
     proofPreviewUrl: '',
     form: {
       full_name: '',
@@ -374,9 +376,9 @@ function renderAlaUltraRegisterPage() {
     const earlyActive = cfg ? isEarlyBidActive() : true;
     const earlyJerseyActive = cfg ? isEarlyBidJerseyActive() : true;
 
-    const earlyPeriodText = cfg?.early_bid_period_label || 'Periode: Sampai 15 Desember 2026';
+    const earlyPeriodText = cfg?.early_bid_period_label || 'Periode: Sampai 19 Desember 2026';
     const earlyBenefitText = cfg?.early_bid_benefit || 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.';
-    const regularPeriodText = cfg?.regular_bid_period_label || 'Periode: 16 Desember 2026 - 7 Januari 2027';
+    const regularPeriodText = cfg?.regular_bid_period_label || 'Periode: 20 Desember 2026 - 7 Januari 2027';
     const regularBenefitText = cfg?.regular_bid_benefit != null
       ? cfg.regular_bid_benefit
       : 'FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.';
@@ -610,7 +612,7 @@ function renderAlaUltraRegisterPage() {
 
           ${isEarlyBidJerseyRequired() ? (() => {
             const jerseyOpts = getJerseySizeOptions();
-            const endDisplay = formatDateDisplay(cfg.early_bid_end_date || '2026-12-15', '15 Desember 2026');
+            const endDisplay = formatDateDisplay(cfg.early_bid_end_date || '2026-12-19', '19 Desember 2026');
             return `
               <fieldset class="aau-radio-group">
                 <legend>10. Pilihan ukuran jersey (Early Bid) <span class="aau-req">*</span></legend>
@@ -900,11 +902,11 @@ function renderAlaUltraRegisterPage() {
         <div class="aau-payment-tiers">
           ${earlyActive ? `
             <div class="aau-payment-tier-row">
-              <strong>Early Bid (${escapeHtml(formatTierPrice(cfg.early_bid_price, '250000'))}):</strong> ${escapeHtml(cfg.early_bid_period_label || 'Periode: Sampai 15 Desember 2026')}${isEarlyBidJerseyActive() ? `. ${escapeHtml(cfg.early_bid_benefit || 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.')}` : ''}
+              <strong>Early Bid (${escapeHtml(formatTierPrice(cfg.early_bid_price, '250000'))}):</strong> ${escapeHtml(cfg.early_bid_period_label || 'Periode: Sampai 19 Desember 2026')}${isEarlyBidJerseyActive() ? `. ${escapeHtml(cfg.early_bid_benefit || 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.')}` : ''}
             </div>
           ` : ''}
           <div class="aau-payment-tier-row">
-            <strong>Regular Bid (${escapeHtml(formatTierPrice(cfg?.regular_bid_price, '350000'))}):</strong> ${escapeHtml(cfg?.regular_bid_period_label || 'Periode: 16 Desember 2026 - 7 Januari 2027')}${((cfg?.regular_bid_benefit != null ? cfg.regular_bid_benefit : 'FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.')) ? `. ${escapeHtml(cfg?.regular_bid_benefit != null ? cfg.regular_bid_benefit : 'FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.')}` : ''}
+            <strong>Regular Bid (${escapeHtml(formatTierPrice(cfg?.regular_bid_price, '350000'))}):</strong> ${escapeHtml(cfg?.regular_bid_period_label || 'Periode: 20 Desember 2026 - 7 Januari 2027')}${((cfg?.regular_bid_benefit != null ? cfg.regular_bid_benefit : 'FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.')) ? `. ${escapeHtml(cfg?.regular_bid_benefit != null ? cfg.regular_bid_benefit : 'FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.')}` : ''}
           </div>
         </div>
       </div>
@@ -945,9 +947,11 @@ function renderAlaUltraRegisterPage() {
               ${state.proofFile ? 'Ganti Berkas Bukti Transfer' : 'Pilih Berkas (JPG, PNG, atau PDF)'}
             </label>
             <div class="aau-file-meta" id="aauFileMeta">
-              ${state.proofFile
-                ? `${escapeHtml(state.proofFile.name)} (${Math.max(1, Math.round(state.proofFile.size / 1024))} KB)`
-                : 'Maksimal 1 file, ukuran maksimal 10 MB.'}
+              ${state.readingProof
+                ? 'Memproses berkas bukti transfer...'
+                : (state.proofFile
+                  ? `${escapeHtml(state.proofFileName || state.proofFile.name)} (${Math.max(1, Math.round(state.proofFile.size / 1024))} KB)`
+                  : 'Maksimal 1 file, ukuran maksimal 10 MB.')}
             </div>
             ${state.proofPreviewUrl ? `<img src="${state.proofPreviewUrl}" alt="Pratinjau bukti transfer" class="aau-file-preview">` : ''}
           </div>
@@ -1039,6 +1043,7 @@ function renderAlaUltraRegisterPage() {
       const amt = Number(f.payment_amount);
       if (!Number.isFinite(amt) || amt <= 0) return 'Nominal pembayaran harus diisi angka lebih dari 0.';
       if (!f.payment_date) return 'Tanggal pembayaran wajib diisi.';
+      if (state.readingProof) return 'Berkas bukti transfer sedang diproses, tunggu sebentar.';
       if (!state.proofFile) return 'Unggah bukti transfer pembayaran terlebih dahulu (JPG, PNG, atau PDF).';
     }
     return '';
@@ -1065,7 +1070,7 @@ function renderAlaUltraRegisterPage() {
       Object.entries(state.form).forEach(([k, v]) => {
         if (v != null) fd.append(k, String(v).trim());
       });
-      fd.append('payment_proof', state.proofFile);
+      fd.append('payment_proof', state.proofFile, state.proofFileName || state.proofFile.name || 'bukti-transfer.png');
 
       const res = await fetch('/api/ala-ultra/register', {
         method: 'POST',
@@ -1643,7 +1648,7 @@ function renderAlaUltraRegisterPage() {
       }
     });
 
-    document.getElementById('aauProofFile')?.addEventListener('change', (e) => {
+    document.getElementById('aauProofFile')?.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
       const ext = '.' + (file.name.split('.').pop() || '').toLowerCase();
@@ -1655,22 +1660,59 @@ function renderAlaUltraRegisterPage() {
         render();
         return;
       }
+      if (file.size <= 0) {
+        state.errorMsg = 'Berkas bukti transfer kosong atau gagal dibaca. Silakan pilih ulang berkas.';
+        e.target.value = '';
+        render();
+        return;
+      }
       if (file.size > 10 * 1024 * 1024) {
         state.errorMsg = 'Ukuran file maksimal 10 MB.';
         e.target.value = '';
         render();
         return;
       }
+
+      // Buffer bytes immediately into memory so iOS Safari does not lose the temporary
+      // File handle when render() replaces the <input type="file"> DOM node.
+      state.readingProof = true;
       state.errorMsg = '';
-      state.proofFile = file;
-      if (state.proofPreviewUrl) {
-        URL.revokeObjectURL(state.proofPreviewUrl);
-        state.proofPreviewUrl = '';
-      }
-      if (file.type.startsWith('image/')) {
-        state.proofPreviewUrl = URL.createObjectURL(file);
-      }
       render();
+
+      try {
+        const buf = typeof file.arrayBuffer === 'function'
+          ? await file.arrayBuffer()
+          : await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error || new Error('Gagal membaca berkas.'));
+            reader.readAsArrayBuffer(file);
+          });
+        if (!buf || !buf.byteLength) {
+          throw new Error('Isi berkas kosong.');
+        }
+        const safeMime = file.type || (ext === '.pdf' ? 'application/pdf' : (ext === '.png' ? 'image/png' : 'image/jpeg'));
+        const bufferedFile = typeof File === 'function'
+          ? new File([buf], file.name, { type: safeMime, lastModified: file.lastModified || Date.now() })
+          : new Blob([buf], { type: safeMime });
+
+        state.proofFile = bufferedFile;
+        state.proofFileName = file.name;
+        if (state.proofPreviewUrl) {
+          URL.revokeObjectURL(state.proofPreviewUrl);
+          state.proofPreviewUrl = '';
+        }
+        if (safeMime.startsWith('image/')) {
+          state.proofPreviewUrl = URL.createObjectURL(bufferedFile);
+        }
+      } catch {
+        state.proofFile = null;
+        state.proofFileName = '';
+        state.errorMsg = 'Gagal membaca berkas bukti transfer dari perangkat. Pastikan foto sudah tersimpan offline lalu pilih ulang.';
+      } finally {
+        state.readingProof = false;
+        render();
+      }
     });
 
     formEl?.addEventListener('submit', (e) => {
