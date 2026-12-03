@@ -446,7 +446,8 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
     assert.match(regPage, /Saya bersedia/);
     assert.match(regPage, /Saya tidak bersedia/);
     assert.match(regPage, /TERIMA KASIH TELAH MENDAFTAR ALA-ALA ULTRA 2027!/);
-    assert.match(regPage, /Bonus jersey resmi event/);
+    assert.match(regPage, /FREE EVENT JERSEY/);
+    assert.match(regPage, /FREE KAOS KAKI MILDNESS/);
     assert.match(regPage, /name="jersey_size"/);
     assert.match(regPage, /9\. Pekerjaan, profesi, atau bidang usaha <span class="aau-req">\*<\/span>/);
     assert.equal(/rekening tabungan|saldo awal Rp100\.000/i.test(regPage), false, 'ala-ultra-register.js must not show legacy Regular Bid savings benefit');
@@ -495,13 +496,13 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
         event_location: origConfig.event_location ?? 'Tasikmalaya',
         early_bid_price: origConfig.early_bid_price ?? '250000',
         early_bid_end_date: origConfig.early_bid_end_date ?? '2026-12-15',
-        early_bid_period_label: origConfig.early_bid_period_label ?? 'Periode sampai 15 Desember 2026.',
-        early_bid_benefit: origConfig.early_bid_benefit ?? 'Bonus jersey resmi event untuk pendaftar Early Bid (pilihan ukuran L atau XL).',
+        early_bid_period_label: origConfig.early_bid_period_label ?? 'Periode: Sampai 15 Desember 2026',
+        early_bid_benefit: origConfig.early_bid_benefit ?? 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.',
         early_bid_jersey_enabled: origConfig.early_bid_jersey_enabled ?? 1,
         early_bid_jersey_sizes: origConfig.early_bid_jersey_sizes ?? 'L, XL',
         regular_bid_price: origConfig.regular_bid_price ?? '350000',
-        regular_bid_period_label: origConfig.regular_bid_period_label ?? 'Periode 16 Desember 2026 - 7 Januari 2027.',
-        regular_bid_benefit: origConfig.regular_bid_benefit ?? ''
+        regular_bid_period_label: origConfig.regular_bid_period_label ?? 'Periode: 16 Desember 2026 - 7 Januari 2027',
+        regular_bid_benefit: origConfig.regular_bid_benefit ?? 'FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.'
       });
     }
     await new Promise(resolve => server.close(resolve));

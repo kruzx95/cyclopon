@@ -803,7 +803,7 @@ async function renderAdminAlaUltra() {
           <div class="form-row">
             <div class="form-group">
               <label for="cfgEarlyBidPeriodLabel">Teks Periode Early Bid</label>
-              <input class="input" type="text" id="cfgEarlyBidPeriodLabel" maxlength="160" value="${escapeHtml(cfg.early_bid_period_label || 'Periode sampai 15 Desember 2026.')}" placeholder="Periode sampai 15 Desember 2026.">
+              <input class="input" type="text" id="cfgEarlyBidPeriodLabel" maxlength="160" value="${escapeHtml(cfg.early_bid_period_label || 'Periode: Sampai 15 Desember 2026')}" placeholder="Periode: Sampai 15 Desember 2026">
             </div>
             <div class="form-group">
               <label for="cfgEarlyBidJerseyEnabled">Pilihan Ukuran Jersey Early Bid</label>
@@ -821,7 +821,7 @@ async function renderAdminAlaUltra() {
             </div>
             <div class="form-group">
               <label for="cfgEarlyBidBenefit">Keterangan Benefit Card Early Bid</label>
-              <textarea class="input" id="cfgEarlyBidBenefit" rows="2" maxlength="500" placeholder="Contoh: Bonus jersey resmi event untuk pendaftar Early Bid (pilihan ukuran L atau XL).">${escapeHtml(cfg.early_bid_benefit || 'Bonus jersey resmi event untuk pendaftar Early Bid (pilihan ukuran L atau XL).')}</textarea>
+              <textarea class="input" id="cfgEarlyBidBenefit" rows="2" maxlength="500" placeholder="Contoh: FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.">${escapeHtml(cfg.early_bid_benefit || 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.')}</textarea>
             </div>
           </div>
 
@@ -832,13 +832,13 @@ async function renderAdminAlaUltra() {
             </div>
             <div class="form-group">
               <label for="cfgRegularBidPeriodLabel">Teks Periode Regular Bid</label>
-              <input class="input" type="text" id="cfgRegularBidPeriodLabel" maxlength="160" value="${escapeHtml(cfg.regular_bid_period_label || 'Periode 16 Desember 2026 - 7 Januari 2027.')}" placeholder="Periode 16 Desember 2026 - 7 Januari 2027.">
+              <input class="input" type="text" id="cfgRegularBidPeriodLabel" maxlength="160" value="${escapeHtml(cfg.regular_bid_period_label || 'Periode: 16 Desember 2026 - 7 Januari 2027')}" placeholder="Periode: 16 Desember 2026 - 7 Januari 2027">
             </div>
           </div>
 
           <div class="form-group">
             <label for="cfgRegularBidBenefit">Keterangan Benefit Card Regular Bid (Opsional)</label>
-            <textarea class="input" id="cfgRegularBidBenefit" rows="2" maxlength="500" placeholder="Kosongkan jika tidak ada benefit khusus untuk Regular Bid.">${escapeHtml(cfg.regular_bid_benefit || '')}</textarea>
+            <textarea class="input" id="cfgRegularBidBenefit" rows="2" maxlength="500" placeholder="Contoh: FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.">${escapeHtml(cfg.regular_bid_benefit ?? 'FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.')}</textarea>
           </div>
         </div>
 

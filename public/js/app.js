@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ── Landing page ──
   Router.register('/', async () => {
-    await loadPageDeps(['/js/lib/gpx-utils.js', '/js/pages/landing.js?v=117']);
+    await loadPageDeps(['/js/lib/gpx-utils.js', '/js/pages/landing.js?v=122']);
     renderLanding();
   });
 
@@ -65,8 +65,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── ALA-ALA ULTRA 2027 Dedicated Registration Form ──
   Router.register('/ala-ala-ultra', async () => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/pages/ala-ultra-register.js?v=22'],
-      ['/css/ala-ultra.css?v=12']
+      ['/js/lib/utils.js', '/js/pages/ala-ultra-register.js?v=24'],
+      ['/css/ala-ultra.css?v=15']
     );
     renderAlaUltraRegisterPage();
   });
@@ -236,7 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/winata/ala-ultra', async () => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=98', '/js/pages/admin-ala-ultra.js?v=17'],
+      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=98', '/js/pages/admin-ala-ultra.js?v=18'],
       ['/css/admin.css?v=97']
     );
     renderAdminAlaUltra();

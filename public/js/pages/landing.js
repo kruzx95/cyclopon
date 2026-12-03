@@ -3,12 +3,13 @@ function renderLanding() {
   const currentHost = (window.location && window.location.hostname) ? window.location.hostname : '43.173.51.161';
   const traccarServerUrl = `http://${currentHost}:5055`;
   const officialPartners = [
-    { order: '01', name: 'Rodalink', logo: '/img/partners/01-rodalink.png?v=2', width: 2820, height: 374, url: 'https://www.instagram.com/rodalinkindonesia/' },
+    { order: '01', name: 'Rodalink', logo: '/img/partners/01-rodalink.png?v=2', width: 2820, height: 374, url: 'https://www.instagram.com/rodalinkid.tasikmalaya/' },
     { order: '02', name: 'Maris', logo: '/img/partners/02-maris.jpeg?v=2', width: 1061, height: 620, url: 'https://www.instagram.com/marisindonesia/' },
     { order: '03', name: 'Modal Dengkul / MDCC', logo: '/img/partners/03-modal-dengkul.png?v=2', width: 582, height: 601, url: 'https://www.instagram.com/modaldengkulcc/' },
     { order: '04', name: 'AnakanSepeda', logo: '/img/partners/04-anakansepeda.png?v=2', width: 764, height: 903, url: 'https://www.instagram.com/anakansepeda/' },
     { order: '05', name: 'Temoe Rasa', logo: '/img/partners/05-temoe-rasa.jpeg?v=2', width: 517, height: 456, url: 'https://www.instagram.com/warkoptemoerasa/' },
-    { order: '06', name: 'Suddenly CC', logo: '/img/partners/suddenly.png?v=2', width: 916, height: 917, url: 'https://www.instagram.com/suddenly_cc/' }
+    { order: '06', name: 'Leafhaus', logo: '/img/partners/06-leafhaus.png?v=2', width: 1400, height: 241, url: 'https://www.instagram.com/leafhaus.id/' },
+    { order: '07', name: 'Mildness', logo: '/img/partners/07-mildness.jpeg?v=2', width: 656, height: 115, url: 'https://www.instagram.com/mildnessofficial/' }
   ];
 
   app.innerHTML = `
@@ -185,6 +186,52 @@ function renderLanding() {
           <div id="activeEventList" class="featured-event-list"></div>
         </div>
 
+        <!-- ── Official Partnership Section (Uniform Grid, Instagram Links) ── -->
+        <section class="landing-partners-section" aria-labelledby="landingPartnersTitle">
+          <div class="featured-section-header">
+            <div class="featured-section-title-wrap">
+              <span class="section-mono-tag">// OFFICIAL PARTNERSHIP</span>
+              <h2 class="featured-section-title" id="landingPartnersTitle">Official Partnership</h2>
+            </div>
+            <span class="count-pill"><b>${officialPartners.length}</b> PARTNER</span>
+          </div>
+
+          <div class="landing-partners-grid">
+            ${officialPartners.map(partner => `
+              <a
+                class="partner-card"
+                href="${partner.url}"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Instagram ${partner.name}"
+                aria-label="Instagram ${partner.name} (buka di tab baru)"
+              >
+                <div class="partner-logo-box">
+                  <img
+                    src="${partner.logo}"
+                    alt="${partner.name}"
+                    width="${partner.width}"
+                    height="${partner.height}"
+                    loading="lazy"
+                    decoding="async"
+                    class="partner-logo-img"
+                  >
+                  <span class="partner-logo-fallback" hidden>[LOGO] ${partner.name}</span>
+                </div>
+                <div class="partner-card-footer">
+                  <span class="partner-order-num">${partner.order}</span>
+                  <span class="partner-name">${partner.name}</span>
+                  <svg class="partner-link-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+                    <circle cx="12" cy="12" r="4.2"></circle>
+                    <line x1="17.6" y1="6.4" x2="17.6" y2="6.4"></line>
+                  </svg>
+                </div>
+              </a>
+            `).join('')}
+          </div>
+        </section>
+
         <!-- ── 3 Pro Technical Equipment Spec Cards ── -->
         <div class="landing-features-grid">
           <div class="feature-item-card">
@@ -250,52 +297,6 @@ function renderLanding() {
             </div>
           </div>
         </div>
-
-        <!-- ── Official Partnership Section (Uniform Grid, Instagram Links) ── -->
-        <section class="landing-partners-section" aria-labelledby="landingPartnersTitle">
-          <div class="featured-section-header">
-            <div class="featured-section-title-wrap">
-              <span class="section-mono-tag">// OFFICIAL PARTNERSHIP</span>
-              <h2 class="featured-section-title" id="landingPartnersTitle">Official Partnership</h2>
-            </div>
-            <span class="count-pill"><b>${officialPartners.length}</b> PARTNER</span>
-          </div>
-
-          <div class="landing-partners-grid">
-            ${officialPartners.map(partner => `
-              <a
-                class="partner-card"
-                href="${partner.url}"
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Instagram ${partner.name}"
-                aria-label="Instagram ${partner.name} (buka di tab baru)"
-              >
-                <div class="partner-logo-box">
-                  <img
-                    src="${partner.logo}"
-                    alt="${partner.name}"
-                    width="${partner.width}"
-                    height="${partner.height}"
-                    loading="lazy"
-                    decoding="async"
-                    class="partner-logo-img"
-                  >
-                  <span class="partner-logo-fallback" hidden>[LOGO] ${partner.name}</span>
-                </div>
-                <div class="partner-card-footer">
-                  <span class="partner-order-num">${partner.order}</span>
-                  <span class="partner-name">${partner.name}</span>
-                  <svg class="partner-link-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                    <rect x="2" y="2" width="20" height="20" rx="5"></rect>
-                    <circle cx="12" cy="12" r="4.2"></circle>
-                    <line x1="17.6" y1="6.4" x2="17.6" y2="6.4"></line>
-                  </svg>
-                </div>
-              </a>
-            `).join('')}
-          </div>
-        </section>
       </main>
 
       <!-- ── Pro Editorial Footer ── -->
