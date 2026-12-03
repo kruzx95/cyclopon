@@ -187,10 +187,14 @@ function evaluateEarlyBidState(cfg, activeCount = 0) {
   const withinDate = getJakartaDateYmd() <= endDate;
   const count = Number(activeCount || 0);
   const quotaReached = quota != null && count >= quota;
-  const active = withinDate && !quotaReached;
+  const jerseyFlagEnabled = Number(cfg?.early_bid_jersey_enabled ?? DEFAULT_TIER_CONFIG.early_bid_jersey_enabled) === 1;
+  // Early Bid price (Rp250.000) stays active through endDate 23:59 WIB; 20-slot cap only governs the free jersey benefit
+  const active = withinDate;
+  const jerseyActive = withinDate && jerseyFlagEnabled && !quotaReached;
   const remaining = quota != null ? Math.max(0, quota - count) : null;
   return {
     active,
+    jerseyActive,
     quota,
     remaining,
     quotaReached,
@@ -282,6 +286,7 @@ function buildPublicConfigPayload() {
     registered_count: activeCount,
     approved_count: approvedCount,
     early_bid_active: earlyState.active,
+    early_bid_jersey_active: earlyState.jerseyActive,
     early_bid_remaining: earlyState.remaining,
     early_bid_quota_reached: earlyState.quotaReached,
     early_bid_date_expired: earlyState.dateExpired,
@@ -367,8 +372,9 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
       const occupation = cleanStr(body.occupation, 120);
       const jerseySizeRaw = cleanStr(body.jersey_size, 10).toUpperCase();
       const tierCfg = normalizeTierConfig(cfg);
-      const earlyBidActive = isEarlyBidPeriod(cfg, activeCount);
+      const earlyState = evaluateEarlyBidState(cfg, activeCount);
       const validJerseySizes = tierCfg.early_bid_jersey_options;
+      const jerseyRequired = earlyState.jerseyActive && validJerseySizes.length > 0;
 
       if (!fullName) return fail(400, 'Nama lengkap sesuai KTP wajib diisi.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return fail(400, 'Tanggal lahir tidak valid.');
@@ -378,10 +384,10 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
       if (!isValidEmail(email)) return fail(400, 'Alamat email tidak valid.');
       if (!city) return fail(400, 'Kota/kabupaten domisili wajib diisi.');
       if (!occupation) return fail(400, 'Pekerjaan, profesi, atau bidang usaha wajib diisi.');
-      if (earlyBidActive && tierCfg.early_bid_jersey_enabled && !validJerseySizes.includes(jerseySizeRaw)) {
-        return fail(400, `Pilihan ukuran jersey (${validJerseySizes.join(' atau ')}) wajib dipilih untuk pendaftar Early Bid.`);
+      if (jerseyRequired && !validJerseySizes.includes(jerseySizeRaw)) {
+        return fail(400, `Pilihan ukuran jersey (${validJerseySizes.join(' atau ')}) wajib dipilih untuk pendaftar slot Free Jersey.`);
       }
-      const jerseySize = (earlyBidActive && tierCfg.early_bid_jersey_enabled && validJerseySizes.includes(jerseySizeRaw))
+      const jerseySize = (jerseyRequired && validJerseySizes.includes(jerseySizeRaw))
         ? jerseySizeRaw
         : null;
 
@@ -481,6 +487,8 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
           err.status = 409;
           throw err;
         }
+        const latestEarlyState = evaluateEarlyBidState(latestCfg, latestActive);
+        const finalJerseySize = (latestEarlyState.jerseyActive && jerseySize) ? jerseySize : null;
 
         const seqRow = db.getMaxAlaUltraRegSeq.get();
         const nextNum = Number(seqRow?.max_seq || 0) + 1;
@@ -498,7 +506,7 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
           instagram,
           community,
           occupation,
-          jersey_size: jerseySize,
+          jersey_size: finalJerseySize,
           emergency_name: emergencyName,
           emergency_relation: emergencyRelation,
           emergency_whatsapp: emergencyWhatsapp,

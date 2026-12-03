@@ -91,12 +91,20 @@ function renderAlaUltraRegisterPage() {
     return list.length > 0 ? list : ['L', 'XL'];
   }
 
-  function isEarlyBidJerseyRequired() {
+  function isEarlyBidJerseyActive() {
     const cfg = state.config || {};
     if (cfg.early_bid_jersey_enabled === false || Number(cfg.early_bid_jersey_enabled ?? 1) === 0) {
       return false;
     }
-    return isEarlyBidActive() && getJerseySizeOptions().length > 0;
+    if (typeof cfg.early_bid_jersey_active === 'boolean') {
+      return cfg.early_bid_jersey_active;
+    }
+    if (cfg.early_bid_quota_reached) return false;
+    return isEarlyBidActive();
+  }
+
+  function isEarlyBidJerseyRequired() {
+    return isEarlyBidJerseyActive() && getJerseySizeOptions().length > 0;
   }
 
   function isEarlyBidActive() {
@@ -363,12 +371,12 @@ function renderAlaUltraRegisterPage() {
     const contactPhoneRaw = cfg?.admin_whatsapp || '0822-1573-9924';
     const contactWaDigits = String(contactPhoneRaw).replace(/\D/g, '').replace(/^0/, '62');
 
-    const earlyActive = cfg ? Boolean(cfg.early_bid_active) : true;
-    const earlyQuotaFull = Boolean(cfg?.early_bid_quota_reached);
+    const earlyActive = cfg ? isEarlyBidActive() : true;
+    const earlyJerseyActive = cfg ? isEarlyBidJerseyActive() : true;
     const earlyRemaining = cfg?.early_bid_remaining != null ? Number(cfg.early_bid_remaining) : null;
-    const earlyBadgeText = earlyActive
+    const earlyBadgeText = earlyJerseyActive
       ? (earlyRemaining != null ? `AKTIF · SISA ${earlyRemaining} SLOT` : 'AKTIF SEKARANG')
-      : (earlyQuotaFull ? 'KUOTA 20 PENUH' : 'PERIODE BERAKHIR');
+      : 'AKTIF';
     const regularBadgeText = !earlyActive ? 'AKTIF SEKARANG' : 'MENYUSUL';
 
     const earlyPeriodText = cfg?.early_bid_period_label || 'Periode: Sampai 15 Desember 2026';
@@ -476,18 +484,20 @@ function renderAlaUltraRegisterPage() {
         </div>
 
         <div class="aau-dossier-packages">
-          <div class="aau-packages-grid">
-            <div class="aau-tier-card ${earlyActive ? 'is-highlight' : 'is-muted'}">
-              <div class="aau-tier-head">
-                <div class="aau-tier-head-badges">
-                  <span class="aau-tier-label">EARLY BID</span>
-                  <span class="aau-tier-state ${earlyActive ? 'is-active' : 'is-ended'}">${escapeHtml(earlyBadgeText)}</span>
+          <div class="aau-packages-grid ${!earlyActive ? 'is-single' : ''}">
+            ${earlyActive ? `
+              <div class="aau-tier-card is-highlight">
+                <div class="aau-tier-head">
+                  <div class="aau-tier-head-badges">
+                    <span class="aau-tier-label">EARLY BID</span>
+                    <span class="aau-tier-state is-active">${escapeHtml(earlyBadgeText)}</span>
+                  </div>
+                  <span class="aau-tier-price mono">${escapeHtml(formatTierPrice(cfg?.early_bid_price, '250000'))}</span>
                 </div>
-                <span class="aau-tier-price mono">${escapeHtml(formatTierPrice(cfg?.early_bid_price, '250000'))}</span>
+                ${earlyJerseyActive ? renderTierBenefit(earlyBenefitText) : ''}
+                <p class="aau-tier-period">${calendarIconSvg}<span>${escapeHtml(earlyPeriodText)}</span></p>
               </div>
-              ${renderTierBenefit(earlyBenefitText)}
-              <p class="aau-tier-period">${calendarIconSvg}<span>${escapeHtml(earlyPeriodText)}</span></p>
-            </div>
+            ` : ''}
 
             <div class="aau-tier-card ${!earlyActive ? 'is-highlight' : ''}">
               <div class="aau-tier-head">
@@ -895,9 +905,11 @@ function renderAlaUltraRegisterPage() {
           </div>
         </div>
         <div class="aau-payment-tiers">
-          <div class="aau-payment-tier-row">
-            <strong>Early Bid (${escapeHtml(formatTierPrice(cfg.early_bid_price, '250000'))}):</strong> ${escapeHtml(cfg.early_bid_period_label || 'Periode: Sampai 15 Desember 2026')}. ${escapeHtml(cfg.early_bid_benefit || 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.')}
-          </div>
+          ${earlyActive ? `
+            <div class="aau-payment-tier-row">
+              <strong>Early Bid (${escapeHtml(formatTierPrice(cfg.early_bid_price, '250000'))}):</strong> ${escapeHtml(cfg.early_bid_period_label || 'Periode: Sampai 15 Desember 2026')}${isEarlyBidJerseyActive() ? `. ${escapeHtml(cfg.early_bid_benefit || 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.')}` : ''}
+            </div>
+          ` : ''}
           <div class="aau-payment-tier-row">
             <strong>Regular Bid (${escapeHtml(formatTierPrice(cfg?.regular_bid_price, '350000'))}):</strong> ${escapeHtml(cfg?.regular_bid_period_label || 'Periode: 16 Desember 2026 - 7 Januari 2027')}${((cfg?.regular_bid_benefit != null ? cfg.regular_bid_benefit : 'FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.')) ? `. ${escapeHtml(cfg?.regular_bid_benefit != null ? cfg.regular_bid_benefit : 'FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.')}` : ''}
           </div>

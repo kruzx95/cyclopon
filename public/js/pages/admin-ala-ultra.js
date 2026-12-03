@@ -811,9 +811,9 @@ async function renderAdminAlaUltra() {
               <input class="input" type="text" id="cfgEarlyBidPrice" maxlength="60" value="${escapeHtml(cfg.early_bid_price || '250000')}" placeholder="Contoh: 250000">
             </div>
             <div class="form-group">
-              <label for="cfgEarlyBidQuota">Kuota Early Bid (Pendaftar Pertama)</label>
+              <label for="cfgEarlyBidQuota">Kuota Bonus Jersey Early Bid (Pendaftar Pertama)</label>
               <input class="input" type="number" min="1" step="1" id="cfgEarlyBidQuota" value="${cfg.early_bid_quota ?? ''}" placeholder="Contoh: 20 (kosong = tanpa batas)">
-              <div style="font-size:11px;color:#4B5563;margin-top:4px">Otomatis pindah ke Regular Bid jika kuota ini tercapai.</div>
+              <div style="font-size:11px;color:#4B5563;margin-top:4px">Setelah kuota tercapai, keterangan FREE EVENT JERSEY &amp; pilihan ukuran hilang; harga Early Bid tetap berlaku sampai batas tanggal.</div>
             </div>
           </div>
 

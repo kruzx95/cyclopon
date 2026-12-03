@@ -497,33 +497,55 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
         is_open: true,
         open_date: '2026-11-30',
         open_time: '17:00',
+        early_bid_end_date: '2099-12-19',
         early_bid_quota: Math.max(1, initialActiveCount + 1),
-        max_quota: initialActiveCount + 10
+        max_quota: null
       })
     });
     assert.equal(cutoffRes.status, 200);
     const cutoffInfo = await (await fetch(`${baseUrl}/api/ala-ultra/info`)).json();
     assert.equal(cutoffInfo.can_register, true);
-    assert.equal(cutoffInfo.early_bid_active, false);
+    assert.equal(cutoffInfo.max_quota, null);
+    // Slot >= 20 before end_date keeps Early Bid price active, but turns off Free Event Jersey benefit/field
+    assert.equal(cutoffInfo.early_bid_active, true);
+    assert.equal(cutoffInfo.early_bid_jersey_active, false);
     assert.equal(cutoffInfo.early_bid_quota_reached, true);
     assert.equal(cutoffInfo.early_bid_remaining, 0);
 
     const regNoJersey = await fetch(`${baseUrl}/api/ala-ultra/register`, {
       method: 'POST',
-      body: buildValidFormData({ jersey_size: '', payment_amount: '350000' })
+      body: buildValidFormData({ jersey_size: 'L', payment_amount: '250000' })
     });
     assert.equal(regNoJersey.status, 201);
     const regNoJerseyData = await regNoJersey.json();
-    if (regNoJerseyData?.reg_code) {
+    if (regNoJerseyData?.registration?.reg_code) {
       const created = await (await fetch(`${baseUrl}/api/admin/ala-ultra/registrations`, {
         headers: {
           'Authorization': `Bearer ${adminToken}`,
           'x-enforce-auth': '1'
         }
       })).json();
-      const row = (created.registrations || []).find(r => r.reg_code === regNoJerseyData.reg_code);
-      if (row) createdRegIds.push(row.id);
+      const row = (created.registrations || []).find(r => r.reg_code === regNoJerseyData.registration.reg_code);
+      if (row) {
+        createdRegIds.push(row.id);
+        assert.equal(row.jersey_size, null, 'slot after jersey quota cap must not store jersey_size');
+      }
     }
+
+    // After early_bid_end_date (00:00 next day), Early Bid ends completely and switches to Regular Bid
+    await fetch(`${baseUrl}/api/admin/ala-ultra/config`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${adminToken}`,
+        'x-enforce-auth': '1'
+      },
+      body: JSON.stringify({ early_bid_end_date: '2020-01-01' })
+    });
+    const expiredEarlyInfo = await (await fetch(`${baseUrl}/api/ala-ultra/info`)).json();
+    assert.equal(expiredEarlyInfo.early_bid_active, false);
+    assert.equal(expiredEarlyInfo.early_bid_jersey_active, false);
+    assert.equal(expiredEarlyInfo.early_bid_date_expired, true);
   });
 
   await t.test('header navigation, route, exact copy, and antislop compliance checks pass', () => {

@@ -343,6 +343,13 @@ try { db.exec("UPDATE ala_ultra_config SET early_bid_period_label = 'Periode: Sa
 try { db.exec("UPDATE ala_ultra_config SET early_bid_benefit = 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.' WHERE early_bid_benefit LIKE 'Bonus jersey resmi event%';"); } catch (e) {}
 try { db.exec("UPDATE ala_ultra_config SET regular_bid_period_label = 'Periode: 16 Desember 2026 - 7 Januari 2027' WHERE regular_bid_period_label = 'Periode 16 Desember 2026 - 7 Januari 2027.';"); } catch (e) {}
 try { db.exec("UPDATE ala_ultra_config SET regular_bid_benefit = 'FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.' WHERE COALESCE(TRIM(regular_bid_benefit), '') = '';"); } catch (e) {}
+try {
+  const migratedMaxQuota = db.prepare("SELECT value FROM settings WHERE key = 'aau_unlimited_quota_v1'").get();
+  if (!migratedMaxQuota) {
+    db.exec("UPDATE ala_ultra_config SET max_quota = NULL WHERE id = 1 AND max_quota = 30;");
+    db.exec("INSERT INTO settings (key, value) VALUES ('aau_unlimited_quota_v1', '1');");
+  }
+} catch (e) {}
 
 // ── Migrations for ala_ultra_registrations (occupation, jersey_size & Mandiri Taspen data consent) ──
 try { db.exec("ALTER TABLE ala_ultra_registrations ADD COLUMN occupation TEXT;"); } catch (e) {}
