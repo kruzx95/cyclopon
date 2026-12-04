@@ -269,7 +269,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/winata/jersey', async () => {
     await loadPageDeps(
-      ['/js/pages/admin-dashboard.js?v=99', '/js/pages/admin-jersey.js?v=3'],
+      ['/js/pages/admin-dashboard.js?v=99', '/js/pages/admin-jersey.js?v=4'],
       ['/css/admin.css?v=97']
     );
     renderAdminJersey();

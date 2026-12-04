@@ -6,6 +6,8 @@ const crypto = require('crypto');
 const db = require('../db/database');
 const { requireAdminAuth } = require('../lib/admin-auth');
 const { getClientIp } = require('../lib/event-access');
+const { buildJerseyReport, renderJerseyXlsx } = require('../lib/jersey-export');
+const { XLSX_MIME, getJakartaDateYmd } = require('../lib/xlsx');
 
 const publicRouter = express.Router();
 const adminRouter = express.Router();
@@ -666,6 +668,20 @@ adminRouter.delete('/orders/:id', (req, res) => {
   }
   db.deleteJerseyOrder.run(existing.id);
   res.json({ success: true });
+});
+
+adminRouter.get('/export.xlsx', (_req, res) => {
+  const rows = db.getAllJerseyOrders.all().slice().reverse();
+  const cfg = normalizeConfig(db.getJerseyConfig.get() || {});
+  const report = buildJerseyReport({ rows, cfg, exportedAt: new Date() });
+  const buffer = renderJerseyXlsx(report);
+  const filename = `jersey-mandiri-orders-${getJakartaDateYmd()}.xlsx`;
+
+  res.setHeader('Content-Type', XLSX_MIME);
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.setHeader('Content-Length', buffer.length);
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(buffer);
 });
 
 module.exports = {

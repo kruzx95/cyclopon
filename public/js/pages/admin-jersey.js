@@ -83,6 +83,7 @@ async function renderAdminJersey() {
           <div class="page-header-actions" style="display:flex;gap:8px;flex-wrap:wrap">
             <a href="/jersey" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Lihat Halaman Publik</a>
             <button type="button" id="btnJrsAdminRefresh" class="btn btn-outline">Muat Ulang</button>
+            <button type="button" id="btnJrsExportExcel" class="btn btn-primary" title="Unduh laporan pesanan jersey dalam format Excel (.xlsx)">Export Excel</button>
           </div>
         </div>
 
@@ -820,6 +821,36 @@ async function renderAdminJersey() {
   });
 
   document.getElementById('btnJrsAdminRefresh')?.addEventListener('click', loadAllData);
+
+  const exportBtn = document.getElementById('btnJrsExportExcel');
+  exportBtn?.addEventListener('click', async () => {
+    const origText = exportBtn.textContent;
+    exportBtn.disabled = true;
+    exportBtn.textContent = 'Menyiapkan Excel...';
+    try {
+      const res = await fetch('/api/admin/jersey/export.xlsx', { credentials: 'include' });
+      if (!res.ok) throw new Error('Gagal menyiapkan file Excel.');
+      const disposition = res.headers.get('Content-Disposition') || '';
+      const filenameMatch = disposition.match(/filename="?([^";]+)"?/i);
+      const todayFallback = new Date().toISOString().slice(0, 10);
+      const filename = filenameMatch?.[1] || `jersey-mandiri-orders-${todayFallback}.xlsx`;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (typeof showToast === 'function') showToast('File Excel laporan jersey berhasil diunduh.', 'success');
+    } catch (err) {
+      if (typeof showToast === 'function') showToast(err.message || 'Gagal export Excel.', 'error');
+    } finally {
+      exportBtn.disabled = false;
+      exportBtn.textContent = origText;
+    }
+  });
 
   loadAllData();
 }

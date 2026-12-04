@@ -2,6 +2,25 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
+
+function readZipEntries(buffer) {
+  const entries = new Map();
+  let offset = 0;
+  while (offset + 30 <= buffer.length && buffer.readUInt32LE(offset) === 0x04034b50) {
+    const method = buffer.readUInt16LE(offset + 8);
+    const compSize = buffer.readUInt32LE(offset + 18);
+    const nameLen = buffer.readUInt16LE(offset + 26);
+    const extraLen = buffer.readUInt16LE(offset + 28);
+    const name = buffer.toString('utf8', offset + 30, offset + 30 + nameLen);
+    const dataStart = offset + 30 + nameLen + extraLen;
+    const raw = buffer.subarray(dataStart, dataStart + compSize);
+    const data = method === 0 ? raw : zlib.inflateRawSync(raw);
+    entries.set(name, data.toString('utf8'));
+    offset = dataStart + compSize;
+  }
+  return entries;
+}
 
 const app = require('../server');
 const db = require('../db/database');
@@ -69,6 +88,11 @@ test('Pembelian Jersey Mandiri Flow, Receipt, Pickup Checklist & Admin Config', 
       headers: { 'x-enforce-auth': '1' }
     });
     assert.equal(res.status, 401);
+
+    const exportUnauth = await fetch(`${baseUrl}/api/admin/jersey/export.xlsx`, {
+      headers: { 'x-enforce-auth': '1' }
+    });
+    assert.equal(exportUnauth.status, 401);
   });
 
   await t.test('validates order fields, proof upload, and truncated multipart requests cleanly', async () => {
@@ -221,6 +245,35 @@ test('Pembelian Jersey Mandiri Flow, Receipt, Pickup Checklist & Admin Config', 
     const imgDelData = await imgDelRes.json();
     assert.equal(imgDelData.config.image_url, null);
     assert.deepEqual(imgDelData.config.image_urls, []);
+
+    // Export Excel: valid .xlsx workbook with Ringkasan + Data Pesanan sheets
+    const xlsxRes = await fetch(`${baseUrl}/api/admin/jersey/export.xlsx`, {
+      headers: { 'Authorization': `Bearer ${adminToken}`, 'x-enforce-auth': '1' }
+    });
+    assert.equal(xlsxRes.status, 200);
+    assert.match(xlsxRes.headers.get('content-type') || '', /spreadsheetml\.sheet/);
+    assert.match(xlsxRes.headers.get('content-disposition') || '', /jersey-mandiri-orders-\d{4}-\d{2}-\d{2}\.xlsx/);
+    const xlsxBuffer = Buffer.from(await xlsxRes.arrayBuffer());
+    assert.equal(xlsxBuffer.subarray(0, 2).toString('latin1'), 'PK');
+    assert.equal(Number(xlsxRes.headers.get('content-length')), xlsxBuffer.length);
+
+    const entries = readZipEntries(xlsxBuffer);
+    for (const name of ['[Content_Types].xml', 'xl/workbook.xml', 'xl/styles.xml', 'xl/worksheets/sheet1.xml', 'xl/worksheets/sheet2.xml']) {
+      assert.ok(entries.has(name), `workbook should contain ${name}`);
+    }
+    const wbXml = entries.get('xl/workbook.xml');
+    assert.match(wbXml, /name="Ringkasan"/);
+    assert.match(wbXml, /name="Data Pesanan"/);
+
+    const sheet1 = entries.get('xl/worksheets/sheet1.xml');
+    assert.match(sheet1, /LAPORAN PEMBELIAN JERSEY MANDIRI/);
+    assert.match(sheet1, /REKAP PRODUKSI PER UKURAN/);
+
+    const sheet2 = entries.get('xl/worksheets/sheet2.xml');
+    assert.match(sheet2, new RegExp(row.order_code));
+    assert.match(sheet2, /Andi Wijaya/);
+    assert.match(sheet2, /Sudah Diserahkan/);
+    assert.equal(/<f>/.test(sheet2), false, 'exported cells must not contain formulas');
   });
 
   await t.test('navigation links, registration CTAs, and antislop checks pass', () => {
@@ -254,6 +307,7 @@ test('Pembelian Jersey Mandiri Flow, Receipt, Pickup Checklist & Admin Config', 
     assert.match(adminJerseyJsSrc, /<main class="admin-content">/, 'admin-jersey.js must use .admin-content container');
     assert.match(adminJerseyJsSrc, /setupAdminDrawer\s*\(/, 'admin-jersey.js must wire mobile admin drawer');
     assert.match(adminJerseyJsSrc, /id="jrsConfigImageInput"[^>]*multiple/, 'admin-jersey.js must allow multi-photo upload');
+    assert.match(adminJerseyJsSrc, /id="btnJrsExportExcel"[\s\S]*?Export Excel/, 'admin-jersey.js must expose Export Excel button');
     assert.match(jerseyJsSrc, /jrs-gallery-thumbs/, 'jersey.js must render thumbnail gallery for multiple photos');
   });
 
