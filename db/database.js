@@ -280,6 +280,49 @@ db.exec(`
     created_at   TEXT DEFAULT (datetime('now'))
   );
   CREATE INDEX IF NOT EXISTS idx_comm_members_group ON community_registration_members(group_id);
+
+  CREATE TABLE IF NOT EXISTS jersey_config (
+    id              INTEGER PRIMARY KEY CHECK (id = 1),
+    title           TEXT NOT NULL DEFAULT 'Pembelian Jersey Mandiri',
+    subtitle        TEXT DEFAULT 'Pre-order resmi jersey event untuk peserta dan umum.',
+    price           INTEGER NOT NULL DEFAULT 200000,
+    is_open         INTEGER NOT NULL DEFAULT 1,
+    available_sizes TEXT NOT NULL DEFAULT 'L, XL',
+    bank_name       TEXT NOT NULL DEFAULT 'MANDIRI TASPEN',
+    account_number  TEXT NOT NULL DEFAULT '2013162773',
+    account_holder  TEXT NOT NULL DEFAULT 'DEVIN FADLULLAH',
+    admin_whatsapp  TEXT DEFAULT '082215739924',
+    image_path      TEXT,
+    pickup_note     TEXT DEFAULT 'Simpan Nota Bukti Pre-Order (Kode Order & QR) untuk ditunjukkan kepada panitia saat pengambilan jersey.',
+    updated_at      TEXT DEFAULT (datetime('now'))
+  );
+  INSERT OR IGNORE INTO jersey_config (id) VALUES (1);
+
+  CREATE TABLE IF NOT EXISTS jersey_orders (
+    id                          INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_code                  TEXT NOT NULL UNIQUE,
+    receipt_token               TEXT NOT NULL UNIQUE,
+    buyer_name                  TEXT NOT NULL,
+    whatsapp                    TEXT NOT NULL,
+    address                     TEXT NOT NULL,
+    jersey_size                 TEXT NOT NULL,
+    qty                         INTEGER NOT NULL DEFAULT 1,
+    unit_price                  INTEGER NOT NULL DEFAULT 200000,
+    total_amount                INTEGER NOT NULL DEFAULT 200000,
+    sender_account              TEXT NOT NULL,
+    payment_proof_path          TEXT NOT NULL,
+    payment_proof_original_name TEXT,
+    payment_proof_mime          TEXT,
+    payment_status              TEXT NOT NULL DEFAULT 'Menunggu',
+    pickup_status               TEXT NOT NULL DEFAULT 'Belum Diambil',
+    picked_up_at                TEXT,
+    wa_receipt_sent             INTEGER NOT NULL DEFAULT 0,
+    admin_notes                 TEXT DEFAULT '',
+    created_at                  TEXT DEFAULT (datetime('now')),
+    updated_at                  TEXT DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_jersey_orders_payment ON jersey_orders(payment_status);
+  CREATE INDEX IF NOT EXISTS idx_jersey_orders_pickup ON jersey_orders(pickup_status);
 `);
 
 // ── Migrations for riders table (phone, token, role) ──
@@ -689,5 +732,50 @@ module.exports = {
     WHERE id = @id
   `),
   deleteCommunityGroup: db.prepare('DELETE FROM community_registrations WHERE id = ?'),
+
+  // Pembelian Jersey Mandiri
+  getJerseyConfig: db.prepare('SELECT * FROM jersey_config WHERE id = 1'),
+  updateJerseyConfig: db.prepare(`
+    UPDATE jersey_config
+    SET title=@title,
+        subtitle=@subtitle,
+        price=@price,
+        is_open=@is_open,
+        available_sizes=@available_sizes,
+        bank_name=@bank_name,
+        account_number=@account_number,
+        account_holder=@account_holder,
+        admin_whatsapp=@admin_whatsapp,
+        pickup_note=@pickup_note,
+        updated_at=datetime('now')
+    WHERE id = 1
+  `),
+  updateJerseyImage: db.prepare("UPDATE jersey_config SET image_path=@image_path, updated_at=datetime('now') WHERE id = 1"),
+  getAllJerseyOrders: db.prepare('SELECT * FROM jersey_orders ORDER BY id DESC'),
+  getJerseyOrderById: db.prepare('SELECT * FROM jersey_orders WHERE id = ?'),
+  getJerseyOrderByCode: db.prepare('SELECT * FROM jersey_orders WHERE order_code = ?'),
+  getMaxJerseyOrderSeq: db.prepare("SELECT COALESCE(MAX(CAST(SUBSTR(order_code, 5) AS INTEGER)), 0) AS max_seq FROM jersey_orders WHERE order_code LIKE 'JRS-%'"),
+  createJerseyOrder: db.prepare(`
+    INSERT INTO jersey_orders (
+      order_code, receipt_token, buyer_name, whatsapp, address, jersey_size,
+      qty, unit_price, total_amount, sender_account,
+      payment_proof_path, payment_proof_original_name, payment_proof_mime
+    ) VALUES (
+      @order_code, @receipt_token, @buyer_name, @whatsapp, @address, @jersey_size,
+      @qty, @unit_price, @total_amount, @sender_account,
+      @payment_proof_path, @payment_proof_original_name, @payment_proof_mime
+    )
+  `),
+  updateJerseyOrderStatus: db.prepare(`
+    UPDATE jersey_orders
+    SET payment_status=@payment_status,
+        pickup_status=@pickup_status,
+        picked_up_at=@picked_up_at,
+        wa_receipt_sent=@wa_receipt_sent,
+        admin_notes=@admin_notes,
+        updated_at=datetime('now')
+    WHERE id=@id
+  `),
+  deleteJerseyOrder: db.prepare('DELETE FROM jersey_orders WHERE id = ?')
 };
 

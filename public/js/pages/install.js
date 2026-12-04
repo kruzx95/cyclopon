@@ -36,9 +36,9 @@ function renderInstallPage() {
             <span class="nav-label-short">ALA-ALA ULTRA</span>
           </a>
 
-          <a href="/share" data-link class="btn-guide-nav" title="Buat Ride Card peserta event untuk media sosial" aria-label="Buat Ride Card">
-            <span class="nav-label-full">RIDE CARD</span>
-            <span class="nav-label-short">RIDE CARD</span>
+          <a href="/jersey" data-link class="btn-guide-nav" title="Pembelian Jersey Mandiri" aria-label="Jersey">
+            <span class="nav-label-full">JERSEY</span>
+            <span class="nav-label-short">JERSEY</span>
           </a>
 
           <a href="/install" data-link class="btn-guide-nav active" title="Cara Install Aplikasi CycloPon di HP" aria-label="Install aplikasi">

@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ── Landing page ──
   Router.register('/', async () => {
-    await loadPageDeps(['/js/lib/gpx-utils.js', '/js/pages/landing.js?v=123']);
+    await loadPageDeps(['/js/lib/gpx-utils.js', '/js/pages/landing.js?v=125']);
     renderLanding();
   });
 
@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ── PWA Install Tutorial Page ──
   Router.register('/install', async () => {
-    await loadPageDeps(['/js/pages/install.js?v=13'], ['/css/install.css?v=3']);
+    await loadPageDeps(['/js/pages/install.js?v=15'], ['/css/install.css?v=3']);
     renderInstallPage();
   });
 
@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
         '/js/lib/card-map.js?v=2',
         '/js/lib/card-templates.js?v=3',
         '/js/lib/card-renderer.js?v=7',
-        '/js/pages/share-card.js?v=18'
+        '/js/pages/share-card.js?v=20'
       ],
       ['/css/share.css?v=9']
     );
@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Public Event Registration & Rider Guide Tabs ──
   Router.register('/register', async (params) => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/libs/qrcode.min.js', '/js/pages/guide.js?v=102', '/js/pages/register.js?v=105'],
+      ['/js/lib/utils.js', '/js/libs/qrcode.min.js', '/js/pages/guide.js?v=103', '/js/pages/register.js?v=106'],
       ['/css/register.css?v=93']
     );
     renderRegisterPage(params);
@@ -65,10 +65,27 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── ALA-ALA ULTRA 2027 Dedicated Registration Form ──
   Router.register('/ala-ala-ultra', async () => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/pages/ala-ultra-register.js?v=32'],
+      ['/js/lib/utils.js', '/js/pages/ala-ultra-register.js?v=34'],
       ['/css/ala-ultra.css?v=18']
     );
     renderAlaUltraRegisterPage();
+  });
+
+  // ── Pembelian Jersey Mandiri & Nota Pre-Order ──
+  Router.register('/jersey', async () => {
+    await loadPageDeps(
+      ['/js/lib/utils.js', '/js/libs/qrcode.min.js', '/js/pages/jersey.js?v=2'],
+      ['/css/jersey.css?v=2']
+    );
+    renderJerseyPage({});
+  });
+
+  Router.register('/jersey/nota/:orderCode', async (params) => {
+    await loadPageDeps(
+      ['/js/lib/utils.js', '/js/libs/qrcode.min.js', '/js/pages/jersey.js?v=2'],
+      ['/css/jersey.css?v=2']
+    );
+    renderJerseyPage(params);
   });
 
   Router.register('/ala2-ultra', () => Router.navigate('/ala-ala-ultra'));
@@ -236,7 +253,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/winata/ala-ultra', async () => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=98', '/js/pages/admin-ala-ultra.js?v=22'],
+      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=99', '/js/pages/admin-ala-ultra.js?v=22'],
       ['/css/admin.css?v=97']
     );
     renderAdminAlaUltra();
@@ -244,10 +261,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/winata/groups', async (params) => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=98', '/js/pages/admin-groups.js?v=1'],
+      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=99', '/js/pages/admin-groups.js?v=1'],
       ['/css/admin.css?v=97']
     );
     renderAdminGroups(params);
+  });
+
+  Router.register('/winata/jersey', async () => {
+    await loadPageDeps(
+      ['/js/pages/admin-dashboard.js?v=99', '/js/pages/admin-jersey.js?v=2'],
+      ['/css/admin.css?v=97']
+    );
+    renderAdminJersey();
   });
 
   // Init router (resolves current URL)

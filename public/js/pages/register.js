@@ -29,6 +29,11 @@ async function renderRegisterPage(params) {
             <span class="nav-label-short">ALA-ALA ULTRA</span>
           </a>
 
+          <a href="/jersey" data-link class="btn-guide-nav" title="Pembelian Jersey Mandiri" aria-label="Jersey">
+            <span class="nav-label-full">JERSEY</span>
+            <span class="nav-label-short">JERSEY</span>
+          </a>
+
           <a href="/install" data-link class="btn-guide-nav" title="Tutorial Install Aplikasi PWA di HP" aria-label="Install aplikasi">
             <span class="nav-label-full">INSTALL</span>
             <span class="nav-label-short">INSTALL</span>
@@ -266,11 +271,18 @@ async function renderRegisterPage(params) {
               </svg>
               Daftarkan Rider Lain
             </button>
+            <a href="/jersey" data-link class="btn-action-another" style="text-decoration:none;border-color:#1C3E24;color:#1C3E24">
+              Pesan Jersey Mandiri
+            </a>
           </div>
         </div>
 
         <!-- Registration Form Card -->
         <div id="regFormCard" class="register-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px;margin-bottom:16px;border-radius:10px;background:#ECFDF5;border:1px solid #A7F3D0">
+            <span style="font-size:13px;font-weight:700;color:#065F46">Butuh jersey resmi event? Pre-order Pembelian Jersey Mandiri (Rp 200.000, L / XL).</span>
+            <a href="/jersey" data-link style="display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 14px;border-radius:7px;background:#1C3E24;color:#FFFFFF;font-size:12.5px;font-weight:800;text-decoration:none;white-space:nowrap">Pesan Jersey</a>
+          </div>
           <div class="form-section-title">
             Formulir Pendaftaran Rider
           </div>

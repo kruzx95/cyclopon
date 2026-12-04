@@ -546,20 +546,29 @@ test('share card — Ride Card participant metadata & naming', async (t) => {
     assert.equal(/KECEPATAN RATA-RATA|AVG SPEED|MAX SPEED/i.test(rendererSrc), false, 'card-renderer.js must not display speed metrics');
   });
 
-  await t.test('UI labels use RIDE CARD instead of POSTER GOWES or KARTU AKTIVITAS', () => {
+  await t.test('UI labels use RIDE CARD instead of POSTER GOWES or KARTU AKTIVITAS and nav hides RIDE CARD', () => {
     const root = path.join(__dirname, '..');
-    const filesToCheck = [
+    const allChecked = [
       'public/index.html',
       'public/js/pages/landing.js',
       'public/js/pages/install.js',
+      'public/js/pages/ala-ultra-register.js',
+      'public/js/pages/jersey.js',
       'public/js/pages/share-card.js',
       'public/js/lib/card-renderer.js'
     ];
-    for (const rel of filesToCheck) {
+    for (const rel of allChecked) {
       const content = fs.readFileSync(path.join(root, rel), 'utf8');
       assert.equal(/KARTU AKTIVITAS/i.test(content), false, `${rel} should not contain KARTU AKTIVITAS`);
       assert.equal(/POSTER GOWES/i.test(content), false, `${rel} should not contain POSTER GOWES`);
+    }
+    for (const rel of ['public/js/pages/share-card.js', 'public/js/lib/card-renderer.js']) {
+      const content = fs.readFileSync(path.join(root, rel), 'utf8');
       assert.match(content, /RIDE CARD/);
+    }
+    for (const rel of ['public/index.html', 'public/js/pages/landing.js', 'public/js/pages/install.js', 'public/js/pages/ala-ultra-register.js', 'public/js/pages/jersey.js', 'public/js/pages/share-card.js']) {
+      const content = fs.readFileSync(path.join(root, rel), 'utf8');
+      assert.equal(/href="\/share"/i.test(content), false, `${rel} navbar/drawer should hide /share link for now`);
     }
   });
 

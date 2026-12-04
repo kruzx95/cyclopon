@@ -741,6 +741,11 @@ function renderGuide() {
             <span class="nav-label-short">ALA-ALA ULTRA</span>
           </a>
 
+          <a href="/jersey" data-link class="btn-guide-nav" title="Pembelian Jersey Mandiri" aria-label="Jersey">
+            <span class="nav-label-full">JERSEY</span>
+            <span class="nav-label-short">JERSEY</span>
+          </a>
+
           <a href="/install" data-link class="btn-guide-nav" title="Tutorial Install Aplikasi PWA di HP" aria-label="Install aplikasi">
             <span class="nav-label-full">INSTALL</span>
             <span class="nav-label-short">INSTALL</span>

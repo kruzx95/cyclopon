@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cyclopon-v191';
+const CACHE_NAME = 'cyclopon-v195';
 
 // Core shell assets to cache on install
 const SHELL_ASSETS = [
@@ -18,6 +18,7 @@ const SHELL_ASSETS = [
   '/css/activity.css',
   '/css/register.css',
   '/css/ala-ultra.css',
+  '/css/jersey.css',
   '/css/share.css',
   '/css/install.css',
   '/js/router.js',
@@ -37,6 +38,7 @@ const SHELL_ASSETS = [
   '/js/pages/install.js',
   '/js/pages/register.js',
   '/js/pages/ala-ultra-register.js',
+  '/js/pages/jersey.js',
   '/js/pages/rider-login.js',
   '/js/pages/rider-setup.js',
   '/js/pages/rider-cockpit.js',
@@ -50,6 +52,7 @@ const SHELL_ASSETS = [
   '/js/pages/admin-event.js',
   '/js/pages/admin-ala-ultra.js',
   '/js/pages/admin-groups.js',
+  '/js/pages/admin-jersey.js',
   '/img/ala-ala-ultra/ala-ala-2027-color-transparent.png?v=2',
   '/img/main-partners/suddenly.png',
   '/img/main-partners/mandiri-taspen.png',

@@ -104,7 +104,7 @@ app.use((req, res, next) => {
 });
 
 // Ensure directories exist
-['data', 'data/ala-ultra-proofs', 'public/gpx', 'public/uploads/sponsors'].forEach(dir => {
+['data', 'data/ala-ultra-proofs', 'data/jersey-proofs', 'public/gpx', 'public/uploads/sponsors', 'public/uploads/jersey'].forEach(dir => {
   const fullPath = path.join(__dirname, dir);
   if (!fs.existsSync(fullPath)) fs.mkdirSync(fullPath, { recursive: true });
 });
@@ -122,6 +122,7 @@ const adminReportsRoutes = require('./routes/admin-reports');
 const osmandRoutes = require('./routes/osmand');
 const ogRoutes = require('./routes/og');
 const alaUltraRoutes = require('./routes/ala-ultra');
+const jerseyRoutes = require('./routes/jersey');
 const communityGroupRoutes = require('./routes/community-groups');
 const {
   getOgData,
@@ -140,6 +141,8 @@ app.use('/api/events', eventRoutes);
 app.use('/api/admin/riders', riderRoutes);
 app.use('/api/ala-ultra', alaUltraRoutes.publicRouter);
 app.use('/api/admin/ala-ultra', alaUltraRoutes.adminRouter);
+app.use('/api/jersey', jerseyRoutes.publicRouter);
+app.use('/api/admin/jersey', jerseyRoutes.adminRouter);
 app.use('/api/community-groups', communityGroupRoutes.publicRouter);
 app.use('/api/admin/community-groups', communityGroupRoutes.adminRouter);
 app.use('/api', alertRoutes);

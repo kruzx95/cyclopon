@@ -280,9 +280,9 @@ function renderAlaUltraRegisterPage() {
             <span class="nav-label-short">ALA-ALA ULTRA</span>
           </a>
 
-          <a href="/share" data-link class="btn-guide-nav" title="Buat Ride Card peserta event untuk media sosial" aria-label="Buat Ride Card">
-            <span class="nav-label-full">RIDE CARD</span>
-            <span class="nav-label-short">RIDE CARD</span>
+          <a href="/jersey" data-link class="btn-guide-nav" title="Pembelian Jersey Mandiri" aria-label="Jersey">
+            <span class="nav-label-full">JERSEY</span>
+            <span class="nav-label-short">JERSEY</span>
           </a>
 
           <a href="/install" data-link class="btn-guide-nav" title="Tutorial Install Aplikasi PWA di HP" aria-label="Install aplikasi">
@@ -544,6 +544,14 @@ function renderAlaUltraRegisterPage() {
         <p>Silakan isi formulir dengan data yang benar dan lengkap.</p>
         <p>Pendaftaran akan diproses setelah panitia melakukan verifikasi data peserta, aktivitas Strava, dan pembayaran.</p>
         <p>Peserta yang telah dinyatakan terverifikasi akan mendapatkan undangan untuk bergabung ke grup WhatsApp resmi peserta ALA-ALA ULTRA 2027.</p>
+      </div>
+
+      <div class="aau-notice-box" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#ECFDF5;border-color:#A7F3D0">
+        <div>
+          <strong style="display:block;font-size:13.5px;color:#065F46">Pembelian Jersey Mandiri (Pre-Order Resmi Event)</strong>
+          <span style="font-size:12.5px;color:#065F46">Ingin memesan jersey event secara terpisah (ukuran L / XL, Rp 200.000)?</span>
+        </div>
+        <a href="/jersey" data-link class="aau-btn-primary" style="text-decoration:none;white-space:nowrap">Pesan Jersey Mandiri</a>
       </div>
     `;
   }
@@ -1310,6 +1318,7 @@ function renderAlaUltraRegisterPage() {
 
           <div class="aau-form-actions" style="border-top:none;padding-top:8px;margin-top:0">
             <a href="/" data-link class="aau-btn-secondary">Kembali ke Beranda</a>
+            <a href="/jersey" data-link class="aau-btn-secondary" style="border-color:#1C3E24;color:#1C3E24;font-weight:800">Pesan Jersey Mandiri</a>
             <button type="button" class="aau-btn-primary" id="btnAauResetForm">Daftarkan Peserta Lain</button>
           </div>
         </section>
