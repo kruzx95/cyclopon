@@ -36,7 +36,10 @@ function renderJerseyPage(params = {}) {
     download: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>',
     copy: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>',
     refresh: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>',
-    check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+    check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+    chevLeft: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>',
+    chevRight: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>',
+    close: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>'
   };
 
   const state = {
@@ -44,6 +47,7 @@ function renderJerseyPage(params = {}) {
     loadError: '',
     config: null,
     receipt: null,
+    activePhotoIndex: 0,
     submitting: false,
     readingProof: false,
     errorMsg: '',
@@ -439,6 +443,11 @@ function renderJerseyPage(params = {}) {
     }
     const unitPrice = Number(cfg.price || 200000);
     const totalAmount = unitPrice * Number(state.form.qty || 1);
+    const galleryUrls = Array.isArray(cfg.image_urls) && cfg.image_urls.length
+      ? cfg.image_urls
+      : (cfg.image_url ? [cfg.image_url] : []);
+    if (state.activePhotoIndex >= galleryUrls.length) state.activePhotoIndex = 0;
+    const activePhotoUrl = galleryUrls[state.activePhotoIndex] || '';
 
     rootEl.innerHTML = `
       <div class="jrs-grid">
@@ -453,14 +462,34 @@ function renderJerseyPage(params = {}) {
           <h1 class="jrs-title">${escapeHtml(cfg.title || 'Pembelian Jersey Mandiri')}</h1>
           <p class="jrs-subtitle">${escapeHtml(cfg.subtitle || 'Pre-order resmi jersey event untuk peserta dan umum.')}</p>
 
-          <div class="jrs-media-frame">
-            ${cfg.image_url
-              ? `<img src="${escapeHtml(cfg.image_url)}" alt="${escapeHtml(cfg.title || 'Jersey Event')}" class="jrs-media-img">`
-              : `<div class="jrs-media-placeholder">
-                  ${icons.shirt}
-                  <strong>Desain Foto Jersey Menyusul</strong>
-                  <span>Gambar resmi jersey akan segera ditampilkan di sini. Pre-order sudah dapat dipesan.</span>
-                </div>`}
+          <div class="jrs-gallery">
+            <div class="jrs-media-frame">
+              ${activePhotoUrl
+                ? `
+                  <button type="button" class="jrs-media-zoom-btn" id="btnJrsZoomPhoto" aria-label="Perbesar foto jersey">
+                    <img id="jrsMainPhoto" src="${escapeHtml(activePhotoUrl)}" alt="${escapeHtml(cfg.title || 'Jersey Event')} (${state.activePhotoIndex + 1})" class="jrs-media-img">
+                  </button>
+                  ${galleryUrls.length > 1 ? `
+                    <button type="button" class="jrs-gallery-nav is-prev" id="btnJrsPrevPhoto" aria-label="Foto sebelumnya">${icons.chevLeft}</button>
+                    <button type="button" class="jrs-gallery-nav is-next" id="btnJrsNextPhoto" aria-label="Foto berikutnya">${icons.chevRight}</button>
+                    <span class="jrs-gallery-counter" id="jrsPhotoCounter">${state.activePhotoIndex + 1} / ${galleryUrls.length}</span>
+                  ` : ''}
+                `
+                : `<div class="jrs-media-placeholder">
+                    ${icons.shirt}
+                    <strong>Desain Foto Jersey Menyusul</strong>
+                    <span>Gambar resmi jersey akan segera ditampilkan di sini. Pre-order sudah dapat dipesan.</span>
+                  </div>`}
+            </div>
+            ${galleryUrls.length > 1 ? `
+              <div class="jrs-gallery-thumbs" role="group" aria-label="Pilihan foto jersey">
+                ${galleryUrls.map((url, idx) => `
+                  <button type="button" class="jrs-thumb-btn ${idx === state.activePhotoIndex ? 'is-active' : ''}" data-jrs-thumb="${idx}" aria-label="Lihat foto ${idx + 1}">
+                    <img src="${escapeHtml(url)}" alt="${escapeHtml(cfg.title || 'Jersey')} foto ${idx + 1}" loading="lazy">
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
           </div>
 
           <div class="jrs-price-box">
@@ -586,6 +615,94 @@ function renderJerseyPage(params = {}) {
 
     document.getElementById('btnCopyJerseyAccount')?.addEventListener('click', () => {
       copyTextWithFallback(cfg.account_number || '2013162773', 'Nomor rekening disalin.');
+    });
+
+    function setActivePhoto(nextIndex) {
+      if (!galleryUrls.length) return;
+      state.activePhotoIndex = (nextIndex + galleryUrls.length) % galleryUrls.length;
+      const mainImg = document.getElementById('jrsMainPhoto');
+      const counter = document.getElementById('jrsPhotoCounter');
+      if (mainImg) {
+        mainImg.src = galleryUrls[state.activePhotoIndex];
+        mainImg.alt = `${cfg.title || 'Jersey Event'} (${state.activePhotoIndex + 1})`;
+      }
+      if (counter) {
+        counter.textContent = `${state.activePhotoIndex + 1} / ${galleryUrls.length}`;
+      }
+      rootEl.querySelectorAll('[data-jrs-thumb]').forEach(btn => {
+        btn.classList.toggle('is-active', Number(btn.dataset.jrsThumb) === state.activePhotoIndex);
+      });
+    }
+
+    function openLightbox() {
+      if (!galleryUrls.length) return;
+      document.getElementById('jrsPhotoLightbox')?.remove();
+      const lb = document.createElement('div');
+      lb.id = 'jrsPhotoLightbox';
+      lb.className = 'jrs-lightbox';
+      lb.setAttribute('role', 'dialog');
+      lb.setAttribute('aria-modal', 'true');
+      lb.setAttribute('aria-label', 'Pratinjau Foto Jersey');
+
+      const renderLb = () => {
+        const url = galleryUrls[state.activePhotoIndex] || galleryUrls[0];
+        lb.innerHTML = `
+          <button type="button" class="jrs-lightbox-close" id="btnCloseJrsLightbox" aria-label="Tutup pratinjau">${icons.close}</button>
+          <div class="jrs-lightbox-stage">
+            <img src="${escapeHtml(url)}" alt="${escapeHtml(cfg.title || 'Jersey')} (${state.activePhotoIndex + 1})" class="jrs-lightbox-img">
+          </div>
+          ${galleryUrls.length > 1 ? `
+            <div class="jrs-lightbox-bar">
+              <button type="button" class="jrs-btn-secondary" id="btnLbPrev" aria-label="Foto sebelumnya">${icons.chevLeft} Sebelumnya</button>
+              <span>${state.activePhotoIndex + 1} / ${galleryUrls.length}</span>
+              <button type="button" class="jrs-btn-secondary" id="btnLbNext" aria-label="Foto berikutnya">Berikutnya ${icons.chevRight}</button>
+            </div>
+          ` : ''}
+        `;
+        lb.querySelector('#btnCloseJrsLightbox')?.addEventListener('click', closeLb);
+        lb.querySelector('#btnLbPrev')?.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          setActivePhoto(state.activePhotoIndex - 1);
+          renderLb();
+        });
+        lb.querySelector('#btnLbNext')?.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          setActivePhoto(state.activePhotoIndex + 1);
+          renderLb();
+        });
+      };
+
+      const onKey = (ev) => {
+        if (ev.key === 'Escape') closeLb();
+        else if (ev.key === 'ArrowLeft' && galleryUrls.length > 1) {
+          setActivePhoto(state.activePhotoIndex - 1);
+          renderLb();
+        } else if (ev.key === 'ArrowRight' && galleryUrls.length > 1) {
+          setActivePhoto(state.activePhotoIndex + 1);
+          renderLb();
+        }
+      };
+
+      function closeLb() {
+        document.removeEventListener('keydown', onKey);
+        lb.remove();
+        document.body.style.overflow = '';
+      }
+
+      document.body.appendChild(lb);
+      document.body.style.overflow = 'hidden';
+      document.addEventListener('keydown', onKey);
+      lb.addEventListener('click', (ev) => {
+        if (ev.target === lb) closeLb();
+      });
+      renderLb();
+    }
+
+    document.getElementById('btnJrsPrevPhoto')?.addEventListener('click', () => setActivePhoto(state.activePhotoIndex - 1));
+    document.getElementById('btnJrsNextPhoto')?.addEventListener('click', () => setActivePhoto(state.activePhotoIndex + 1));
+    document.getElementById('btnJrsZoomPhoto')?.addEventListener('click', openLightbox);
+    rootEl.querySelectorAll('[data-jrs-thumb]').forEach(btn => {
+      btn.addEventListener('click', () => setActivePhoto(Number(btn.dataset.jrsThumb)));
     });
 
     document.getElementById('btnJrsQtyMinus')?.addEventListener('click', () => {

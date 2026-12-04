@@ -492,26 +492,52 @@ async function renderAdminJersey() {
 
   function renderSettingsTab() {
     const cfg = state.config || {};
+    const galleryUrls = Array.isArray(cfg.image_urls) && cfg.image_urls.length
+      ? cfg.image_urls
+      : (cfg.image_url ? [cfg.image_url] : []);
+    const remainingSlots = Math.max(0, 8 - galleryUrls.length);
 
     bodyEl.innerHTML = `
       <div class="card" style="margin-bottom:20px">
-        <h2 style="font-size:15.5px;font-weight:900;color:#0D1117;margin:0 0 6px">Foto / Gambar Jersey (Halaman Depan)</h2>
-        <p style="font-size:12.5px;color:#475569;margin:0 0 14px">Unggah foto atau mockup jersey (JPG, PNG, WEBP, maks 5 MB) agar langsung tampil di halaman publik <code>/jersey</code>.</p>
-
-        <div style="display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap">
-          <div style="width:240px;aspect-ratio:4/3;background:#F1F5F9;border:1.5px solid #CBD5E1;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0">
-            ${cfg.image_url
-              ? `<img src="${escapeHtml(cfg.image_url)}" alt="Foto Jersey Saat Ini" style="width:100%;height:100%;object-fit:cover">`
-              : `<span style="font-size:12px;color:#64748B;padding:12px;text-align:center">Belum ada gambar jersey diunggah</span>`}
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+          <div>
+            <h2 style="font-size:15.5px;font-weight:900;color:#0D1117;margin:0 0 4px">Galeri Foto Jersey (Halaman Depan)</h2>
+            <p style="font-size:12.5px;color:#475569;margin:0">
+              Unggah hingga <strong>8 foto</strong> sekaligus (JPG, PNG, WEBP, maks 5 MB/foto). Semua foto tampil di galeri halaman <code>/jersey</code>.
+            </p>
           </div>
-          <div style="flex:1;min-width:220px;display:flex;flex-direction:column;gap:10px">
-            <input type="file" id="jrsConfigImageInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="input">
-            <div style="display:flex;gap:10px;flex-wrap:wrap">
-              <button type="button" id="btnUploadJerseyImg" class="btn btn-primary" ${state.uploadingImage ? 'disabled' : ''}>
-                ${state.uploadingImage ? 'Mengunggah Gambar...' : 'Unggah Gambar Jersey'}
-              </button>
-              ${cfg.image_url ? `<button type="button" id="btnDeleteJerseyImg" class="btn btn-outline">Hapus Gambar</button>` : ''}
-            </div>
+          <span class="aau-admin-pill ${galleryUrls.length ? 'is-valid' : 'is-warn'}">${galleryUrls.length} / 8 Foto</span>
+        </div>
+
+        ${galleryUrls.length > 0 ? `
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px;margin-bottom:16px">
+            ${galleryUrls.map((url, idx) => `
+              <div style="border:1.5px solid ${idx === 0 ? '#1C3E24' : '#CBD5E1'};border-radius:10px;padding:8px;background:#FFFFFF;display:flex;flex-direction:column;gap:8px">
+                <div style="position:relative;aspect-ratio:1/1;background:#F8FAFC;border-radius:7px;overflow:hidden;border:1px solid #E2E8F0">
+                  <img src="${escapeHtml(url)}" alt="Foto Jersey ${idx + 1}" style="width:100%;height:100%;object-fit:contain;display:block">
+                  ${idx === 0 ? `<span class="aau-admin-pill is-valid" style="position:absolute;top:6px;left:6px;font-size:10px;padding:2px 7px">Foto Utama</span>` : ''}
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  ${idx > 0 ? `<button type="button" class="btn btn-outline aau-btn-compact btn-jrs-set-cover" data-url="${escapeHtml(url)}" style="flex:1">Jadikan Utama</button>` : ''}
+                  <button type="button" class="btn btn-danger aau-btn-compact btn-jrs-del-one" data-url="${escapeHtml(url)}" style="${idx === 0 ? 'width:100%' : ''}">Hapus</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : `
+          <div style="padding:20px;text-align:center;background:#F8FAFC;border:1.5px dashed #CBD5E1;border-radius:10px;color:#64748B;font-size:12.5px;margin-bottom:14px">
+            Belum ada foto jersey diunggah. Pilih 1 atau beberapa foto di bawah lalu klik Unggah Foto Jersey.
+          </div>
+        `}
+
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <input type="file" id="jrsConfigImageInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple class="input" ${remainingSlots === 0 ? 'disabled' : ''}>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <button type="button" id="btnUploadJerseyImg" class="btn btn-primary" ${state.uploadingImage || remainingSlots === 0 ? 'disabled' : ''}>
+              ${state.uploadingImage ? 'Mengunggah Foto...' : (remainingSlots === 0 ? 'Kuota 8 Foto Penuh' : 'Unggah Foto Jersey')}
+            </button>
+            ${galleryUrls.length > 0 ? `<button type="button" id="btnDeleteJerseyImg" class="btn btn-outline">Hapus Semua Foto</button>` : ''}
+            <span style="font-size:12px;color:#64748B">Tips: Saat memilih file, Anda bisa blok/pilih 4 foto sekaligus.</span>
           </div>
         </div>
       </div>
@@ -586,16 +612,45 @@ async function renderAdminJersey() {
 
     document.getElementById('btnUploadJerseyImg')?.addEventListener('click', async () => {
       const input = document.getElementById('jrsConfigImageInput');
-      const file = input?.files?.[0];
-      if (!file) {
-        if (typeof showToast === 'function') showToast('Pilih gambar jersey terlebih dahulu.', 'error');
+      const selectedFiles = Array.from(input?.files || []);
+      if (selectedFiles.length === 0) {
+        if (typeof showToast === 'function') showToast('Pilih minimal 1 gambar jersey terlebih dahulu.', 'error');
         return;
       }
+      if (selectedFiles.length > remainingSlots) {
+        if (typeof showToast === 'function') showToast(`Sisa slot hanya ${remainingSlots} foto (maksimal 8 foto).`, 'error');
+        return;
+      }
+
+      const bufferedEntries = [];
+      try {
+        for (const f of selectedFiles) {
+          const buf = typeof f.arrayBuffer === 'function'
+            ? await f.arrayBuffer()
+            : await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result);
+              reader.onerror = () => reject(reader.error || new Error('Gagal membaca file gambar.'));
+              reader.readAsArrayBuffer(f);
+            });
+          const safeMime = f.type || 'image/jpeg';
+          const safeFile = typeof File === 'function'
+            ? new File([buf], f.name, { type: safeMime, lastModified: f.lastModified || Date.now() })
+            : new Blob([buf], { type: safeMime });
+          bufferedEntries.push({ file: safeFile, name: f.name || 'jersey.jpg' });
+        }
+      } catch (readErr) {
+        if (typeof showToast === 'function') showToast(readErr.message || 'Gagal membaca file gambar.', 'error');
+        return;
+      }
+
       state.uploadingImage = true;
       renderSettingsTab();
       try {
         const fd = new FormData();
-        fd.append('jersey_image', file);
+        for (const item of bufferedEntries) {
+          fd.append('jersey_images', item.file, item.name);
+        }
         const res = await fetch('/api/admin/jersey/config/image', {
           method: 'POST',
           credentials: 'include',
@@ -604,7 +659,7 @@ async function renderAdminJersey() {
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || 'Gagal mengunggah gambar.');
         state.config = data.config;
-        if (typeof showToast === 'function') showToast('Gambar jersey berhasil diperbarui.', 'success');
+        if (typeof showToast === 'function') showToast(`${bufferedEntries.length} foto jersey berhasil ditambahkan.`, 'success');
       } catch (err) {
         if (typeof showToast === 'function') showToast(err.message, 'error');
       } finally {
@@ -613,8 +668,50 @@ async function renderAdminJersey() {
       }
     });
 
+    bodyEl.querySelectorAll('.btn-jrs-set-cover').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const coverUrl = btn.dataset.url;
+        if (!coverUrl) return;
+        try {
+          const res = await fetch('/api/admin/jersey/config/image', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ cover_url: coverUrl })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(data.error || 'Gagal mengatur foto utama.');
+          state.config = data.config;
+          renderSettingsTab();
+          if (typeof showToast === 'function') showToast('Foto utama jersey diperbarui.', 'success');
+        } catch (err) {
+          if (typeof showToast === 'function') showToast(err.message, 'error');
+        }
+      });
+    });
+
+    bodyEl.querySelectorAll('.btn-jrs-del-one').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const url = btn.dataset.url;
+        if (!url || !confirm('Hapus foto jersey ini?')) return;
+        try {
+          const res = await fetch(`/api/admin/jersey/config/image?url=${encodeURIComponent(url)}`, {
+            method: 'DELETE',
+            credentials: 'include'
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(data.error || 'Gagal menghapus foto.');
+          state.config = data.config;
+          renderSettingsTab();
+          if (typeof showToast === 'function') showToast('Foto jersey dihapus.', 'info');
+        } catch (err) {
+          if (typeof showToast === 'function') showToast(err.message, 'error');
+        }
+      });
+    });
+
     document.getElementById('btnDeleteJerseyImg')?.addEventListener('click', async () => {
-      if (!confirm('Hapus gambar jersey saat ini?')) return;
+      if (!confirm('Hapus semua foto jersey saat ini?')) return;
       try {
         const res = await fetch('/api/admin/jersey/config/image', {
           method: 'DELETE',
@@ -624,7 +721,7 @@ async function renderAdminJersey() {
         if (!res.ok || !data.success) throw new Error(data.error || 'Gagal menghapus gambar.');
         state.config = data.config;
         renderSettingsTab();
-        if (typeof showToast === 'function') showToast('Gambar jersey dihapus.', 'info');
+        if (typeof showToast === 'function') showToast('Semua foto jersey dihapus.', 'info');
       } catch (err) {
         if (typeof showToast === 'function') showToast(err.message, 'error');
       }

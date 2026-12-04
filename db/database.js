@@ -293,6 +293,7 @@ db.exec(`
     account_holder  TEXT NOT NULL DEFAULT 'DEVIN FADLULLAH',
     admin_whatsapp  TEXT DEFAULT '082215739924',
     image_path      TEXT,
+    image_gallery   TEXT DEFAULT '[]',
     pickup_note     TEXT DEFAULT 'Simpan Nota Bukti Pre-Order (Kode Order & QR) untuk ditunjukkan kepada panitia saat pengambilan jersey.',
     updated_at      TEXT DEFAULT (datetime('now'))
   );
@@ -387,6 +388,7 @@ try { db.exec("UPDATE ala_ultra_config SET early_bid_period_label = 'Periode: Sa
 try { db.exec("UPDATE ala_ultra_config SET early_bid_benefit = 'FREE EVENT JERSEY - Untuk 20 pendaftar pertama yang menyelesaikan pembayaran.' WHERE early_bid_benefit LIKE 'Bonus jersey resmi event%';"); } catch (e) {}
 try { db.exec("UPDATE ala_ultra_config SET regular_bid_period_label = 'Periode: 20 Desember 2026 - 7 Januari 2027' WHERE regular_bid_period_label IN ('Periode: 16 Desember 2026 - 7 Januari 2027', 'Periode 16 Desember 2026 - 7 Januari 2027.');"); } catch (e) {}
 try { db.exec("UPDATE ala_ultra_config SET regular_bid_benefit = 'FREE KAOS KAKI MILDNESS - Untuk 12 pendaftar Regular Bid pertama yang menyelesaikan pembayaran.' WHERE COALESCE(TRIM(regular_bid_benefit), '') = '';"); } catch (e) {}
+try { db.exec("ALTER TABLE jersey_config ADD COLUMN image_gallery TEXT DEFAULT '[]';"); } catch (e) {}
 try {
   const migratedMaxQuota = db.prepare("SELECT value FROM settings WHERE key = 'aau_unlimited_quota_v1'").get();
   if (!migratedMaxQuota) {
@@ -751,6 +753,7 @@ module.exports = {
     WHERE id = 1
   `),
   updateJerseyImage: db.prepare("UPDATE jersey_config SET image_path=@image_path, updated_at=datetime('now') WHERE id = 1"),
+  updateJerseyGallery: db.prepare("UPDATE jersey_config SET image_path=@image_path, image_gallery=@image_gallery, updated_at=datetime('now') WHERE id = 1"),
   getAllJerseyOrders: db.prepare('SELECT * FROM jersey_orders ORDER BY id DESC'),
   getJerseyOrderById: db.prepare('SELECT * FROM jersey_orders WHERE id = ?'),
   getJerseyOrderByCode: db.prepare('SELECT * FROM jersey_orders WHERE order_code = ?'),

@@ -162,9 +162,9 @@ test('Pembelian Jersey Mandiri Flow, Receipt, Pickup Checklist & Admin Config', 
     });
     assert.equal(proofRes.status, 200);
 
-    // Admin can upload & delete jersey product photo
+    // Admin can upload single and multi-photo gallery (4 photos), set cover, delete one, and delete all
     const imgFd = new FormData();
-    imgFd.append('jersey_image', new Blob([VALID_PNG], { type: 'image/png' }), 'jersey-front.png');
+    imgFd.append('jersey_image', new Blob([VALID_PNG], { type: 'image/png' }), 'jersey-1.png');
     const imgUpRes = await fetch(`${baseUrl}/api/admin/jersey/config/image`, {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${adminToken}`, 'x-enforce-auth': '1' },
@@ -173,6 +173,45 @@ test('Pembelian Jersey Mandiri Flow, Receipt, Pickup Checklist & Admin Config', 
     assert.equal(imgUpRes.status, 200);
     const imgUpData = await imgUpRes.json();
     assert.match(imgUpData.config.image_url, /^\/uploads\/jersey\/jersey-photo-.*\.png$/);
+    assert.equal(imgUpData.config.image_urls.length, 1);
+
+    const multiFd = new FormData();
+    for (let i = 2; i <= 4; i++) {
+      multiFd.append('jersey_images', new Blob([VALID_PNG], { type: 'image/png' }), `jersey-${i}.png`);
+    }
+    const multiUpRes = await fetch(`${baseUrl}/api/admin/jersey/config/image`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${adminToken}`, 'x-enforce-auth': '1' },
+      body: multiFd
+    });
+    assert.equal(multiUpRes.status, 200);
+    const multiData = await multiUpRes.json();
+    assert.equal(multiData.config.image_urls.length, 4);
+
+    // Promote 4th photo as cover photo
+    const fourthUrl = multiData.config.image_urls[3];
+    const coverRes = await fetch(`${baseUrl}/api/admin/jersey/config/image`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${adminToken}`,
+        'x-enforce-auth': '1'
+      },
+      body: JSON.stringify({ cover_url: fourthUrl })
+    });
+    assert.equal(coverRes.status, 200);
+    const coverData = await coverRes.json();
+    assert.equal(coverData.config.image_url, fourthUrl);
+    assert.equal(coverData.config.image_urls[0], fourthUrl);
+
+    // Delete single image leaves 3 remaining
+    const delOneRes = await fetch(`${baseUrl}/api/admin/jersey/config/image?url=${encodeURIComponent(fourthUrl)}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${adminToken}`, 'x-enforce-auth': '1' }
+    });
+    assert.equal(delOneRes.status, 200);
+    const delOneData = await delOneRes.json();
+    assert.equal(delOneData.config.image_urls.length, 3);
 
     const imgDelRes = await fetch(`${baseUrl}/api/admin/jersey/config/image`, {
       method: 'DELETE',
@@ -181,6 +220,7 @@ test('Pembelian Jersey Mandiri Flow, Receipt, Pickup Checklist & Admin Config', 
     assert.equal(imgDelRes.status, 200);
     const imgDelData = await imgDelRes.json();
     assert.equal(imgDelData.config.image_url, null);
+    assert.deepEqual(imgDelData.config.image_urls, []);
   });
 
   await t.test('navigation links, registration CTAs, and antislop checks pass', () => {
@@ -213,6 +253,8 @@ test('Pembelian Jersey Mandiri Flow, Receipt, Pickup Checklist & Admin Config', 
     assert.equal(/—/.test(adminJerseyJsSrc), false, 'admin-jersey.js must not contain em dashes');
     assert.match(adminJerseyJsSrc, /<main class="admin-content">/, 'admin-jersey.js must use .admin-content container');
     assert.match(adminJerseyJsSrc, /setupAdminDrawer\s*\(/, 'admin-jersey.js must wire mobile admin drawer');
+    assert.match(adminJerseyJsSrc, /id="jrsConfigImageInput"[^>]*multiple/, 'admin-jersey.js must allow multi-photo upload');
+    assert.match(jerseyJsSrc, /jrs-gallery-thumbs/, 'jersey.js must render thumbnail gallery for multiple photos');
   });
 
   await t.test('teardown: delete test jersey orders and restore config', async () => {
@@ -235,7 +277,10 @@ test('Pembelian Jersey Mandiri Flow, Receipt, Pickup Checklist & Admin Config', 
         admin_whatsapp: origConfig.admin_whatsapp,
         pickup_note: origConfig.pickup_note
       });
-      db.updateJerseyImage.run({ image_path: origConfig.image_path ?? null });
+      db.updateJerseyGallery.run({
+        image_path: origConfig.image_path ?? null,
+        image_gallery: origConfig.image_gallery ?? '[]'
+      });
     }
     await new Promise(resolve => server.close(resolve));
   });

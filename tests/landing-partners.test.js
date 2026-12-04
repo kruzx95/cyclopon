@@ -21,9 +21,9 @@ function readPartners() {
 }
 
 test('Official Partnership section on the landing page', async (t) => {
-  await t.test('lists six partners, each with its own Instagram profile', () => {
+  await t.test('lists seven partners starting with Bank Mandiri Taspen, each with its own Instagram profile', () => {
     const partners = readPartners();
-    assert.equal(partners.length, 6);
+    assert.equal(partners.length, 7);
 
     const handles = partners.map((p) => {
       assert.match(p.url, /^https:\/\/www\.instagram\.com\/[A-Za-z0-9_.]+\/$/, `${p.name} needs an Instagram profile URL`);
@@ -31,7 +31,11 @@ test('Official Partnership section on the landing page', async (t) => {
     });
     assert.equal(new Set(handles).size, handles.length, 'each partner must point at a different profile');
 
-    assert.deepEqual(partners.map((p) => p.order), ['01', '02', '03', '04', '05', '06']);
+    assert.deepEqual(partners.map((p) => p.order), ['01', '02', '03', '04', '05', '06', '07']);
+    assert.equal(partners[0].name, 'Bank Mandiri Taspen');
+    assert.equal(partners[4].name, 'AnakanSepeda');
+    assert.equal(partners[4].width, 2172);
+    assert.equal(partners[4].height, 724);
     for (const partner of partners) {
       assert.ok(partner.name && partner.name.trim(), 'partner needs a name');
       assert.match(partner.logo, /^\/img\/partners\/.+\.(png|jpe?g|webp|svg)\?v=\d+$/, `${partner.name} logo must live in /img/partners with a cache buster`);

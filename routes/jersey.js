@@ -59,9 +59,57 @@ function parseSizeOptions(raw) {
   return list.length > 0 ? list : ['L', 'XL'];
 }
 
+function parseImageGallery(cfg = {}) {
+  const list = [];
+  const seen = new Set();
+  const pushUrl = (raw) => {
+    const val = cleanStr(raw, 300);
+    if (val && val.startsWith('/uploads/jersey/') && !seen.has(val)) {
+      seen.add(val);
+      list.push(val);
+    }
+  };
+  if (cfg.image_gallery) {
+    try {
+      const parsed = JSON.parse(cfg.image_gallery);
+      if (Array.isArray(parsed)) parsed.forEach(pushUrl);
+    } catch {}
+  }
+  if (cfg.image_path) pushUrl(cfg.image_path);
+  return list;
+}
+
+const MAX_JERSEY_GALLERY = 8;
+
+function persistJerseyGallery(urls) {
+  const clean = [];
+  const seen = new Set();
+  for (const raw of (urls || [])) {
+    const val = cleanStr(raw, 300);
+    if (val && val.startsWith('/uploads/jersey/') && !seen.has(val)) {
+      seen.add(val);
+      clean.push(val);
+    }
+  }
+  const primary = clean[0] || null;
+  db.updateJerseyGallery.run({
+    image_path: primary,
+    image_gallery: JSON.stringify(clean)
+  });
+  return clean;
+}
+
+function unlinkJerseyAsset(publicUrl) {
+  if (!publicUrl) return;
+  const oldName = path.basename(String(publicUrl));
+  const oldFull = path.resolve(imageDir, oldName);
+  if (oldFull.startsWith(imageDir + path.sep)) cleanupFile(oldFull);
+}
+
 function normalizeConfig(cfg = {}) {
   const sizes = parseSizeOptions(cfg.available_sizes);
   const priceNum = Number(cfg.price);
+  const gallery = parseImageGallery(cfg);
   return {
     title: cleanStr(cfg.title, 120) || DEFAULTS.title,
     subtitle: cleanStr(cfg.subtitle, 300) || DEFAULTS.subtitle,
@@ -73,7 +121,8 @@ function normalizeConfig(cfg = {}) {
     account_number: cleanStr(cfg.account_number, 60) || DEFAULTS.account_number,
     account_holder: cleanStr(cfg.account_holder, 120) || DEFAULTS.account_holder,
     admin_whatsapp: cleanStr(cfg.admin_whatsapp, 30) || DEFAULTS.admin_whatsapp,
-    image_url: cfg.image_path ? cleanStr(cfg.image_path, 300) : null,
+    image_url: gallery[0] || null,
+    image_urls: gallery,
     pickup_note: cleanStr(cfg.pickup_note, 400) || DEFAULTS.pickup_note,
     updated_at: cfg.updated_at || null
   };
@@ -415,44 +464,94 @@ adminRouter.put('/config', handleUpdateConfig);
 adminRouter.patch('/config', handleUpdateConfig);
 
 adminRouter.post('/config/image', (req, res) => {
-  uploadProductImage.single('jersey_image')(req, res, (uploadErr) => {
+  const uploadHandler = uploadProductImage.fields([
+    { name: 'jersey_images', maxCount: MAX_JERSEY_GALLERY },
+    { name: 'jersey_image', maxCount: MAX_JERSEY_GALLERY }
+  ]);
+  uploadHandler(req, res, (uploadErr) => {
+    const filesObj = req.files || {};
+    const uploadedFiles = [
+      ...(Array.isArray(filesObj.jersey_images) ? filesObj.jersey_images : []),
+      ...(Array.isArray(filesObj.jersey_image) ? filesObj.jersey_image : [])
+    ];
+    const cleanupBatch = () => uploadedFiles.forEach(f => cleanupFile(f));
+
     if (uploadErr) {
-      cleanupFile(req.file);
+      cleanupBatch();
       return res.status(uploadErr.status || 400).json({
         error: mapUploadErrorMessage(uploadErr, 'Gagal mengunggah gambar jersey.')
       });
     }
-    if (!req.file) {
-      return res.status(400).json({ error: 'Pilih berkas gambar jersey (JPG, PNG, atau WEBP, maks 5 MB).' });
-    }
-    const ext = path.extname(req.file.filename || '').toLowerCase();
-    if (!hasValidFileSignature(req.file.path, ext)) {
-      cleanupFile(req.file);
-      return res.status(400).json({ error: 'Isi berkas gambar jersey tidak valid.' });
+    if (uploadedFiles.length === 0) {
+      return res.status(400).json({ error: 'Pilih minimal 1 berkas gambar jersey (JPG, PNG, atau WEBP, maks 5 MB/foto).' });
     }
 
-    const existing = db.getJerseyConfig.get() || {};
-    if (existing.image_path) {
-      const oldName = path.basename(existing.image_path);
-      const oldFull = path.resolve(imageDir, oldName);
-      if (oldFull.startsWith(imageDir + path.sep)) cleanupFile(oldFull);
+    for (const file of uploadedFiles) {
+      const ext = path.extname(file.filename || '').toLowerCase();
+      if (!hasValidFileSignature(file.path, ext)) {
+        cleanupBatch();
+        return res.status(400).json({ error: 'Isi berkas gambar jersey tidak valid (harus JPG, PNG, atau WEBP asli).' });
+      }
     }
 
-    const publicUrl = `/uploads/jersey/${path.basename(req.file.path)}`;
-    db.updateJerseyImage.run({ image_path: publicUrl });
+    const existingCfg = db.getJerseyConfig.get() || {};
+    const existingGallery = parseImageGallery(existingCfg);
+    if (existingGallery.length + uploadedFiles.length > MAX_JERSEY_GALLERY) {
+      cleanupBatch();
+      return res.status(400).json({
+        error: `Maksimal ${MAX_JERSEY_GALLERY} foto jersey. Hapus beberapa foto lama terlebih dahulu.`
+      });
+    }
+
+    const newUrls = uploadedFiles.map(f => `/uploads/jersey/${path.basename(f.path)}`);
+    persistJerseyGallery([...existingGallery, ...newUrls]);
     const updated = normalizeConfig(db.getJerseyConfig.get() || {});
     return res.json({ success: true, config: updated });
   });
 });
 
-adminRouter.delete('/config/image', (_req, res) => {
-  const existing = db.getJerseyConfig.get() || {};
-  if (existing.image_path) {
-    const oldName = path.basename(existing.image_path);
-    const oldFull = path.resolve(imageDir, oldName);
-    if (oldFull.startsWith(imageDir + path.sep)) cleanupFile(oldFull);
+adminRouter.patch('/config/image', (req, res) => {
+  const body = req.body || {};
+  const existingCfg = db.getJerseyConfig.get() || {};
+  const existingGallery = parseImageGallery(existingCfg);
+
+  if (Array.isArray(body.urls)) {
+    const allowedSet = new Set(existingGallery);
+    const reordered = body.urls.map(u => cleanStr(u, 300)).filter(u => allowedSet.has(u));
+    for (const u of existingGallery) {
+      if (!reordered.includes(u)) reordered.push(u);
+    }
+    persistJerseyGallery(reordered);
+  } else if (body.cover_url) {
+    const target = cleanStr(body.cover_url, 300);
+    if (!existingGallery.includes(target)) {
+      return res.status(404).json({ error: 'Foto jersey yang dipilih tidak ditemukan.' });
+    }
+    persistJerseyGallery([target, ...existingGallery.filter(u => u !== target)]);
+  } else {
+    return res.status(400).json({ error: 'Permintaan pengaturan urutan foto tidak valid.' });
   }
-  db.updateJerseyImage.run({ image_path: null });
+
+  const updated = normalizeConfig(db.getJerseyConfig.get() || {});
+  return res.json({ success: true, config: updated });
+});
+
+adminRouter.delete('/config/image', (req, res) => {
+  const existingCfg = db.getJerseyConfig.get() || {};
+  const existingGallery = parseImageGallery(existingCfg);
+  const targetUrl = cleanStr((req.query && req.query.url) || (req.body && req.body.url), 300);
+
+  if (targetUrl) {
+    if (!existingGallery.includes(targetUrl)) {
+      return res.status(404).json({ error: 'Foto jersey tidak ditemukan.' });
+    }
+    unlinkJerseyAsset(targetUrl);
+    persistJerseyGallery(existingGallery.filter(u => u !== targetUrl));
+  } else {
+    existingGallery.forEach(unlinkJerseyAsset);
+    persistJerseyGallery([]);
+  }
+
   const updated = normalizeConfig(db.getJerseyConfig.get() || {});
   res.json({ success: true, config: updated });
 });

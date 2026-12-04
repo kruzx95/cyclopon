@@ -3,12 +3,13 @@ function renderLanding() {
   const currentHost = (window.location && window.location.hostname) ? window.location.hostname : '43.173.51.161';
   const traccarServerUrl = `http://${currentHost}:5055`;
   const officialPartners = [
-    { order: '01', name: 'Rodalink', logo: '/img/partners/01-rodalink.png?v=2', width: 2820, height: 374, url: 'https://www.instagram.com/rodalinkid.tasikmalaya/' },
-    { order: '02', name: 'Maris', logo: '/img/partners/02-maris.jpeg?v=2', width: 1061, height: 620, url: 'https://www.instagram.com/marisindonesia/' },
-    { order: '03', name: 'Modal Dengkul / MDCC', logo: '/img/partners/03-modal-dengkul.png?v=2', width: 582, height: 601, url: 'https://www.instagram.com/modaldengkulcc/' },
-    { order: '04', name: 'AnakanSepeda', logo: '/img/partners/04-anakansepeda.png?v=2', width: 764, height: 903, url: 'https://www.instagram.com/anakansepeda/' },
-    { order: '05', name: 'Temoe Rasa', logo: '/img/partners/05-temoe-rasa.jpeg?v=2', width: 517, height: 456, url: 'https://www.instagram.com/warkoptemoerasa/' },
-    { order: '06', name: 'Leafhaus', logo: '/img/partners/06-leafhaus.png?v=2', width: 1400, height: 241, url: 'https://www.instagram.com/leafhaus.id/' }
+    { order: '01', name: 'Bank Mandiri Taspen', logo: '/img/partners/Logo_Bank_Mandiri_Taspen.png?v=1', width: 1181, height: 649, url: 'https://www.instagram.com/bank.mandiritaspen/' },
+    { order: '02', name: 'Rodalink', logo: '/img/partners/01-rodalink.png?v=2', width: 2820, height: 374, url: 'https://www.instagram.com/rodalinkid.tasikmalaya/' },
+    { order: '03', name: 'Maris', logo: '/img/partners/02-maris.jpeg?v=2', width: 1061, height: 620, url: 'https://www.instagram.com/marisindonesia/' },
+    { order: '04', name: 'Modal Dengkul / MDCC', logo: '/img/partners/03-modal-dengkul.png?v=2', width: 582, height: 601, url: 'https://www.instagram.com/modaldengkulcc/' },
+    { order: '05', name: 'AnakanSepeda', logo: '/img/partners/04-anakansepeda.png?v=3', width: 2172, height: 724, url: 'https://www.instagram.com/anakansepeda/' },
+    { order: '06', name: 'Temoe Rasa', logo: '/img/partners/05-temoe-rasa.jpeg?v=2', width: 517, height: 456, url: 'https://www.instagram.com/warkoptemoerasa/' },
+    { order: '07', name: 'Leafhaus', logo: '/img/partners/06-leafhaus.png?v=2', width: 1400, height: 241, url: 'https://www.instagram.com/leafhaus.id/' }
   ];
 
   app.innerHTML = `

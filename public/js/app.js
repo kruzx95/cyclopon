@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ── Landing page ──
   Router.register('/', async () => {
-    await loadPageDeps(['/js/lib/gpx-utils.js', '/js/pages/landing.js?v=125']);
+    await loadPageDeps(['/js/lib/gpx-utils.js', '/js/pages/landing.js?v=126']);
     renderLanding();
   });
 
@@ -74,16 +74,16 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Pembelian Jersey Mandiri & Nota Pre-Order ──
   Router.register('/jersey', async () => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/libs/qrcode.min.js', '/js/pages/jersey.js?v=2'],
-      ['/css/jersey.css?v=2']
+      ['/js/lib/utils.js', '/js/libs/qrcode.min.js', '/js/pages/jersey.js?v=3'],
+      ['/css/jersey.css?v=3']
     );
     renderJerseyPage({});
   });
 
   Router.register('/jersey/nota/:orderCode', async (params) => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/libs/qrcode.min.js', '/js/pages/jersey.js?v=2'],
-      ['/css/jersey.css?v=2']
+      ['/js/lib/utils.js', '/js/libs/qrcode.min.js', '/js/pages/jersey.js?v=3'],
+      ['/css/jersey.css?v=3']
     );
     renderJerseyPage(params);
   });
@@ -269,7 +269,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/winata/jersey', async () => {
     await loadPageDeps(
-      ['/js/pages/admin-dashboard.js?v=99', '/js/pages/admin-jersey.js?v=2'],
+      ['/js/pages/admin-dashboard.js?v=99', '/js/pages/admin-jersey.js?v=3'],
       ['/css/admin.css?v=97']
     );
     renderAdminJersey();
