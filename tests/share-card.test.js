@@ -570,6 +570,9 @@ test('share card — Ride Card participant metadata & naming', async (t) => {
       const content = fs.readFileSync(path.join(root, rel), 'utf8');
       assert.equal(/href="\/share"/i.test(content), false, `${rel} navbar/drawer should hide /share link for now`);
     }
+    const installSrc = fs.readFileSync(path.join(root, 'public/js/pages/install.js'), 'utf8');
+    assert.equal(/cyclopon\.com/i.test(installSrc), false, 'install.js must not reference cyclopon.com');
+    assert.match(installSrc, /https:\/\/cyclopon\.my\.id/);
   });
 
   await t.test('no UI, manifest, service worker, or page references deprecated CP logo assets', () => {

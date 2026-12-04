@@ -68,7 +68,7 @@ function renderInstallPage() {
             <span class="install-eyebrow">PROGRESSIVE WEB APP (PWA)</span>
             <h1 class="install-hero-title">Pasang CycloPon di <span>Layar Utama HP</span></h1>
             <p class="install-hero-desc">
-              Akses Live Map, Cockpit Rider, dan Ride Card langsung seperti aplikasi native tanpa perlu mengunduh lewat Play Store atau App Store. Ringan, cepat, dan layar penuh.
+              Akses Live Map, Cockpit Rider, Pendaftaran Event, dan Pembelian Jersey langsung seperti aplikasi native tanpa perlu mengunduh lewat Play Store atau App Store. Ringan, cepat, dan layar penuh.
             </p>
             <div class="install-benefits-row">
               <span class="install-benefit-chip">✓ Ukuran &lt; 2 MB</span>
@@ -81,7 +81,7 @@ function renderInstallPage() {
             <div class="install-app-preview">
               <div class="install-app-meta" style="text-align:center">
                 <div class="install-app-name">CycloPon Live Tracker</div>
-                <div class="install-app-sub">Web App · v2.0</div>
+                <div class="install-app-sub">cyclopon.my.id · PWA</div>
               </div>
             </div>
             <div id="installActionSlot" style="width:100%"></div>
@@ -128,7 +128,7 @@ function renderInstallPage() {
                 <span class="mockup-caption">Tampilan Atas Chrome</span>
                 <div class="mockup-chrome-bar">
                   <div class="mockup-url-pill">
-                    <span>cyclopon.com</span>
+                    <span>cyclopon.my.id</span>
                   </div>
                   <span class="mockup-tap-target" title="Ketuk ikon titik tiga">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
@@ -279,7 +279,7 @@ function renderInstallPage() {
                   <div class="mockup-dialog-app">
                     <div>
                       <div style="font-size:11.5px;font-weight:800;color:#0D1117">CycloPon</div>
-                      <div style="font-size:10px;color:#64748B">cyclopon.com</div>
+                      <div style="font-size:10px;color:#64748B">cyclopon.my.id</div>
                     </div>
                   </div>
                 </div>
@@ -306,13 +306,15 @@ function renderInstallPage() {
                 <span class="mockup-caption">Address Bar Browser Desktop</span>
                 <div class="mockup-chrome-bar">
                   <div class="mockup-url-pill">
-                    <span>https://cyclopon.com</span>
+                    <span>https://cyclopon.my.id</span>
                   </div>
                   <span class="mockup-tap-target" title="Klik ikon Install">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                      <rect x="2" y="3" width="20" height="14" rx="2"></rect>
-                      <line x1="8" y1="21" x2="16" y2="21"></line>
-                      <line x1="12" y1="17" x2="12" y2="21"></line>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 13V7"></path>
+                      <path d="m15 10-3 3-3-3"></path>
+                      <rect width="20" height="14" x="2" y="3" rx="2"></rect>
+                      <path d="M12 17v4"></path>
+                      <path d="M8 21h8"></path>
                     </svg>
                   </span>
                 </div>

@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ── PWA Install Tutorial Page ──
   Router.register('/install', async () => {
-    await loadPageDeps(['/js/pages/install.js?v=15'], ['/css/install.css?v=3']);
+    await loadPageDeps(['/js/pages/install.js?v=16'], ['/css/install.css?v=3']);
     renderInstallPage();
   });
 
