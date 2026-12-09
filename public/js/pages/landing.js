@@ -9,7 +9,8 @@ function renderLanding() {
     { order: '04', name: 'Modal Dengkul / MDCC', logo: '/img/partners/03-modal-dengkul.png?v=2', width: 582, height: 601, url: 'https://www.instagram.com/modaldengkulcc/' },
     { order: '05', name: 'AnakanSepeda', logo: '/img/partners/04-anakansepeda.png?v=3', width: 2172, height: 724, url: 'https://www.instagram.com/anakansepeda/' },
     { order: '06', name: 'Temoe Rasa', logo: '/img/partners/05-temoe-rasa.jpeg?v=2', width: 517, height: 456, url: 'https://www.instagram.com/warkoptemoerasa/' },
-    { order: '07', name: 'Leafhaus', logo: '/img/partners/06-leafhaus.png?v=2', width: 1400, height: 241, url: 'https://www.instagram.com/leafhaus.id/' }
+    { order: '07', name: 'Leafhaus', logo: '/img/partners/06-leafhaus.png?v=2', width: 1400, height: 241, url: 'https://www.instagram.com/leafhaus.id/' },
+    { order: '08', name: 'Hollow Space', logo: '/img/partners/07-hollow-space.png?v=1', width: 340, height: 470, url: 'https://www.instagram.com/hollowspace_11/' }
   ];
 
   app.innerHTML = `
