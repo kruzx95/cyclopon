@@ -1,4 +1,4 @@
-Taruh 8 file logo Official Partnership di folder ini sesuai konfigurasi landing.js (format PNG transparan disarankan, tinggi minimal 120px, tanpa margin kosong berlebih di pinggir gambar):
+Taruh 9 file logo Official Partnership di folder ini sesuai konfigurasi landing.js (format PNG transparan disarankan, tinggi minimal 120px, tanpa margin kosong berlebih di pinggir gambar):
 
 1. Logo_Bank_Mandiri_Taspen.png
 2. 01-rodalink.png
@@ -8,3 +8,4 @@ Taruh 8 file logo Official Partnership di folder ini sesuai konfigurasi landing.
 6. 05-temoe-rasa.jpeg
 7. 06-leafhaus.png
 8. 07-hollow-space.png
+9. 08-strive.jpg
