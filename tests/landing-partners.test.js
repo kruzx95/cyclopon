@@ -21,17 +21,20 @@ function readPartners() {
 }
 
 test('Official Partnership section on the landing page', async (t) => {
-  await t.test('lists nine partners starting with Bank Mandiri Taspen, each with its own Instagram profile', () => {
+  await t.test('lists twelve partners starting with Bank Mandiri Taspen and links available Instagram profiles', () => {
     const partners = readPartners();
-    assert.equal(partners.length, 9);
+    assert.equal(partners.length, 12);
 
-    const handles = partners.map((p) => {
-      assert.match(p.url, /^https:\/\/www\.instagram\.com\/[A-Za-z0-9_.]+\/$/, `${p.name} needs an Instagram profile URL`);
-      return p.url;
-    });
+    const handles = partners
+      .filter((p) => Boolean(p.url))
+      .map((p) => {
+        assert.match(p.url, /^https:\/\/www\.instagram\.com\/[A-Za-z0-9_.]+\/$/, `${p.name} needs an Instagram profile URL`);
+        return p.url;
+      });
+    assert.ok(handles.length >= 10, 'expected verified partner Instagram profiles');
     assert.equal(new Set(handles).size, handles.length, 'each partner must point at a different profile');
 
-    assert.deepEqual(partners.map((p) => p.order), ['01', '02', '03', '04', '05', '06', '07', '08', '09']);
+    assert.deepEqual(partners.map((p) => p.order), ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12']);
     assert.equal(partners[0].name, 'Bank Mandiri Taspen');
     assert.equal(partners[4].name, 'AnakanSepeda');
     assert.equal(partners[4].width, 2172);
@@ -54,15 +57,17 @@ test('Official Partnership section on the landing page', async (t) => {
 
   await t.test('each card is an external link that survives SPA routing', () => {
     const src = readRel('public/js/pages/landing.js');
-    const start = src.indexOf('class="partner-card"');
-    assert.ok(start > -1, 'partner card template not found');
-    const cardTemplate = src.slice(start, src.indexOf('</a>', start) + 4);
+    const urlPos = src.indexOf('href="${partner.url}"');
+    assert.ok(urlPos > -1, 'linked partner card template not found');
+    const anchorStart = src.lastIndexOf('<a', urlPos);
+    const cardTemplate = src.slice(anchorStart, src.indexOf('</a>', urlPos) + 4);
 
     assert.match(cardTemplate, /href="\$\{partner\.url\}"/);
     assert.match(cardTemplate, /target="_blank"/);
     assert.match(cardTemplate, /rel="noopener noreferrer"/);
     assert.match(cardTemplate, /aria-label="Instagram \$\{partner\.name\} \(buka di tab baru\)"/);
     assert.equal(cardTemplate.includes('data-link'), false, 'external links must not opt into Router interception');
+    assert.match(src, /<div class="partner-card is-static">/);
   });
 
   await t.test('section keeps its labelled heading, live count pill, and lazy sized logos', () => {

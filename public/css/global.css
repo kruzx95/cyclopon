@@ -3822,6 +3822,19 @@ body.cockpit-active .sos-type-btn.active strong {
   outline-offset: 3px;
 }
 
+.partner-card.is-static {
+  cursor: default;
+}
+
+.partner-card.is-static:hover {
+  border-color: #E5E7EB;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+}
+
+.partner-card.is-static:hover .partner-name {
+  color: #0D1117;
+}
+
 .partner-logo-box {
   width: 100%;
   min-width: 0;

@@ -11,7 +11,10 @@ function renderLanding() {
     { order: '06', name: 'Temoe Rasa', logo: '/img/partners/05-temoe-rasa.jpeg?v=2', width: 517, height: 456, url: 'https://www.instagram.com/warkoptemoerasa/' },
     { order: '07', name: 'Leafhaus', logo: '/img/partners/06-leafhaus.png?v=2', width: 1400, height: 241, url: 'https://www.instagram.com/leafhaus.id/' },
     { order: '08', name: 'Hollow Space', logo: '/img/partners/07-hollow-space.png?v=1', width: 340, height: 470, url: 'https://www.instagram.com/hollowspace_11/' },
-    { order: '09', name: 'STRIVE Sports Nutrition', logo: '/img/partners/08-strive.jpg?v=1', width: 1024, height: 241, url: 'https://www.instagram.com/striveindonesia/' }
+    { order: '09', name: 'STRIVE Sports Nutrition', logo: '/img/partners/08-strive.jpg?v=1', width: 1024, height: 241, url: 'https://www.instagram.com/striveindonesia/' },
+    { order: '10', name: 'CLB', logo: '/img/partners/09-clb.png?v=1', width: 1024, height: 758, url: null },
+    { order: '11', name: 'shutterbox.id', logo: '/img/partners/10-shutterbox.png?v=1', width: 1024, height: 366, url: null },
+    { order: '12', name: 'Kopi Siloka', logo: '/img/partners/11-kopi-siloka.png?v=1', width: 1024, height: 890, url: 'https://www.instagram.com/kopisiloka/' }
   ];
 
   app.innerHTML = `
@@ -199,15 +202,8 @@ function renderLanding() {
           </div>
 
           <div class="landing-partners-grid">
-            ${officialPartners.map(partner => `
-              <a
-                class="partner-card"
-                href="${partner.url}"
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Instagram ${partner.name}"
-                aria-label="Instagram ${partner.name} (buka di tab baru)"
-              >
+            ${officialPartners.map(partner => {
+              const cardBody = `
                 <div class="partner-logo-box">
                   <img
                     src="${partner.logo}"
@@ -223,14 +219,31 @@ function renderLanding() {
                 <div class="partner-card-footer">
                   <span class="partner-order-num">${partner.order}</span>
                   <span class="partner-name">${partner.name}</span>
-                  <svg class="partner-link-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                    <rect x="2" y="2" width="20" height="20" rx="5"></rect>
-                    <circle cx="12" cy="12" r="4.2"></circle>
-                    <line x1="17.6" y1="6.4" x2="17.6" y2="6.4"></line>
-                  </svg>
+                  ${partner.url ? `
+                    <svg class="partner-link-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                      <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+                      <circle cx="12" cy="12" r="4.2"></circle>
+                      <line x1="17.6" y1="6.4" x2="17.6" y2="6.4"></line>
+                    </svg>
+                  ` : ''}
                 </div>
-              </a>
-            `).join('')}
+              `;
+
+              if (!partner.url) {
+                return `<div class="partner-card is-static">${cardBody}</div>`;
+              }
+
+              return `
+                <a
+                  class="partner-card"
+                  href="${partner.url}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Instagram ${partner.name}"
+                  aria-label="Instagram ${partner.name} (buka di tab baru)"
+                >${cardBody}</a>
+              `;
+            }).join('')}
           </div>
         </section>
 
