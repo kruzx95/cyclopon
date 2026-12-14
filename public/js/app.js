@@ -175,16 +175,16 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Event Activity & Rider Roster Page (Kuyy.app Style) ──
   Router.register('/events/:id', async (params) => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=95'],
-      ['/css/activity.css?v=91']
+      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=96'],
+      ['/css/activity.css?v=92']
     );
     renderEventActivity(params);
   });
 
   Router.register('/activities/:id', async (params) => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=95'],
-      ['/css/activity.css?v=91']
+      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=96'],
+      ['/css/activity.css?v=92']
     );
     renderEventActivity(params);
   });
