@@ -136,4 +136,42 @@ test('Telemetry Ingest — jarak, idle, dan filter akurasi', async (t) => {
     });
     assert.equal(prepared, null);
   });
+
+  await t.test('allowGapReset memulihkan tracking setelah offline > 180 detik tanpa menggelembungkan odometer', () => {
+    const t0 = 8_000_000;
+    const prev = prevPoint(-6.9, 107.6, 12.5, t0);
+    const prepared = ingest.preparePosition(prev, {
+      lat: -6.95,
+      lon: 107.65,
+      accuracy: 10,
+      recordedAt: '2026-11-15T07:00:00.000Z',
+      timeMs: t0 + (3600 * 1000)
+    }, { allowGapReset: true });
+
+    assert.ok(prepared, 'Titik setelah gap panjang harus diterima sebagai anchor baru');
+    assert.equal(prepared.distance_km, 12.5, 'Jarak selama blind spot tidak boleh ditambahkan ke odometer');
+    assert.equal(prepared.moved_m, 0);
+    assert.equal(prepared.is_idle, 0);
+    assert.equal(prepared.latitude, -6.95);
+    assert.equal(prepared.longitude, 107.65);
+  });
+
+  await t.test('kru pendukung (medic/marshall/sweeper) diizinkan melaju di atas 65 km/jam hingga 160 km/jam', () => {
+    const t0 = 9_000_000;
+    const prev = prevPoint(-6.9, 107.6, 5.0, t0);
+    // Bergerak ~1000m dalam 36 detik = 100 km/jam
+    const nextPoint = {
+      lat: -6.9 + (1000 / M_PER_DEG_LAT),
+      lon: 107.6,
+      accuracy: 8,
+      recordedAt: '2026-11-15T07:00:36.000Z',
+      timeMs: t0 + 36_000
+    };
+
+    assert.equal(ingest.preparePosition(prev, nextPoint, { role: 'rider' }), null);
+
+    const medicPrepared = ingest.preparePosition(prev, nextPoint, { role: 'medic' });
+    assert.ok(medicPrepared, 'Role medic harus diterima saat melaju 100 km/jam di jalur');
+    assert.ok(medicPrepared.distance_km > 5.9 && medicPrepared.distance_km < 6.1);
+  });
 });

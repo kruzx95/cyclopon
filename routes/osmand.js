@@ -198,6 +198,9 @@ async function handleOsmandPosition(req, res) {
       accuracy,
       recordedAt,
       timeMs
+    }, {
+      allowGapReset: true,
+      role: rider.role
     });
 
     // Titik ditolak (waktu mundur, gap terlalu besar, atau lompatan mustahil).

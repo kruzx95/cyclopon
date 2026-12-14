@@ -112,6 +112,52 @@ test('OsmAnd / Traccar Client Integration API', async (t) => {
     assert.strictEqual(res.status, 400);
   });
 
+  await t.test('GET /api/osmand recovers cleanly after >180s gap and resumes tracking', async () => {
+    await new Promise(r => setTimeout(r, 1100));
+    const afterGapTs = T0 + 3600;
+    const resGap = await fetch(`${baseUrl}/api/osmand?id=998877&lat=-6.9500&lon=107.6500&speed=12.0&timestamp=${afterGapTs}`);
+    assert.strictEqual(resGap.status, 200);
+    assert.strictEqual(await resGap.text(), 'OK');
+
+    const gapHistory = db.db.prepare('SELECT * FROM position_history WHERE rider_id = ? ORDER BY id DESC LIMIT 1').get(testRiderId);
+    assert.strictEqual(gapHistory.latitude, -6.9500);
+    assert.strictEqual(gapHistory.longitude, 107.6500);
+
+    await new Promise(r => setTimeout(r, 1100));
+    const resNext = await fetch(`${baseUrl}/api/osmand?id=998877&lat=-6.9506&lon=107.6506&speed=18.0&timestamp=${afterGapTs + 30}`);
+    assert.strictEqual(resNext.status, 200);
+    assert.strictEqual(await resNext.text(), 'OK');
+
+    const nextHistory = db.db.prepare('SELECT * FROM position_history WHERE rider_id = ? ORDER BY id DESC LIMIT 1').get(testRiderId);
+    assert.strictEqual(nextHistory.latitude, -6.9506);
+  });
+
+  await t.test('GET /api/osmand accepts medic role moving >65 km/h without locking out telemetry', async () => {
+    const medicRes = db.createRider.run({
+      event_id: testEventId,
+      bib: '998866',
+      name: 'Medic Crew',
+      pin: '1234',
+      traccar_device_id: 998866,
+      color: '#EF4444'
+    });
+    const medicId = Number(medicRes.lastInsertRowid);
+    db.db.prepare("UPDATE riders SET role = 'medic' WHERE id = ?").run(medicId);
+
+    const res1 = await fetch(`${baseUrl}/api/osmand?id=998866&lat=-7.1000&lon=107.7000&speed=90.0&timestamp=${T0 + 5000}`);
+    assert.strictEqual(res1.status, 200);
+    assert.strictEqual(await res1.text(), 'OK');
+
+    await new Promise(r => setTimeout(r, 1100));
+    // Pindah ~0.008 deg (~890m) dalam 30 detik (~107 km/jam) -> harus diterima untuk role medic
+    const res2 = await fetch(`${baseUrl}/api/osmand?id=998866&lat=-7.1080&lon=107.7000&speed=105.0&timestamp=${T0 + 5030}`);
+    assert.strictEqual(res2.status, 200);
+    assert.strictEqual(await res2.text(), 'OK');
+
+    const medicLatest = db.db.prepare('SELECT * FROM position_history WHERE rider_id = ? ORDER BY id DESC LIMIT 1').get(medicId);
+    assert.strictEqual(medicLatest.latitude, -7.1080);
+  });
+
   await t.test('teardown server and cleanup test data', async () => {
     if (server) {
       await new Promise(resolve => server.close(resolve));
