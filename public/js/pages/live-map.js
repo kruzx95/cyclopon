@@ -4928,33 +4928,97 @@ async function renderLiveMap(params) {
   let liveWsBackoffMs = 2000;
   isLiveMapMounted = true;
   let historyPollInterval = null;
+  let statusRefreshInterval = null;
+
+  function refreshStaleStatuses() {
+    if (!isLiveMapMounted || isReplayActive) return;
+    let hasEntries = false;
+    for (const r of (riders || [])) {
+      const prog = progressById[r.id];
+      if (!prog || !prog.lastTime) continue;
+      hasEntries = true;
+      const status = getRiderStatus(prog.lastTime);
+      const telem = telemetryById[r.id] || {};
+      const isCotDnf = cotDnfRiderIds.has(r.id) || (r.traccar_device_id && cotDnfRiderIds.has(r.traccar_device_id));
+      const meta = getRiderMarkerMeta(r);
+      const iconKey = `${meta.label}_${meta.color}_${telem.isOffRoute ? 1 : 0}_${status ? status.text : ''}_${isCotDnf ? 1 : 0}`;
+      const marker = markerById[r.id];
+      if (marker) {
+        if (marker._iconKey !== iconKey) {
+          marker.setIcon(createRiderIcon(r, telem.isOffRoute, status, isCotDnf));
+          marker._iconKey = iconKey;
+          if (!marker.isPopupOpen() && clusterGroup && typeof clusterGroup.refreshClusters === 'function' && clusterGroup.hasLayer(marker)) {
+            clusterGroup.refreshClusters(marker);
+          }
+        }
+        if (marker.isPopupOpen() && marker.getPopup()) {
+          const popupEl = marker.getPopup().getElement();
+          if (popupEl) {
+            const timeAgoVal = popupEl.querySelector('.popup-footer span strong');
+            if (timeAgoVal) timeAgoVal.textContent = formatTimeAgo(prog.lastTime);
+            const statusBadge = popupEl.querySelector('.popup-status-badge');
+            if (statusBadge) {
+              statusBadge.style.background = `${status.color}22`;
+              statusBadge.style.color = status.color;
+              statusBadge.style.border = `1px solid ${status.color}55`;
+              statusBadge.textContent = `${status.dot} ${status.text}`;
+            }
+          }
+        }
+      }
+    }
+    if (hasEntries) {
+      updateLeaderboard();
+      if (activeMobileSheetRiderId && isMobileViewport()) {
+        renderMobileRiderSheet(activeMobileSheetRiderId);
+      }
+    }
+  }
+
+  function handleVisibilityResume() {
+    if (document.visibilityState !== 'visible' || !isLiveMapMounted || isReplayActive) return;
+    syncLatestPositionsFromHistory().catch(() => { });
+    refreshStaleStatuses();
+    if (!liveWs || (liveWs.readyState !== WebSocket.OPEN && liveWs.readyState !== WebSocket.CONNECTING)) {
+      connectWs();
+    }
+  }
+  document.addEventListener('visibilitychange', handleVisibilityResume);
+
+  function cleanupLiveMapTimers() {
+    isLiveMapMounted = false;
+    document.removeEventListener('visibilitychange', handleVisibilityResume);
+    if (replayInterval) {
+      clearInterval(replayInterval);
+      replayInterval = null;
+    }
+    clearReplayTrails();
+    if (historyPollInterval) {
+      clearTimeout(historyPollInterval);
+      clearInterval(historyPollInterval);
+      historyPollInterval = null;
+    }
+    if (statusRefreshInterval) {
+      clearInterval(statusRefreshInterval);
+      statusRefreshInterval = null;
+    }
+    if (alertCheckInterval) {
+      clearInterval(alertCheckInterval);
+      alertCheckInterval = null;
+    }
+    if (liveWsReconnectTimer) {
+      clearTimeout(liveWsReconnectTimer);
+      liveWsReconnectTimer = null;
+    }
+    if (liveWs) {
+      try { liveWs.close(); } catch (e) { }
+      liveWs = null;
+    }
+    stopCotTimer();
+  }
 
   if (typeof Router !== 'undefined' && typeof Router.onUnmount === 'function') {
-    Router.onUnmount(() => {
-      isLiveMapMounted = false;
-      if (replayInterval) {
-        clearInterval(replayInterval);
-        replayInterval = null;
-      }
-      clearReplayTrails();
-      if (historyPollInterval) {
-        clearInterval(historyPollInterval);
-        historyPollInterval = null;
-      }
-      if (alertCheckInterval) {
-        clearInterval(alertCheckInterval);
-        alertCheckInterval = null;
-      }
-      if (liveWsReconnectTimer) {
-        clearTimeout(liveWsReconnectTimer);
-        liveWsReconnectTimer = null;
-      }
-      if (liveWs) {
-        try { liveWs.close(); } catch (e) { }
-        liveWs = null;
-      }
-      stopCotTimer();
-    });
+    Router.onUnmount(cleanupLiveMapTimers);
   }
 
   function connectWs() {
@@ -5168,31 +5232,9 @@ async function renderLiveMap(params) {
   // Fetch immediately on load
   syncLatestPositionsFromHistory();
   scheduleNextFallbackSync();
+  statusRefreshInterval = setInterval(refreshStaleStatuses, 15000);
 
-  window.addEventListener('popstate', () => {
-    if (replayInterval) {
-      clearInterval(replayInterval);
-      replayInterval = null;
-    }
-    clearReplayTrails();
-    if (historyPollInterval) {
-      clearInterval(historyPollInterval);
-      historyPollInterval = null;
-    }
-    if (alertCheckInterval) {
-      clearInterval(alertCheckInterval);
-      alertCheckInterval = null;
-    }
-    stopCotTimer();
-    if (liveWsReconnectTimer) {
-      clearTimeout(liveWsReconnectTimer);
-      liveWsReconnectTimer = null;
-    }
-    if (liveWs) {
-      try { liveWs.close(); } catch (e) { }
-      liveWs = null;
-    }
-  }, { once: true });
+  window.addEventListener('popstate', cleanupLiveMapTimers, { once: true });
 
   connectWs();
 }
