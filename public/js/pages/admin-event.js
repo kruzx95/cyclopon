@@ -299,6 +299,9 @@ async function renderAdminEvent(params) {
                   Cetak Semua QR Pos
                 </button>
               ` : ''}
+              <button type="button" class="btn btn-outline" style="font-size:12.5px;padding:7px 14px" id="btnCreateStartFinishPreset">
+                + Gate Start &amp; Finish
+              </button>
               <button type="button" class="btn btn-primary" style="font-size:12.5px;padding:7px 14px" id="btnShowAddCp">
                 + Tambah Checkpoint
               </button>
@@ -1164,6 +1167,38 @@ async function renderAdminEvent(params) {
 
   document.getElementById('btnPrintAllCpQr')?.addEventListener('click', () => {
     showBatchCpQrModal(checkpoints, event.name);
+  });
+
+  document.getElementById('btnCreateStartFinishPreset')?.addEventListener('click', async () => {
+    const btn = document.getElementById('btnCreateStartFinishPreset');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Membuat Gate...';
+    }
+    try {
+      const res = await fetch(`/api/events/${eventId}/checkpoints/start-finish-preset`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ radius_meters: 150 }),
+        credentials: 'include'
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal membuat Gate Start & Finish.');
+      const createdCount = Array.isArray(data.created) ? data.created.length : 0;
+      showToast(
+        createdCount > 0
+          ? 'Gate QR Start & Finish siap dicetak.'
+          : 'Gate QR Start & Finish sudah tersedia.',
+        createdCount > 0 ? 'success' : 'info'
+      );
+      await renderAdminEvent({ id: eventId });
+    } catch (err) {
+      showToast(err.message || 'Gagal membuat Gate Start & Finish.', 'error');
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '+ Gate Start & Finish';
+      }
+    }
   });
 
   // ── Live Check-In Monitor & Manual Fallback ──

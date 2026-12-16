@@ -529,6 +529,58 @@ function extractKilometerMilestones(points, totalKm) {
   return milestones;
 }
 
+/**
+ * Check whether a rider coordinate lies within the Start area of the GPX route.
+ * @param {number} lat
+ * @param {number} lng
+ * @param {Array<[number, number]>} routeCoords
+ * @param {number} [startRadiusKm=0.5]
+ * @returns {boolean}
+ */
+function hasPassedStartPoint(lat, lng, routeCoords, startRadiusKm = 0.5) {
+  if (!Array.isArray(routeCoords) || routeCoords.length === 0) return false;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+  const startPt = routeCoords[0];
+  return haversineKm(lat, lng, startPt[0], startPt[1]) <= startRadiusKm;
+}
+
+/**
+ * Check whether a rider has actually reached the GPX finish line without premature
+ * percentage cutoffs (e.g. 98% on long routes) or false loop-start triggers.
+ * Requires passing Start first when routeCoords is present.
+ * @param {object} opts
+ * @returns {boolean}
+ */
+function hasReachedFinishLine({
+  lat,
+  lng,
+  routeCoords,
+  totalDistKm = 0,
+  calcDistanceKm = 0,
+  remainingKm = null,
+  traveledKm = 0,
+  hasPassedStart = false,
+  allCpsCleared = true,
+  isOffRoute = false,
+  finishRadiusKm = 0.25
+}) {
+  if (!hasPassedStart || !allCpsCleared || isOffRoute) return false;
+  if (!Array.isArray(routeCoords) || routeCoords.length < 2) return false;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+  if (!Number.isFinite(totalDistKm) || totalDistKm <= 0) return false;
+
+  const minTraveledKm = totalDistKm > 1.0 ? (totalDistKm * 0.5) : (totalDistKm * 0.35);
+  if ((traveledKm || 0) < minTraveledKm) return false;
+
+  const endPt = routeCoords[routeCoords.length - 1];
+  const directDistKm = haversineKm(lat, lng, endPt[0], endPt[1]);
+  const remKm = remainingKm != null
+    ? Number(remainingKm)
+    : Math.max(0, totalDistKm - (Number(calcDistanceKm) || 0));
+
+  return directDistKm <= finishRadiusKm && remKm <= Math.max(finishRadiusKm, 0.3);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     haversineKm,
@@ -537,6 +589,8 @@ if (typeof module !== 'undefined' && module.exports) {
     parseGpxToCoords,
     findNearestRoutePoint,
     checkOffRoute,
+    hasPassedStartPoint,
+    hasReachedFinishLine,
     smoothElevations,
     detectClimbs,
     getLiveGrade,

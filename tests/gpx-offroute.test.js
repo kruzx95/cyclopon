@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { checkOffRoute, haversineKm, findNearestRoutePoint, totalRouteKm } = require('../public/js/lib/gpx-utils');
+const { checkOffRoute, haversineKm, findNearestRoutePoint, totalRouteKm, hasPassedStartPoint, hasReachedFinishLine } = require('../public/js/lib/gpx-utils');
 
 test('GPX Off-Route Detection Math', async (t) => {
   // A straight route from point A to B
@@ -134,5 +134,71 @@ test('Universal Pre-Start & False Finish Protection on Non-Loop / Point-to-Point
     assert.ok(res.index >= 40, 'Should locate near end point');
     assert.ok(res.progressPct >= 85, 'Progress should be high');
     assert.ok(res.distanceKm >= 38.0, 'Distance should reflect 40km ridden');
+  });
+
+  await t.test('hasReachedFinishLine requires passing Start, cleared CPs, and finish radius', () => {
+    const startPt = p2pRoute[0];
+    assert.equal(hasPassedStartPoint(startPt[0], startPt[1], p2pRoute), true);
+    assert.equal(hasPassedStartPoint(p2pRoute[20][0], p2pRoute[20][1], p2pRoute), false);
+
+    // At index 44 (~1 km before finish, ~98% of 44 km route): must NOT be marked finished
+    const beforeFinish = p2pRoute[44];
+    const calcBefore = findNearestRoutePoint(beforeFinish[0], beforeFinish[1], p2pRoute, totalKm, 40, 42.0);
+    assert.ok(calcBefore.progressPct >= 97);
+    assert.equal(hasReachedFinishLine({
+      lat: beforeFinish[0],
+      lng: beforeFinish[1],
+      routeCoords: p2pRoute,
+      totalDistKm: totalKm,
+      calcDistanceKm: calcBefore.distanceKm,
+      remainingKm: totalKm - calcBefore.distanceKm,
+      traveledKm: 36.0,
+      hasPassedStart: true,
+      allCpsCleared: true,
+      isOffRoute: false
+    }), false);
+
+    // At finish line WITHOUT passing Start: must NOT finish
+    const atFinish = p2pRoute[p2pRoute.length - 1];
+    assert.equal(hasReachedFinishLine({
+      lat: atFinish[0],
+      lng: atFinish[1],
+      routeCoords: p2pRoute,
+      totalDistKm: totalKm,
+      calcDistanceKm: totalKm,
+      remainingKm: 0,
+      traveledKm: totalKm * 0.8,
+      hasPassedStart: false,
+      allCpsCleared: true,
+      isOffRoute: false
+    }), false);
+
+    // At actual finish point WITH Start passed, CPs cleared, and >= 50% traveled: must finish
+    assert.equal(hasReachedFinishLine({
+      lat: atFinish[0],
+      lng: atFinish[1],
+      routeCoords: p2pRoute,
+      totalDistKm: totalKm,
+      calcDistanceKm: totalKm,
+      remainingKm: 0,
+      traveledKm: totalKm * 0.8,
+      hasPassedStart: true,
+      allCpsCleared: true,
+      isOffRoute: false
+    }), true);
+
+    // At finish coord on loop start before traveling 50%: must NOT finish
+    assert.equal(hasReachedFinishLine({
+      lat: atFinish[0],
+      lng: atFinish[1],
+      routeCoords: p2pRoute,
+      totalDistKm: totalKm,
+      calcDistanceKm: totalKm,
+      remainingKm: 0,
+      traveledKm: 0.5,
+      hasPassedStart: true,
+      allCpsCleared: true,
+      isOffRoute: false
+    }), false);
   });
 });

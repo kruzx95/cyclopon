@@ -2041,6 +2041,7 @@ async function renderLiveMap(params) {
         batteryLevel: null,
         isOffRoute: false,
         deviationMeters: 0,
+        hasPassedStart: false,
         isFinished: false,
         lastRouteIndex: null,
         lastMovedM: null,
@@ -2084,6 +2085,14 @@ async function renderLiveMap(params) {
     telem.lastLat = curLat;
     telem.lastLng = curLng;
 
+    if (pos.has_passed_start) {
+      telem.hasPassedStart = true;
+    } else if (!telem.hasPassedStart && routeCoords.length && typeof hasPassedStartPoint === 'function') {
+      if (hasPassedStartPoint(curLat, curLng, routeCoords)) {
+        telem.hasPassedStart = true;
+      }
+    }
+
     // 3. Nearest-point route calculation & Off-Route detection
     let calc = { index: 0, progressPct: 0, distanceKm: 0 };
     if (routeCoords.length) {
@@ -2113,7 +2122,8 @@ async function renderLiveMap(params) {
             cp_name: cp.name,
             km_distance: cp.km_distance,
             arrival_time: arrivalIso,
-            status: cotStatus
+            status: cotStatus,
+            isEstimated: true
           };
 
           const clockStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -2132,10 +2142,9 @@ async function renderLiveMap(params) {
     telem.isOffRoute = offRoute.isOffRoute;
     telem.deviationMeters = offRoute.deviationMeters;
 
-    // When off-route, display real pedaled ground distance so rider's distance doesn't freeze
-    const displayKm = telem.isOffRoute
-      ? Math.max(calc.distanceKm, Math.round((telem.totalTraveledKm || 0) * 10) / 10)
-      : calc.distanceKm;
+    // Selalu tampilkan total jarak gowes GPS aktual (bukan proyeksi KM GPX),
+    // sehingga rider yang start berbeda, nyasar, atau memotong jalur tercatat jujur sesuai kayuhannya.
+    const displayKm = Math.round((telem.totalTraveledKm || 0) * 10) / 10;
 
     // 4. Compute ground speed from distance delta if speed is missing or 0 while advancing
     const nowMs = new Date(fixTime).getTime() || Date.now();
@@ -2180,33 +2189,38 @@ async function renderLiveMap(params) {
     const remainingKm = Math.max(0, Math.round((totalDist - calc.distanceKm) * 10) / 10);
     telem.remainingKm = remainingKm;
 
-    // Checkpoint completion requirement
+    // Syarat CP wajib terverifikasi/scan resmi di server (bukan estimasi GPS di peta)
     const hasCps = Array.isArray(checkpoints) && checkpoints.length > 0;
-    const allCpsCleared = !hasCps || checkpoints.every(cp => !!splitsCache[`${rider.id}_${cp.id}`]);
+    const allCpsCleared = !hasCps || checkpoints.every(cp => {
+      const sp = splitsCache[`${rider.id}_${cp.id}`];
+      return !!sp && !sp.isEstimated && sp.verification_status !== 'PENDING_VERIFY';
+    });
 
-    // Minimum distance traveled requirement (prevent false finish before ride / at start line on ANY route)
-    const minTraveledRequired = totalDist > 1.0 ? (totalDist * 0.75) : (totalDist * 0.5);
-    const hasTraveledEnough = totalDist > 0
-      ? ((telem.totalTraveledKm || 0) >= minTraveledRequired)
-      : ((telem.totalTraveledKm || 0) >= 1.0);
+    // Finish hanya terjadi bila sudah melewati garis Start, semua CP resmi selesai,
+    // benar-benar menyentuh radius garis akhir GPX (<= 250m), dan menempuh >= 50% jarak.
+    const reachedFinish = typeof hasReachedFinishLine === 'function'
+      ? hasReachedFinishLine({
+          lat: curLat,
+          lng: curLng,
+          routeCoords,
+          totalDistKm: totalDist,
+          calcDistanceKm: calc.distanceKm,
+          remainingKm,
+          traveledKm: telem.totalTraveledKm || 0,
+          hasPassedStart: !!telem.hasPassedStart,
+          allCpsCleared,
+          isOffRoute: telem.isOffRoute
+        })
+      : false;
 
-    // A rider can ONLY finish if:
-    // 1. Not currently far off-route (within 100m)
-    // 2. Traveled sufficient cumulative distance (>= 75% of route)
-    // 3. Cleared all checkpoints (if any)
-    // 4. Progressed to the finish point (progress >= 98% or remainingKm <= 0.15)
-    // OR pos.is_finished was already confirmed from server / previous finish!
-    const meetsFinishCriteria = !!pos.is_finished || (!telem.isOffRoute &&
-      hasTraveledEnough &&
-      allCpsCleared &&
-      (calc.progressPct >= 98 || (totalDist > 0 && remainingKm <= 0.15)));
+    const meetsFinishCriteria = !!pos.is_finished || reachedFinish;
 
     // STICKY FINISH LATCH: Once finished, ALWAYS stay finished!
     // Never reset to false even if rider turns around and rides back home along the course!
     if (meetsFinishCriteria || telem.isFinished) {
       if (!telem.isFinished) {
         telem.finishTime = fixTime || new Date().toISOString();
-        telem.finishDist = totalDist > 0 ? totalDist : (calc.distanceKm || totalDist);
+        telem.finishDist = displayKm;
       }
       telem.isFinished = true;
     }
@@ -2434,10 +2448,8 @@ async function renderLiveMap(params) {
     markerById[deviceId] = marker;
     markerById[rider.bib] = marker;
 
-    // Save state for leaderboard uniquely by canonical rider.id
-    const finalLeaderboardDist = isFinished
-      ? (totalDist > 0 ? totalDist : (telem.finishDist || displayKm))
-      : displayKm;
+    // Save state for leaderboard uniquely by canonical rider.id (pertahankan jarak gowes aktual walau sudah finish)
+    const finalLeaderboardDist = displayKm;
 
     progressById[canonicalId] = {
       ...calc,
@@ -2786,7 +2798,7 @@ async function renderLiveMap(params) {
       }
       if (a.isFinished) return -1;
       if (b.isFinished) return 1;
-      return (b.distanceKm - a.distanceKm) || (b.progressPct - a.progressPct);
+      return ((b.routeDistanceKm || 0) - (a.routeDistanceKm || 0)) || ((b.distanceKm || 0) - (a.distanceKm || 0));
     });
 
     competitiveEntries.forEach((item, idx) => {
@@ -2795,7 +2807,9 @@ async function renderLiveMap(params) {
 
     // Top leader reference for Gap calculation (P1)
     const leaderEntry = competitiveEntries.length ? competitiveEntries[0] : null;
-    const leaderKm = leaderEntry ? (Number(leaderEntry.distanceKm) || 0) : 0;
+    const leaderRouteKm = leaderEntry
+      ? Number((routeCoords && routeCoords.length ? leaderEntry.routeDistanceKm : leaderEntry.distanceKm) || 0)
+      : 0;
 
     let entries = Object.entries(progressById)
       .map(([riderId, prog]) => ({ rider: riderById[riderId], ...prog }))
@@ -2831,7 +2845,7 @@ async function renderLiveMap(params) {
         if (a.isFinished) return -1;
         if (b.isFinished) return 1;
 
-        return (b.distanceKm - a.distanceKm) || (b.progressPct - a.progressPct);
+        return ((b.routeDistanceKm || 0) - (a.routeDistanceKm || 0)) || ((b.distanceKm || 0) - (a.distanceKm || 0));
       });
     }
 
@@ -2933,7 +2947,8 @@ async function renderLiveMap(params) {
           gapText = 'LEADER';
           isLeader = true;
         } else {
-          const gapKm = Math.max(0, Math.round((leaderKm - (Number(e.distanceKm) || 0)) * 10) / 10);
+          const entryRouteKm = Number((routeCoords && routeCoords.length ? e.routeDistanceKm : e.distanceKm) || 0);
+          const gapKm = Math.max(0, Math.round((leaderRouteKm - entryRouteKm) * 10) / 10);
           gapText = `-${gapKm.toFixed(1)} km`;
         }
       } else if (isDnf) {
@@ -2942,6 +2957,9 @@ async function renderLiveMap(params) {
 
       const status = getRiderStatus(e.lastTime, e.isIdle);
       const isOnline = status && status.text === 'Online';
+      const startGateCp = (checkpoints || []).find(cp => /\bstart\b/i.test(String(cp.name || '')));
+      const startGateSplit = startGateCp ? splitsCache[`${e.rider.id}_${startGateCp.id}`] : null;
+      const hasStartCheckin = !!(startGateSplit && !startGateSplit.isEstimated && startGateSplit.verification_status !== 'PENDING_VERIFY');
       const displayEta = e.isFinished ? 'Finish' : (isOnline && e.etaTime && e.etaTime !== '-' ? e.etaTime : '-');
       const etaBadgeClass = e.isFinished ? 'eta-finished' : (isOnline && e.etaTime && e.etaTime !== '-' ? (e.etaBadgeClass || 'eta-active') : 'eta-idle');
       const isTarget = targetRider && String(targetRider.bib).toLowerCase() === String(e.rider.bib).toLowerCase();
@@ -2994,6 +3012,7 @@ async function renderLiveMap(params) {
                 <span class="val-timeago">${formatTimeAgo(e.lastTime)}</span>
               </span>
               ${e.isFinished ? '<span class="telemetry-pill eta-pill eta-finished">FINISH</span>' : ''}
+              ${!e.isFinished && hasStartCheckin ? '<span class="telemetry-pill start-checkin-pill" style="background:#ECFDF5;color:#047857;border:1px solid #A7F3D0">ABSEN START</span>' : ''}
               <span class="offroute-pill" style="display:${e.isOffRoute ? 'inline-flex' : 'none'}">
                 NYASAR (+<span class="val-deviation">${e.deviationMeters}</span>m)
               </span>
@@ -3049,6 +3068,22 @@ async function renderLiveMap(params) {
           }
         } else if (etaPill) {
           etaPill.remove();
+        }
+
+        const startPill = card.querySelector('.start-checkin-pill');
+        if (!e.isFinished && hasStartCheckin) {
+          if (!startPill) {
+            const telemRow = card.querySelector('.leaderboard-telemetry-row');
+            if (telemRow) {
+              const span = document.createElement('span');
+              span.className = 'telemetry-pill start-checkin-pill';
+              span.style.cssText = 'background:#ECFDF5;color:#047857;border:1px solid #A7F3D0';
+              span.textContent = 'ABSEN START';
+              telemRow.appendChild(span);
+            }
+          }
+        } else if (startPill) {
+          startPill.remove();
         }
 
         const offRoutePill = card.querySelector('.offroute-pill');
@@ -5195,6 +5230,7 @@ async function renderLiveMap(params) {
           distance_km: Number(pt.max_distance_km || pt.distance_km || 0),
           moved_m: pt.moved_m,
           is_idle: pt.is_idle,
+          has_passed_start: !!pt.has_passed_start,
           is_finished: !!pt.is_finished,
           fixTime: pt.recorded_at,
           attributes: {}

@@ -166,7 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Live map (public) ──
   Router.register('/watch/:eventId', async (params) => {
     await loadPageDeps(
-      ['/js/lib/gpx-utils.js', '/js/lib/utils.js', '/js/pages/live-map.js?v=105'],
+      ['/js/lib/gpx-utils.js?v=3', '/js/lib/utils.js', '/js/pages/live-map.js?v=108'],
       ['/css/map.css?v=95']
     );
     renderLiveMap(params);
@@ -245,7 +245,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/winata/events/:id', async (params) => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=98', '/js/pages/admin-event.js?v=96'],
+      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=98', '/js/pages/admin-event.js?v=97'],
       ['/css/admin.css?v=98']
     );
     renderAdminEvent(params);

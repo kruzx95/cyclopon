@@ -3,6 +3,7 @@ const router = express.Router();
 const db = require('../db/database');
 const { requireAdminAuth, safeStringCompare } = require('../lib/admin-auth');
 const { requireEventAccess } = require('../lib/event-access');
+const { haversineKm } = require('../lib/telemetry-ingest');
 const virtualCot = require('../lib/virtual-cot');
 
 /**
@@ -40,6 +41,12 @@ router.get('/events/:id/positions/latest', requireEventAccessForHistory, (req, r
   try {
     const route = virtualCot.loadRoute ? virtualCot.loadRoute(eventId) : null;
     const eventDist = (route && route.totalKm > 0) ? route.totalKm : 0;
+    const startPoint = (route && Array.isArray(route.points) && route.points.length > 0)
+      ? route.points[0]
+      : null;
+    const finishPoint = (route && Array.isArray(route.points) && route.points.length > 0)
+      ? route.points[route.points.length - 1]
+      : null;
     const cps = db.getCheckpointsByEvent ? db.getCheckpointsByEvent.all(eventId) : [];
     const totalCps = cps.length;
 
@@ -61,22 +68,72 @@ router.get('/events/:id/positions/latest', requireEventAccessForHistory, (req, r
       ) agg ON agg.max_id = h.id
     `).all(eventId);
 
+    const passedStartRiderIds = new Set();
+    if (startPoint) {
+      const startMinMs = event.date ? virtualCot.wibToEpochMs(event.date, '00:00') : null;
+      const startBoundaryIso = Number.isFinite(startMinMs)
+        ? new Date(startMinMs).toISOString()
+        : '1970-01-01T00:00:00.000Z';
+      const latPad = 0.5 / 111;
+      const lonPad = 0.5 / 100;
+      const startCandidates = db.db.prepare(`
+        SELECT rider_id, latitude, longitude
+        FROM position_history
+        WHERE event_id = ?
+          AND recorded_at >= ?
+          AND latitude BETWEEN ? AND ?
+          AND longitude BETWEEN ? AND ?
+      `).all(
+        eventId,
+        startBoundaryIso,
+        Number(startPoint.lat) - latPad,
+        Number(startPoint.lat) + latPad,
+        Number(startPoint.lon) - lonPad,
+        Number(startPoint.lon) + lonPad
+      );
+
+      for (const row of startCandidates) {
+        if (passedStartRiderIds.has(row.rider_id)) continue;
+        if (haversineKm(Number(row.latitude), Number(row.longitude), Number(startPoint.lat), Number(startPoint.lon)) <= 0.5) {
+          passedStartRiderIds.add(row.rider_id);
+        }
+      }
+    }
+
     const splits = (totalCps > 0 && db.getSplitsByEvent) ? db.getSplitsByEvent.all(eventId) : [];
 
     const enriched = latestRows.map(row => {
       const maxKm = Number(row.max_distance_km || row.distance_km || 0);
+      const hasPassedStart = startPoint ? passedStartRiderIds.has(row.rider_id) : true;
       let isFinished = false;
+
+      const atFinishLine = (() => {
+        if (!finishPoint || eventDist <= 0) return true;
+        const distToFinishKm = haversineKm(
+          Number(row.latitude),
+          Number(row.longitude),
+          Number(finishPoint.lat),
+          Number(finishPoint.lon)
+        );
+        const minFinishDistKm = eventDist > 1.0 ? (eventDist * 0.5) : (eventDist * 0.35);
+        return maxKm >= minFinishDistKm && distToFinishKm <= 0.25;
+      })();
 
       if (totalCps > 0) {
         const clearedCps = splits.filter(s => s.rider_id === row.rider_id && s.verification_status !== 'PENDING_VERIFY').length;
-        if (clearedCps >= totalCps) isFinished = true;
-      } else if (eventDist > 0) {
-        if (maxKm >= (eventDist * 0.95)) isFinished = true;
+        if (clearedCps >= totalCps && hasPassedStart && atFinishLine) {
+          isFinished = true;
+        }
+      } else if (eventDist > 0 && finishPoint) {
+        if (hasPassedStart && atFinishLine) {
+          isFinished = true;
+        }
       }
 
       return {
         ...row,
         max_distance_km: maxKm,
+        has_passed_start: hasPassedStart,
         is_finished: isFinished
       };
     });

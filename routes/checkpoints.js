@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const express = require('express');
 const router  = express.Router();
 const db      = require('../db/database');
+const virtualCot = require('../lib/virtual-cot');
 const { requireAdminAuth, isAdminRequest } = require('../lib/admin-auth');
 const { requireEventAccess, isAccessPinRequired, verifyAccessPin, getClientIp } = require('../lib/event-access');
 
@@ -183,6 +184,14 @@ function formatDistanceLabel(meters) {
   return `${Math.round(meters)} m`;
 }
 
+function isStartGateCheckpoint(cp) {
+  return Boolean(cp && /\bstart\b/i.test(String(cp.name || '')));
+}
+
+function isFinishGateCheckpoint(cp) {
+  return Boolean(cp && /\bfinish\b/i.test(String(cp.name || '')));
+}
+
 // ── Checkpoints Management ──
 
 // POST /api/events/:id/checkpoints — create checkpoint
@@ -213,6 +222,75 @@ router.post('/events/:id/checkpoints', requireAdminAuth, (req, res) => {
 
   const cp = db.getCheckpointById.get(result.lastInsertRowid);
   res.status(201).json({ success: true, checkpoint: cp });
+});
+
+// POST /api/events/:id/checkpoints/start-finish-preset — create START (km 0) & FINISH QR gates
+router.post('/events/:id/checkpoints/start-finish-preset', requireAdminAuth, (req, res) => {
+  const eventId = Number(req.params.id);
+  const event = db.getEventById.get(eventId);
+  if (!event) {
+    return res.status(404).json({ error: 'Event tidak ditemukan' });
+  }
+
+  const route = virtualCot.loadRoute ? virtualCot.loadRoute(eventId) : null;
+  const hasGpxPts = Boolean(route && Array.isArray(route.points) && route.points.length >= 2);
+  const startPt = hasGpxPts ? route.points[0] : null;
+  const endPt = hasGpxPts ? route.points[route.points.length - 1] : null;
+
+  const rawRadius = req.body && req.body.radius_meters;
+  const parsedRadius = rawRadius != null && rawRadius !== '' ? Number(rawRadius) : 150;
+  const radiusMeters = (Number.isFinite(parsedRadius) && parsedRadius > 0 && parsedRadius <= 50000)
+    ? Math.round(parsedRadius)
+    : 150;
+
+  const finishKm = event.distance_km
+    ? Number(event.distance_km)
+    : (route && route.totalKm > 0 ? Math.round(route.totalKm * 10) / 10 : 0);
+
+  const existingCps = db.getCheckpointsByEvent.all(eventId);
+  const created = [];
+  const skipped = [];
+
+  if (!existingCps.some(isStartGateCheckpoint)) {
+    const startRes = db.createCheckpoint.run({
+      event_id:      eventId,
+      name:          'START',
+      km_distance:   0,
+      open_time:     null,
+      close_time:    null,
+      latitude:      startPt ? Number(startPt.lat) : null,
+      longitude:     startPt ? Number(startPt.lon) : null,
+      radius_meters: startPt ? radiusMeters : null,
+      order_index:   0
+    });
+    created.push(db.getCheckpointById.get(startRes.lastInsertRowid));
+  } else {
+    skipped.push('START');
+  }
+
+  if (!existingCps.some(isFinishGateCheckpoint)) {
+    const finishRes = db.createCheckpoint.run({
+      event_id:      eventId,
+      name:          'FINISH',
+      km_distance:   finishKm,
+      open_time:     null,
+      close_time:    null,
+      latitude:      endPt ? Number(endPt.lat) : null,
+      longitude:     endPt ? Number(endPt.lon) : null,
+      radius_meters: endPt ? radiusMeters : null,
+      order_index:   Math.max(99, existingCps.length + 2)
+    });
+    created.push(db.getCheckpointById.get(finishRes.lastInsertRowid));
+  } else {
+    skipped.push('FINISH');
+  }
+
+  res.status(created.length ? 201 : 200).json({
+    success: true,
+    created,
+    skipped,
+    checkpoints: db.getCheckpointsByEvent.all(eventId)
+  });
 });
 
 // PUT /api/events/:id/checkpoints/:cpId — update checkpoint details, coords & radius
@@ -426,6 +504,25 @@ router.post('/checkpoints/checkin', cpPublicRateLimiter, (req, res) => {
       event:              { id: event.id, name: event.name, date: event.date },
       rider:              { id: rider.id, bib: rider.bib, name: rider.name, role: rider.role || 'rider', color: rider.color, token: rider.token }
     });
+  }
+
+  // Sequential gate enforcement: bila event memiliki QR START, scan FINISH ditolak sebelum scan START selesai
+  if (isFinishGateCheckpoint(cp)) {
+    const eventCheckpoints = db.getCheckpointsByEvent.all(event.id);
+    const startGate = eventCheckpoints.find(isStartGateCheckpoint);
+    if (startGate && startGate.id !== cp.id) {
+      const startSplit = db.getSplitByRiderAndCheckpoint.get(rider.id, startGate.id);
+      if (!startSplit || startSplit.verification_status === 'PENDING_VERIFY') {
+        return res.status(400).json({
+          error: startSplit
+            ? `Absen "${startGate.name}" Anda masih menunggu verifikasi panitia sebelum dapat scan Finish.`
+            : `Anda harus scan QR absen "${startGate.name}" terlebih dahulu sebelum scan "${cp.name}".`,
+          code: 'START_SCAN_REQUIRED',
+          required_checkpoint_id: startGate.id,
+          required_checkpoint_name: startGate.name
+        });
+      }
+    }
   }
 
   let lat = parseOptionalCoord(req.body.lat, -90, 90);

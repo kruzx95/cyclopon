@@ -547,6 +547,74 @@ test('Checkpoints & Split Times API & Database', async (t) => {
     assert.equal(cps.some(c => c.id === checkpointId), false);
   });
 
+  await t.test('POST start-finish-preset creates START & FINISH gates and enforces START scan before FINISH', async () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const { eventId, riderId } = t.context;
+    const rider = db.getRiderById.get(riderId);
+    const gpxDir = path.join(__dirname, '..', 'public', 'gpx');
+    const gpxFile = path.join(gpxDir, `${eventId}.gpx`);
+    const gpxXml = `<?xml version="1.0"?><gpx version="1.1"><trk><trkseg><trkpt lat="-6.9000" lon="107.6000"></trkpt><trkpt lat="-6.9500" lon="107.6500"></trkpt></trkseg></trk></gpx>`;
+    fs.mkdirSync(gpxDir, { recursive: true });
+    fs.writeFileSync(gpxFile, gpxXml, 'utf8');
+
+    try {
+      const presetRes = await fetch(`${baseUrl}/api/events/${eventId}/checkpoints/start-finish-preset`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ radius_meters: 150 })
+      });
+      assert.equal(presetRes.status, 201);
+      const presetData = await presetRes.json();
+      assert.equal(presetData.created.length, 2);
+
+      const startGate = presetData.checkpoints.find(c => c.name === 'START');
+      const finishGate = presetData.checkpoints.find(c => c.name === 'FINISH');
+      assert.ok(startGate && finishGate);
+      assert.equal(startGate.km_distance, 0);
+      assert.equal(startGate.radius_meters, 150);
+      assert.equal(finishGate.latitude, -6.95);
+
+      // Idempotent second call creates 0 duplicates
+      const againRes = await fetch(`${baseUrl}/api/events/${eventId}/checkpoints/start-finish-preset`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ radius_meters: 150 })
+      });
+      assert.equal(againRes.status, 200);
+      const againData = await againRes.json();
+      assert.equal(againData.created.length, 0);
+
+      // Scanning FINISH before START must be rejected with START_SCAN_REQUIRED
+      const blockedFinish = await fetch(`${baseUrl}/api/checkpoints/checkin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-rider-token': rider.token },
+        body: JSON.stringify({ qr_token: finishGate.qr_token, lat: -6.95, lng: 107.65 })
+      });
+      assert.equal(blockedFinish.status, 400);
+      const blockedData = await blockedFinish.json();
+      assert.equal(blockedData.code, 'START_SCAN_REQUIRED');
+
+      // Scan START first -> succeeds
+      const startScan = await fetch(`${baseUrl}/api/checkpoints/checkin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-rider-token': rider.token },
+        body: JSON.stringify({ qr_token: startGate.qr_token, lat: -6.9, lng: 107.6 })
+      });
+      assert.equal(startScan.status, 201);
+
+      // Now scan FINISH -> succeeds
+      const okFinish = await fetch(`${baseUrl}/api/checkpoints/checkin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-rider-token': rider.token },
+        body: JSON.stringify({ qr_token: finishGate.qr_token, lat: -6.95, lng: 107.65 })
+      });
+      assert.equal(okFinish.status, 201);
+    } finally {
+      try { fs.unlinkSync(gpxFile); } catch (_) {}
+    }
+  });
+
   await t.test('teardown', async () => {
     const { eventId } = t.context;
     db.db.prepare('DELETE FROM events WHERE id = ?').run(eventId);

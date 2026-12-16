@@ -250,6 +250,96 @@ test('Telemetry History Logger & API', async (t) => {
     assert.ok(data.error.includes('Token'));
   });
 
+  await t.test('GET /api/events/:id/positions/latest requires passing Start and reaching Finish line', async () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const { eventId, rider1Id } = t.context;
+    const gpxDir = path.join(__dirname, '..', 'public', 'gpx');
+    const gpxFile = path.join(gpxDir, `${eventId}.gpx`);
+    // ~2.2 km route from (-6.900, 107.600) to (-6.920, 107.600)
+    const gpxXml = `<?xml version="1.0"?><gpx version="1.1"><trk><trkseg><trkpt lat="-6.9000" lon="107.6000"></trkpt><trkpt lat="-6.9100" lon="107.6000"></trkpt><trkpt lat="-6.9200" lon="107.6000"></trkpt></trkseg></trk></gpx>`;
+    fs.mkdirSync(gpxDir, { recursive: true });
+    fs.writeFileSync(gpxFile, gpxXml, 'utf8');
+
+    try {
+      // 1. Reaches Finish (-6.9195) WITHOUT passing Start (-6.9000) -> NOT finished
+      await fetch(`${baseUrl}/api/events/${eventId}/history`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rider_id: rider1Id,
+          latitude: -6.9195,
+          longitude: 107.6000,
+          speed: 25,
+          distance_km: 2.15,
+          recorded_at: '2026-10-20T07:30:00.000Z'
+        })
+      });
+
+      let res = await fetch(`${baseUrl}/api/events/${eventId}/positions/latest`);
+      assert.equal(res.status, 200);
+      let latest = await res.json();
+      let r1 = latest.find(r => r.rider_id === rider1Id);
+      assert.equal(r1.has_passed_start, false);
+      assert.equal(r1.is_finished, false);
+
+      // 2. Passes Start (-6.9000) then still ~1.1 km away from Finish (-6.9100) -> NOT finished
+      await fetch(`${baseUrl}/api/events/${eventId}/history`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          positions: [
+            {
+              rider_id: rider1Id,
+              latitude: -6.9000,
+              longitude: 107.6000,
+              speed: 22,
+              distance_km: 0.2,
+              recorded_at: '2026-10-20T07:31:00.000Z'
+            },
+            {
+              rider_id: rider1Id,
+              latitude: -6.9100,
+              longitude: 107.6000,
+              speed: 25,
+              distance_km: 2.15,
+              recorded_at: '2026-10-20T07:33:00.000Z'
+            }
+          ]
+        })
+      });
+
+      res = await fetch(`${baseUrl}/api/events/${eventId}/positions/latest`);
+      latest = await res.json();
+      r1 = latest.find(r => r.rider_id === rider1Id);
+      assert.equal(r1.has_passed_start, true);
+      assert.equal(r1.is_finished, false);
+
+      // 3. Reaches within 250m of finish endpoint (-6.9195, 107.6000) after Start -> finished
+      await fetch(`${baseUrl}/api/events/${eventId}/history`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rider_id: rider1Id,
+          latitude: -6.9195,
+          longitude: 107.6000,
+          speed: 20,
+          distance_km: 2.2,
+          recorded_at: '2026-10-20T07:35:00.000Z'
+        })
+      });
+
+      res = await fetch(`${baseUrl}/api/events/${eventId}/positions/latest`);
+      assert.equal(res.status, 200);
+      latest = await res.json();
+      r1 = latest.find(r => r.rider_id === rider1Id);
+      assert.equal(r1.has_passed_start, true);
+      assert.equal(r1.is_finished, true);
+    } finally {
+      try { fs.unlinkSync(gpxFile); } catch (_) {}
+    }
+  });
+
   await t.test('DELETE /api/events/:id/history clears all position points', async () => {
     const { eventId } = t.context;
     const res = await fetch(`${baseUrl}/api/events/${eventId}/history`, {
