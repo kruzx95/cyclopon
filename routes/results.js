@@ -15,6 +15,7 @@ const getHistoryStatsByEventStmt = db.db.prepare(`
     MAX(recorded_at) AS last_recorded_at
   FROM position_history
   WHERE event_id = ?
+    AND recorded_at >= ?
   GROUP BY rider_id
 `);
 
@@ -22,6 +23,7 @@ const getHistoryTimingByEventStmt = db.db.prepare(`
   SELECT rider_id, latitude, longitude, speed, moved_m, is_idle, recorded_at
   FROM position_history
   WHERE event_id = ?
+    AND recorded_at >= ?
   ORDER BY rider_id ASC, id ASC
 `);
 
@@ -40,7 +42,16 @@ function haversineKm(lat1, lon1, lat2, lon2) {
 }
 
 /**
- * Hitung total detik BERGERAK per rider.
+ * Resolve UTC ISO boundary for 00:00 WIB on event.date so pre-event test pings
+ * are excluded from official ride time calculations.
+ */
+function getEventDayStartIso(event) {
+  const startMs = event && event.date ? virtualCot.wibToEpochMs(event.date, '00:00') : null;
+  return Number.isFinite(startMs) ? new Date(startMs).toISOString() : '1970-01-01T00:00:00.000Z';
+}
+
+/**
+ * Hitung total detik BERGERAK per rider sejak hari-H event.
  *
  * Basis keputusan adalah JARAK, bukan kecepatan:
  * - Baris dengan `moved_m` terisi → pakai penanda `is_idle` dari ingest.
@@ -48,12 +59,12 @@ function haversineKm(lat1, lon1, lat2, lon2) {
  *   dengan IDLE_THRESHOLD_M.
  * Kecepatan (`speed`) tidak dipakai sama sekali di sini.
  */
-function computeMovingSecondsByRider(eventId) {
+function computeMovingSecondsByRider(eventId, startIso = '1970-01-01T00:00:00.000Z') {
   const movingByRider = new Map();
   let lastRiderId = null;
   let prev = null;
 
-  for (const row of getHistoryTimingByEventStmt.iterate(eventId)) {
+  for (const row of getHistoryTimingByEventStmt.iterate(eventId, startIso)) {
     const tCur = new Date(row.recorded_at).getTime();
     if (!Number.isFinite(tCur)) continue;
 
@@ -140,11 +151,17 @@ function calculateEventResults(eventId) {
     db.getActiveVirtualDnfByEvent.all(eventId).map(row => [row.rider_id, row])
   );
 
-  // Aggregate per-rider telemetry in SQLite to avoid loading full history rows into JS
+  const eventDayStartIso = getEventDayStartIso(event);
+  const route = virtualCot.loadRoute(eventId);
+  const eventDist = (event && event.distance_km)
+    ? Number(event.distance_km)
+    : (route && route.totalKm > 0 ? Math.round(route.totalKm * 10) / 10 : 0);
+
+  // Aggregate per-rider telemetry starting from event day (00:00 WIB)
   const historyStatsByRider = new Map(
-    getHistoryStatsByEventStmt.all(eventId).map(row => [row.rider_id, row])
+    getHistoryStatsByEventStmt.all(eventId, eventDayStartIso).map(row => [row.rider_id, row])
   );
-  const rawMovingByRider = computeMovingSecondsByRider(eventId);
+  const rawMovingByRider = computeMovingSecondsByRider(eventId, eventDayStartIso);
 
   const totalCps = checkpoints.length;
 
@@ -191,7 +208,6 @@ function calculateEventResults(eventId) {
 
     // Determine Status
     let status = 'DNF';
-    const eventDist = event && event.distance_km ? Number(event.distance_km) : 0;
     if (totalCps > 0 && clearedCpCount >= totalCps) {
       status = hasOverCot ? 'OVER_COT' : 'FINISHER';
     } else if (totalCps === 0) {

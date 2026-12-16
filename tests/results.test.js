@@ -402,6 +402,78 @@ test('Official Results & CSV Export API', async (t) => {
     if (fs.existsSync(uploadedPath)) fs.unlinkSync(uploadedPath);
   });
 
+  await t.test('mengabaikan titik tes sebelum hari-H (00:00 WIB) dan memakai jarak GPX untuk status FINISHER', async () => {
+    const fs = require('fs');
+    const path = require('path');
+    const evRes = db.createEvent.run({ name: 'Hari-H & GPX Distance Test', date: '2026-12-16' });
+    const evId = Number(evRes.lastInsertRowid);
+    const gpxFilePath = path.join(__dirname, '..', 'public', 'gpx', `${evId}.gpx`);
+
+    // GPX ~11.1 km (0.1 derajat lat di ekuator)
+    const gpxXml = '<?xml version="1.0"?><gpx><trk><trkseg><trkpt lat="-7.0000" lon="108.0000"></trkpt><trkpt lat="-7.1000" lon="108.0000"></trkpt></trkseg></trk></gpx>';
+    fs.writeFileSync(gpxFilePath, gpxXml);
+
+    try {
+      const r1 = db.createRider.run({ event_id: evId, bib: '501', name: 'Belum Finis', pin: '5010' });
+      const r2 = db.createRider.run({ event_id: evId, bib: '502', name: 'Sudah Finis', pin: '5020' });
+      const rider1Id = Number(r1.lastInsertRowid);
+      const rider2Id = Number(r2.lastInsertRowid);
+
+      // Titik tes 3 hari sebelumnya + malam H-1 pukul 23:59 WIB (16:59Z) -> wajib diabaikan
+      db.recordPositionHistory.run({
+        event_id: evId, rider_id: rider1Id,
+        latitude: -7.0, longitude: 108.0, speed: 20, distance_km: 15.0,
+        recorded_at: '2026-12-12T12:00:00.000Z', moved_m: 100, is_idle: 0
+      });
+      db.recordPositionHistory.run({
+        event_id: evId, rider_id: rider1Id,
+        latitude: -7.0, longitude: 108.0, speed: 0, distance_km: 15.0,
+        recorded_at: '2026-12-15T16:59:59.000Z', moved_m: 0, is_idle: 1
+      });
+
+      // Titik hari-H (2026-12-16 >= 00:00 WIB = 2026-12-15T17:00:00Z): start 06:00 WIB -> 07:00 WIB (5.0 km < 95% dari 11.1 km)
+      db.recordPositionHistory.run({
+        event_id: evId, rider_id: rider1Id,
+        latitude: -7.0000, longitude: 108.0000, speed: 25, distance_km: 0,
+        recorded_at: '2026-12-15T23:00:00.000Z', moved_m: 0, is_idle: 0
+      });
+      db.recordPositionHistory.run({
+        event_id: evId, rider_id: rider1Id,
+        latitude: -7.0450, longitude: 108.0000, speed: 25, distance_km: 5.0,
+        recorded_at: '2026-12-16T00:00:00.000Z', moved_m: 5000, is_idle: 0
+      });
+
+      // Rider 2: menempuh 10.8 km (>= 95% dari 11.1 km) hingga lewat tengah malam H+1
+      db.recordPositionHistory.run({
+        event_id: evId, rider_id: rider2Id,
+        latitude: -7.0000, longitude: 108.0000, speed: 25, distance_km: 0,
+        recorded_at: '2026-12-16T15:00:00.000Z', moved_m: 0, is_idle: 0
+      });
+      db.recordPositionHistory.run({
+        event_id: evId, rider_id: rider2Id,
+        latitude: -7.0970, longitude: 108.0000, speed: 25, distance_km: 10.8,
+        recorded_at: '2026-12-16T18:00:00.000Z', moved_m: 10800, is_idle: 0
+      });
+
+      const res = await fetch(`${baseUrl}/api/events/${evId}/results`);
+      assert.equal(res.status, 200);
+      const data = await res.json();
+
+      const res1 = data.results.find(r => r.rider_id === rider1Id);
+      assert.equal(res1.elapsed_seconds, 3600, 'Waktu tempuh hanya 1 jam hari-H, bukan dari 12 Des');
+      assert.equal(res1.elapsed_time, '01:00:00');
+      assert.equal(res1.distance_km, 5.0, 'Jarak hari-H 5.0 km, bukan 15.0 km dari tes sebelumnya');
+      assert.equal(res1.status, 'DNF', 'Baru 5.0 km dari 11.1 km tidak boleh dianggap FINISHER');
+
+      const res2 = data.results.find(r => r.rider_id === rider2Id);
+      assert.equal(res2.elapsed_seconds, 10800);
+      assert.equal(res2.status, 'FINISHER', 'Menempuh >= 95% rute GPX berstatus FINISHER');
+    } finally {
+      if (fs.existsSync(gpxFilePath)) fs.unlinkSync(gpxFilePath);
+      db.db.prepare('DELETE FROM events WHERE id = ?').run(evId);
+    }
+  });
+
   await t.test('teardown', async () => {
     const { eventId } = t.context;
     db.db.prepare('DELETE FROM events WHERE id = ?').run(eventId);
