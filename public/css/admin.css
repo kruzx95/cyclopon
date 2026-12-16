@@ -3090,3 +3090,166 @@ input[type="time"].input {
   }
 }
 
+/* ── Official Results Classification Control (Panitia) ── */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.results-ctrl-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.results-ctrl-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  font-family: var(--font-mono);
+}
+
+.results-ctrl-stat-chip strong {
+  color: #0D1117;
+  font-weight: 900;
+}
+
+.results-ctrl-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.results-ctrl-search {
+  flex: 1;
+  min-width: 220px;
+  max-width: 280px;
+  min-height: 38px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+}
+
+.results-ctrl-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.results-ctrl-badge {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.results-ctrl-badge-finisher {
+  background: #ECFDF5;
+  color: #047857;
+  border: 1px solid #059669;
+}
+
+.results-ctrl-badge-over-cot {
+  background: #FFFBEB;
+  color: #B45309;
+  border: 1px solid #D97706;
+}
+
+.results-ctrl-badge-in-progress {
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border: 1px solid #2563EB;
+}
+
+.results-ctrl-badge-dnf {
+  background: #FEF2F2;
+  color: #B91C1C;
+  border: 1px solid #EF4444;
+}
+
+.results-ctrl-source-meta {
+  font-size: 11px;
+  color: #475569;
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.results-ctrl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.results-ctrl-select {
+  width: auto;
+  min-width: 205px;
+  min-height: 38px;
+  padding: 6px 36px 6px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.results-ctrl-note {
+  width: 185px;
+  min-width: 140px;
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+}
+
+.results-ctrl-save {
+  min-height: 38px;
+  padding: 7px 14px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.results-ctrl-save.is-dirty {
+  background: #1D4ED8;
+  border-color: #1D4ED8;
+}
+
+.results-ctrl-select:focus-visible,
+.results-ctrl-note:focus-visible,
+.results-ctrl-save:focus-visible,
+.results-ctrl-search:focus-visible,
+.tbl-filter-pill:focus-visible {
+  outline: 2px solid #0D1117;
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  .results-ctrl-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .results-ctrl-select,
+  .results-ctrl-note,
+  .results-ctrl-save {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+

@@ -105,6 +105,7 @@ async function renderEventResults(params) {
           currentFilter === 'ALL' ? true :
           currentFilter === 'FINISHER' ? r.status === 'FINISHER' :
           currentFilter === 'OVER_COT' ? r.status === 'OVER_COT' :
+          currentFilter === 'IN_PROGRESS' ? r.status === 'IN_PROGRESS' :
           currentFilter === 'DNF' ? r.status === 'DNF' : true;
 
         const q = searchQuery.toLowerCase().trim();
@@ -153,7 +154,7 @@ async function renderEventResults(params) {
             <div class="results-stat-card">
               <div class="results-stat-lbl">Total Starter</div>
               <div class="results-stat-num">${summary.total_riders}</div>
-              <div class="results-stat-sub">Peserta Berangkat</div>
+              <div class="results-stat-sub">${(summary.in_progress || 0) > 0 ? `${summary.in_progress} dalam perjalanan` : 'Peserta Berangkat'}</div>
             </div>
 
             <div class="results-stat-card finishers">
@@ -204,6 +205,12 @@ async function renderEventResults(params) {
                 <span>OVER COT</span>
                 <span class="pill-count">${summary.over_cot}</span>
               </button>
+              ${(summary.in_progress || 0) > 0 ? `
+                <button class="results-pill ${currentFilter === 'IN_PROGRESS' ? 'active' : ''}" data-filter="IN_PROGRESS">
+                  <span>DALAM PERJALANAN</span>
+                  <span class="pill-count">${summary.in_progress}</span>
+                </button>
+              ` : ''}
               <button class="results-pill ${currentFilter === 'DNF' ? 'active' : ''}" data-filter="DNF">
                 <span>DNF</span>
                 <span class="pill-count">${summary.dnf}</span>
@@ -254,15 +261,19 @@ async function renderEventResults(params) {
                         </div>
                       </td>
                       <td>
-                        <span class="badge-status ${r.status === 'FINISHER' ? 'badge-finisher' : r.status === 'OVER_COT' ? 'badge-over-cot' : 'badge-dnf'}">
-                          ${r.status === 'FINISHER' ? '● FINISHER' : r.status === 'OVER_COT' ? '▲ OVER COT' : '✕ DNF'}
+                        <span class="badge-status ${r.status === 'FINISHER' ? 'badge-finisher' : r.status === 'OVER_COT' ? 'badge-over-cot' : r.status === 'IN_PROGRESS' ? 'badge-in-progress' : 'badge-dnf'}">
+                          ${r.status === 'FINISHER' ? '● FINISHER' : r.status === 'OVER_COT' ? '▲ OVER COT' : r.status === 'IN_PROGRESS' ? '● DALAM PERJALANAN' : '✕ DNF'}
                         </span>
-                        ${r.dnf_reason === 'VIRTUAL_COT' ? `
+                        ${r.status_source === 'MANUAL' ? `
+                          <div class="status-manual-note">
+                            ${r.manual_status_note ? escapeHtml(r.manual_status_note) : 'Ditetapkan Panitia'}
+                          </div>
+                        ` : (r.dnf_reason === 'VIRTUAL_COT' ? `
                           <div style="font-size:10.5px;font-weight:800;color:var(--color-red);margin-top:4px;max-width:170px;line-height:1.35">
                             DNF · Tertinggal COT Virtual
                             ${r.virtual_cot ? `<br><span style="font-weight:600;color:var(--text-secondary,#6B7280)">km ${Number(r.virtual_cot.rider_km ?? 0).toFixed(1)} vs COT km ${Number(r.virtual_cot.cot_km ?? 0).toFixed(1)}</span>` : ''}
                           </div>
-                        ` : ''}
+                        ` : '')}
                       </td>
                       <td>
                         <span class="mono-stat time-val">
@@ -498,6 +509,14 @@ async function renderEventResults(params) {
           currentRiderForCert = r;
 
           const isFinisher = r.status === 'FINISHER';
+          const isInProgress = r.status === 'IN_PROGRESS';
+          const certBadgeText = isFinisher ? 'AUDITED FINISHER' : (isInProgress ? 'SEDANG BERJALAN' : 'PARTICIPANT');
+          const certHeaderTitle = isFinisher ? 'OFFICIAL BREVET CERTIFICATE' : (isInProgress ? 'PROGRESS TELEMETRY PASS' : 'CERTIFICATE OF PARTICIPATION');
+          const certSubtitle = isFinisher
+            ? 'Sertifikat resmi tanda kelulusan dan keberhasilan menyelesaikan seluruh rute event bersepeda jarak jauh (Brevet / Audax / Gran Fondo) sesuai regulasi Cut-Off Time resmi.'
+            : (isInProgress
+              ? 'Catatan progres sementara peserta yang sedang berada di lintasan event bersepeda jarak jauh CycloPon.'
+              : 'Sertifikat resmi tanda keikutsertaan dan ketangguhan dalam menyelesaikan tantangan rute event bersepeda jarak jauh CycloPon.');
           const homologationNum = `BRM-${String(event.id).padStart(2, '0')}-${String(r.bib).padStart(3, '0')}`;
 
           certBody.innerHTML = `
@@ -523,18 +542,16 @@ async function renderEventResults(params) {
               <!-- Main Titles -->
               <div class="cert-seal-badge">
                 <span class="cert-seal-badge-icon">${isFinisher ? '✓' : '●'}</span>
-                <span class="cert-seal-badge-text">${isFinisher ? 'AUDITED FINISHER' : 'PARTICIPANT'}</span>
+                <span class="cert-seal-badge-text">${certBadgeText}</span>
               </div>
 
               <div class="cert-header-title">
-                ${isFinisher ? 'OFFICIAL BREVET CERTIFICATE' : 'CERTIFICATE OF PARTICIPATION'}
+                ${certHeaderTitle}
               </div>
 
               <h2 class="cert-main-title">${escapeHtml(event.name)}</h2>
               <div class="cert-subtitle">
-                ${isFinisher 
-                  ? 'Sertifikat resmi tanda kelulusan dan keberhasilan menyelesaikan seluruh rute event bersepeda jarak jauh (Brevet / Audax / Gran Fondo) sesuai regulasi Cut-Off Time resmi.'
-                  : 'Sertifikat resmi tanda keikutsertaan dan ketangguhan dalam menyelesaikan tantangan rute event bersepeda jarak jauh CycloPon.'}
+                ${certSubtitle}
               </div>
 
               <!-- Recipient -->

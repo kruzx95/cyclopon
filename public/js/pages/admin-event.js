@@ -5,7 +5,7 @@ async function renderAdminEvent(params) {
     try { activeAdminCpWs.close(); } catch {}
     activeAdminCpWs = null;
   }
-  loadCss('/css/admin.css?v=94');
+  loadCss('/css/admin.css?v=98');
 
   // Route guard: check if admin is logged in
   const adminUser = sessionStorage.getItem('adminUser') || localStorage.getItem('adminUser');
@@ -351,6 +351,64 @@ async function renderAdminEvent(params) {
               <div class="table-responsive-wrapper" id="cpSplitsMatrixContainer"></div>
             </div>
           ` : ''}
+        </div>
+
+        <!-- Penentuan Status Resmi Peserta (Panitia) -->
+        <div class="card" id="resultsStatusControlCard" style="margin-bottom:20px">
+          <div class="page-header" style="margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #E5E7EB">
+            <div>
+              <span style="font-family:var(--font-mono);font-size:10px;font-weight:800;color:#475569;letter-spacing:0.08em">// OFFICIAL RESULTS CLASSIFICATION</span>
+              <h2 style="font-size:15px;font-weight:900;color:#0D1117;text-transform:uppercase;margin:0">
+                Penentuan Status Hasil Peserta
+              </h2>
+              <p style="color:#475569;font-size:12px;margin-top:2px;margin-bottom:0">
+                Tetapkan status resmi peserta secara manual (Dalam Perjalanan, Finisher, Over COT, atau DNF) atau kembalikan ke perhitungan otomatis sistem.
+              </p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <a class="btn btn-outline" style="font-size:12px;padding:7px 12px" href="/events/${eventId}/results" target="_blank" rel="noopener">
+                Lihat Hasil Resmi
+              </a>
+              <button type="button" class="btn btn-outline" id="btnRefreshResultsControl" style="font-size:12px;padding:7px 12px">
+                Muat Ulang
+              </button>
+            </div>
+          </div>
+
+          <div id="resultsCtrlSummary" class="results-ctrl-summary"></div>
+
+          <div class="results-ctrl-toolbar">
+            <label class="sr-only" for="resultsCtrlSearch">Cari BIB atau nama peserta</label>
+            <input type="text" id="resultsCtrlSearch" class="input results-ctrl-search" placeholder="Cari BIB atau nama peserta...">
+            <div class="results-ctrl-filters" id="resultsCtrlFilterGroup">
+              <button type="button" class="tbl-filter-pill active" data-results-filter="ALL">Semua</button>
+              <button type="button" class="tbl-filter-pill" data-results-filter="IN_PROGRESS">Dalam Perjalanan</button>
+              <button type="button" class="tbl-filter-pill" data-results-filter="FINISHER">Finisher</button>
+              <button type="button" class="tbl-filter-pill" data-results-filter="OVER_COT">Over COT</button>
+              <button type="button" class="tbl-filter-pill" data-results-filter="DNF">DNF</button>
+              <button type="button" class="tbl-filter-pill" data-results-filter="MANUAL">Manual</button>
+            </div>
+          </div>
+
+          <div class="table-responsive-wrapper">
+            <table class="rider-table">
+              <thead>
+                <tr>
+                  <th>Pesepeda</th>
+                  <th>Jarak &amp; Waktu</th>
+                  <th>Status Tampil</th>
+                  <th>Keputusan Panitia</th>
+                </tr>
+              </thead>
+              <tbody id="resultsCtrlTableBody">
+                <tr>
+                  <td colspan="4" style="text-align:center;color:#475569;padding:24px;font-weight:600">
+                    Memuat status hasil peserta...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <!-- Sponsor & Partner Logos (Live Map) -->
@@ -1456,6 +1514,227 @@ async function renderAdminEvent(params) {
       if (cp) deleteCheckpoint(cp.id, cp.name);
     }
   });
+
+  // ── Penentuan Status Hasil Peserta (Panitia Override) ──
+  const resultsCtrlTableBody = document.getElementById('resultsCtrlTableBody');
+  const resultsCtrlSummary = document.getElementById('resultsCtrlSummary');
+  const resultsCtrlSearch = document.getElementById('resultsCtrlSearch');
+  const resultsCtrlFilterGroup = document.getElementById('resultsCtrlFilterGroup');
+  const btnRefreshResultsControl = document.getElementById('btnRefreshResultsControl');
+
+  let resultsCtrlRows = [];
+  let resultsCtrlSummaryData = null;
+  let resultsCtrlFilter = 'ALL';
+  let resultsCtrlQuery = '';
+
+  function formatStatusLabel(status) {
+    if (status === 'FINISHER') return 'FINISHER';
+    if (status === 'OVER_COT') return 'OVER COT';
+    if (status === 'IN_PROGRESS') return 'DALAM PERJALANAN';
+    return 'DNF';
+  }
+
+  function statusBadgeClass(status) {
+    if (status === 'FINISHER') return 'results-ctrl-badge-finisher';
+    if (status === 'OVER_COT') return 'results-ctrl-badge-over-cot';
+    if (status === 'IN_PROGRESS') return 'results-ctrl-badge-in-progress';
+    return 'results-ctrl-badge-dnf';
+  }
+
+  function renderResultsControlView() {
+    if (!resultsCtrlTableBody) return;
+
+    if (resultsCtrlSummary && resultsCtrlSummaryData) {
+      const s = resultsCtrlSummaryData;
+      resultsCtrlSummary.innerHTML = `
+        <span class="results-ctrl-stat-chip">Starter <strong>${s.total_riders || 0}</strong></span>
+        <span class="results-ctrl-stat-chip">Dalam Perjalanan <strong>${s.in_progress || 0}</strong></span>
+        <span class="results-ctrl-stat-chip">Finisher <strong>${s.finishers || 0}</strong></span>
+        <span class="results-ctrl-stat-chip">Over COT <strong>${s.over_cot || 0}</strong></span>
+        <span class="results-ctrl-stat-chip">DNF <strong>${s.dnf || 0}</strong></span>
+      `;
+    }
+
+    if (!resultsCtrlRows.length) {
+      resultsCtrlTableBody.innerHTML = `
+        <tr>
+          <td colspan="4" style="text-align:center;color:#475569;padding:24px;font-weight:600">
+            Belum ada peserta terdaftar di event ini. Tambahkan peserta pada daftar di bawah.
+          </td>
+        </tr>`;
+      return;
+    }
+
+    const q = resultsCtrlQuery.trim().toLowerCase();
+    const visible = resultsCtrlRows.filter(r => {
+      const matchFilter =
+        resultsCtrlFilter === 'ALL' ? true :
+        resultsCtrlFilter === 'MANUAL' ? r.status_source === 'MANUAL' :
+        r.status === resultsCtrlFilter;
+      const matchSearch = !q ||
+        String(r.bib || '').toLowerCase().includes(q) ||
+        String(r.name || '').toLowerCase().includes(q);
+      return matchFilter && matchSearch;
+    });
+
+    if (!visible.length) {
+      resultsCtrlTableBody.innerHTML = `
+        <tr>
+          <td colspan="4" style="text-align:center;color:#475569;padding:24px;font-weight:600">
+            Tidak ada peserta yang sesuai dengan filter atau pencarian ini.
+          </td>
+        </tr>`;
+      return;
+    }
+
+    resultsCtrlTableBody.innerHTML = visible.map(r => {
+      const selectedVal = r.manual_status || 'AUTO';
+      const savedNote = r.manual_status_note || '';
+      const autoText = formatStatusLabel(r.auto_status || 'DNF');
+      const sourceText = r.status_source === 'MANUAL'
+        ? `Manual Panitia${savedNote ? ` · ${escapeHtml(savedNote)}` : ''}`
+        : `Otomatis Sistem (${autoText})`;
+
+      return `
+        <tr data-ctrl-rider-id="${r.rider_id}" data-saved-status="${escapeHtml(selectedVal)}" data-saved-note="${escapeHtml(savedNote)}">
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <strong style="font-family:var(--font-mono);font-size:13px;color:#0D1117;background:#F3F4F6;padding:2px 7px;border-radius:4px;border:1px solid #E5E7EB">#${escapeHtml(r.bib || '')}</strong>
+              <strong style="color:#0D1117">${escapeHtml(r.name || '')}</strong>
+            </div>
+          </td>
+          <td>
+            <div style="font-family:var(--font-mono);font-size:12.5px;font-weight:800;color:#0D1117">${Number(r.distance_km || 0)} km</div>
+            <div style="font-family:var(--font-mono);font-size:11px;color:#475569">${escapeHtml(r.elapsed_time || '--:--:--')} · ${r.checkpoints_cleared || 0}/${r.total_checkpoints || 0} CP</div>
+          </td>
+          <td>
+            <span class="results-ctrl-badge ${statusBadgeClass(r.status)}">${formatStatusLabel(r.status)}</span>
+            <div class="results-ctrl-source-meta">${sourceText}</div>
+          </td>
+          <td>
+            <div class="results-ctrl-actions">
+              <label class="sr-only" for="resultsStatusSelect-${r.rider_id}">Status resmi ${escapeHtml(r.name || '')}</label>
+              <select id="resultsStatusSelect-${r.rider_id}" class="input results-ctrl-select" data-rider-id="${r.rider_id}">
+                <option value="AUTO" ${selectedVal === 'AUTO' ? 'selected' : ''}>Otomatis (${autoText})</option>
+                <option value="IN_PROGRESS" ${selectedVal === 'IN_PROGRESS' ? 'selected' : ''}>Dalam Perjalanan</option>
+                <option value="FINISHER" ${selectedVal === 'FINISHER' ? 'selected' : ''}>Finisher</option>
+                <option value="OVER_COT" ${selectedVal === 'OVER_COT' ? 'selected' : ''}>Over COT</option>
+                <option value="DNF" ${selectedVal === 'DNF' ? 'selected' : ''}>DNF</option>
+              </select>
+              <label class="sr-only" for="resultsStatusNote-${r.rider_id}">Catatan status ${escapeHtml(r.name || '')}</label>
+              <input id="resultsStatusNote-${r.rider_id}" type="text" class="input results-ctrl-note" maxlength="160"
+                     placeholder="Catatan (opsional)" value="${escapeHtml(savedNote)}" data-rider-id="${r.rider_id}">
+              <button type="button" class="btn btn-primary results-ctrl-save" data-rider-id="${r.rider_id}">Simpan</button>
+            </div>
+          </td>
+        </tr>`;
+    }).join('');
+  }
+
+  async function refreshResultsControl() {
+    if (!resultsCtrlTableBody || isNew) return;
+    try {
+      const res = await fetch(`/api/events/admin/${eventId}/results`, { credentials: 'include' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal memuat hasil peserta');
+      resultsCtrlRows = Array.isArray(data.results) ? data.results : [];
+      resultsCtrlSummaryData = data.summary || null;
+      renderResultsControlView();
+    } catch (err) {
+      resultsCtrlTableBody.innerHTML = `
+        <tr>
+          <td colspan="4" style="text-align:center;color:#B91C1C;padding:24px;font-weight:700">
+            Gagal memuat status hasil peserta. Klik Muat Ulang untuk mencoba lagi.
+          </td>
+        </tr>`;
+    }
+  }
+
+  async function saveRiderManualStatus(riderId) {
+    const row = resultsCtrlTableBody?.querySelector(`tr[data-ctrl-rider-id="${riderId}"]`);
+    if (!row) return;
+    const selectEl = row.querySelector('.results-ctrl-select');
+    const noteEl = row.querySelector('.results-ctrl-note');
+    const saveBtn = row.querySelector('.results-ctrl-save');
+    if (!selectEl || !saveBtn) return;
+
+    const status = selectEl.value;
+    const note = noteEl ? noteEl.value.trim() : '';
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Menyimpan...';
+    try {
+      const res = await fetch(`/api/events/admin/${eventId}/riders/${riderId}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ status, note: status === 'AUTO' ? '' : note })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal menyimpan status');
+
+      resultsCtrlRows = Array.isArray(data.results) ? data.results : resultsCtrlRows;
+      resultsCtrlSummaryData = data.summary || resultsCtrlSummaryData;
+      renderResultsControlView();
+      showToast('Status hasil peserta disimpan.', 'success');
+    } catch (err) {
+      showToast(err.message || 'Gagal menyimpan status peserta.', 'error');
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Simpan';
+    }
+  }
+
+  function updateRowDirtyState(row) {
+    if (!row) return;
+    const selectEl = row.querySelector('.results-ctrl-select');
+    const noteEl = row.querySelector('.results-ctrl-note');
+    const saveBtn = row.querySelector('.results-ctrl-save');
+    if (!selectEl || !saveBtn) return;
+    const isDirty = selectEl.value !== (row.dataset.savedStatus || 'AUTO') ||
+      (noteEl ? noteEl.value.trim() : '') !== (row.dataset.savedNote || '');
+    saveBtn.classList.toggle('is-dirty', isDirty);
+    saveBtn.textContent = isDirty ? 'Simpan*' : 'Simpan';
+  }
+
+  if (resultsCtrlTableBody && !isNew) {
+    refreshResultsControl();
+    btnRefreshResultsControl?.addEventListener('click', refreshResultsControl);
+    resultsCtrlSearch?.addEventListener('input', (e) => {
+      resultsCtrlQuery = e.target.value || '';
+      renderResultsControlView();
+    });
+    resultsCtrlFilterGroup?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-results-filter]');
+      if (!btn) return;
+      resultsCtrlFilter = btn.dataset.resultsFilter;
+      resultsCtrlFilterGroup.querySelectorAll('[data-results-filter]').forEach(el => {
+        el.classList.toggle('active', el === btn);
+      });
+      renderResultsControlView();
+    });
+    resultsCtrlTableBody.addEventListener('change', (e) => {
+      const sel = e.target.closest('.results-ctrl-select');
+      if (!sel) return;
+      const row = sel.closest('tr[data-ctrl-rider-id]');
+      const noteEl = row?.querySelector('.results-ctrl-note');
+      if (noteEl && sel.value === 'AUTO') noteEl.value = '';
+      updateRowDirtyState(row);
+    });
+    resultsCtrlTableBody.addEventListener('input', (e) => {
+      const noteEl = e.target.closest('.results-ctrl-note');
+      if (noteEl) updateRowDirtyState(noteEl.closest('tr[data-ctrl-rider-id]'));
+    });
+    resultsCtrlTableBody.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.matches('.results-ctrl-note')) {
+        e.preventDefault();
+        saveRiderManualStatus(Number(e.target.dataset.riderId));
+      }
+    });
+    resultsCtrlTableBody.addEventListener('click', (e) => {
+      const btn = e.target.closest('.results-ctrl-save');
+      if (btn) saveRiderManualStatus(Number(btn.dataset.riderId));
+    });
+  }
 
   // ── Sponsor management handler ──
   async function saveSponsorStripStyle() {

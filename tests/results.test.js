@@ -474,6 +474,67 @@ test('Official Results & CSV Export API', async (t) => {
     }
   });
 
+  await t.test('PUT /api/events/admin/:id/riders/:riderId/status mengizinkan panitia menentukan dan mereset status peserta', async () => {
+    const { eventId, riderId2 } = t.context;
+
+    // 1. Tolak nilai status tidak valid
+    const badRes = await fetch(`${baseUrl}/api/events/admin/${eventId}/riders/${riderId2}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'UNKNOWN_STATUS' })
+    });
+    assert.equal(badRes.status, 400);
+
+    // 2. Tetapkan status IN_PROGRESS beserta catatan panitia
+    const progRes = await fetch(`${baseUrl}/api/events/admin/${eventId}/riders/${riderId2}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'IN_PROGRESS', note: 'Masih di jalur menuju finish' })
+    });
+    assert.equal(progRes.status, 200);
+    const progData = await progRes.json();
+    assert.equal(progData.success, true);
+    assert.equal(progData.summary.in_progress, 1);
+    assert.equal(progData.summary.dnf, 0);
+
+    const updatedR2 = progData.results.find(r => r.rider_id === riderId2);
+    assert.equal(updatedR2.status, 'IN_PROGRESS');
+    assert.equal(updatedR2.auto_status, 'DNF');
+    assert.equal(updatedR2.status_source, 'MANUAL');
+    assert.equal(updatedR2.manual_status_note, 'Masih di jalur menuju finish');
+
+    // 3. Cek endpoint admin results & public results konsisten
+    const adminResultsRes = await fetch(`${baseUrl}/api/events/admin/${eventId}/results`);
+    assert.equal(adminResultsRes.status, 200);
+    const adminResultsData = await adminResultsRes.json();
+    assert.equal(adminResultsData.results.find(r => r.rider_id === riderId2).status, 'IN_PROGRESS');
+
+    // 4. Ubah ke FINISHER manual
+    const finRes = await fetch(`${baseUrl}/api/events/admin/${eventId}/riders/${riderId2}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'FINISHER', note: 'Disahkan panitia di garis finish' })
+    });
+    assert.equal(finRes.status, 200);
+    const finData = await finRes.json();
+    assert.equal(finData.summary.finishers, 2);
+    assert.equal(finData.results.find(r => r.rider_id === riderId2).status, 'FINISHER');
+
+    // 5. Reset ke AUTO mengembalikan ke perhitungan sistem (DNF karena belum CP2)
+    const resetRes = await fetch(`${baseUrl}/api/events/admin/${eventId}/riders/${riderId2}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'AUTO' })
+    });
+    assert.equal(resetRes.status, 200);
+    const resetData = await resetRes.json();
+    const resetR2 = resetData.results.find(r => r.rider_id === riderId2);
+    assert.equal(resetR2.status, 'DNF');
+    assert.equal(resetR2.status_source, 'AUTO');
+    assert.equal(resetR2.manual_status, null);
+    assert.equal(resetR2.manual_status_note, null);
+  });
+
   await t.test('teardown', async () => {
     const { eventId } = t.context;
     db.db.prepare('DELETE FROM events WHERE id = ?').run(eventId);

@@ -402,6 +402,11 @@ try { db.exec("ALTER TABLE ala_ultra_registrations ADD COLUMN occupation TEXT;")
 try { db.exec("ALTER TABLE ala_ultra_registrations ADD COLUMN jersey_size TEXT;"); } catch (e) {}
 try { db.exec("ALTER TABLE ala_ultra_registrations ADD COLUMN partner_data_consent TEXT NOT NULL DEFAULT 'Saya tidak bersedia';"); } catch (e) {}
 
+// ── Migrations for riders manual result status override ──
+try { db.exec("ALTER TABLE riders ADD COLUMN manual_status TEXT;"); } catch (e) {}
+try { db.exec("ALTER TABLE riders ADD COLUMN manual_status_note TEXT;"); } catch (e) {}
+try { db.exec("ALTER TABLE riders ADD COLUMN manual_status_at TEXT;"); } catch (e) {}
+
 // Populate tokens for any existing riders and checkpoints that lack tokens
 try {
   const crypto = require('crypto');
@@ -467,6 +472,7 @@ module.exports = {
     }
   },
   updateRiderDevice: db.prepare('UPDATE riders SET traccar_device_id = ? WHERE id = ?'),
+  updateRiderManualStatus: db.prepare('UPDATE riders SET manual_status = ?, manual_status_note = ?, manual_status_at = ? WHERE id = ? AND event_id = ?'),
   deleteRider:       db.prepare('DELETE FROM riders WHERE id = ?'),
 
   // Alerts

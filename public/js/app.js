@@ -192,8 +192,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Official Event Results & Brevet Certificate ──
   Router.register('/events/:id/results', async (params) => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/pages/event-results.js?v=96'],
-      ['/css/results.css?v=87']
+      ['/js/lib/utils.js', '/js/pages/event-results.js?v=97'],
+      ['/css/results.css?v=88']
     );
     renderEventResults(params);
   });
@@ -245,8 +245,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/winata/events/:id', async (params) => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=98', '/js/pages/admin-event.js?v=95'],
-      ['/css/admin.css?v=97']
+      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=98', '/js/pages/admin-event.js?v=96'],
+      ['/css/admin.css?v=98']
     );
     renderAdminEvent(params);
   });

@@ -2,7 +2,10 @@ const express = require('express');
 const router  = express.Router();
 const db      = require('../db/database');
 const { sanitizeEvent, requireEventAccess } = require('../lib/event-access');
+const { requireAdminAuth } = require('../lib/admin-auth');
 const virtualCot = require('../lib/virtual-cot');
+
+const VALID_MANUAL_STATUSES = new Set(['IN_PROGRESS', 'FINISHER', 'OVER_COT', 'DNF']);
 
 const requireEventAccessForResults = requireEventAccess();
 
@@ -206,24 +209,29 @@ function calculateEventResults(eventId) {
       elapsedSeconds = 3600; // fallback minimal duration
     }
 
-    // Determine Status
-    let status = 'DNF';
+    // Determine Status (panitia manual override takes precedence over auto computation)
+    let autoStatus = 'DNF';
     if (totalCps > 0 && clearedCpCount >= totalCps) {
-      status = hasOverCot ? 'OVER_COT' : 'FINISHER';
+      autoStatus = hasOverCot ? 'OVER_COT' : 'FINISHER';
     } else if (totalCps === 0) {
       // If no checkpoints, require completing at least 95% of route distance (or 1km if no route)
       if (eventDist > 0) {
-        status = distanceKm >= (eventDist * 0.95) ? 'FINISHER' : 'DNF';
+        autoStatus = distanceKm >= (eventDist * 0.95) ? 'FINISHER' : 'DNF';
       } else {
-        status = distanceKm >= 1.0 ? 'FINISHER' : 'DNF';
+        autoStatus = distanceKm >= 1.0 ? 'FINISHER' : 'DNF';
       }
     }
 
-    // Virtual COT DNF (only affects riders that did not actually finish)
+    const manualStatus = VALID_MANUAL_STATUSES.has(rider.manual_status) ? rider.manual_status : null;
+    const status = manualStatus || autoStatus;
+
+    // Virtual COT DNF (only affects riders whose effective status is DNF)
     const virtualDnf = virtualDnfByRider.get(rider.id) || null;
     let dnfReason = null;
     if (status === 'DNF') {
-      dnfReason = virtualDnf ? 'VIRTUAL_COT' : 'INCOMPLETE';
+      dnfReason = manualStatus === 'DNF'
+        ? 'MANUAL'
+        : (virtualDnf ? 'VIRTUAL_COT' : 'INCOMPLETE');
     }
 
     let movingSeconds = null;
@@ -241,8 +249,14 @@ function calculateEventResults(eventId) {
       rider_id: rider.id,
       bib: rider.bib,
       name: rider.name,
+      role: rider.role || 'rider',
       color: rider.color,
       status,
+      auto_status: autoStatus,
+      manual_status: manualStatus,
+      manual_status_note: rider.manual_status_note || null,
+      manual_status_at: rider.manual_status_at || null,
+      status_source: manualStatus ? 'MANUAL' : 'AUTO',
       dnf_reason: dnfReason,
       virtual_cot: virtualDnf ? {
         cot_km: virtualDnf.cot_km,
@@ -269,11 +283,11 @@ function calculateEventResults(eventId) {
     };
   });
 
-  // Sort & Rank: FINISHER first (by elapsed_seconds asc), then OVER_COT, then DNF (by checkpoints_cleared desc, distance desc)
+  // Sort & Rank: FINISHER -> OVER_COT -> IN_PROGRESS -> DNF
   results.sort((a, b) => {
-    const statusPriority = { FINISHER: 1, OVER_COT: 2, DNF: 3 };
-    const pA = statusPriority[a.status] || 4;
-    const pB = statusPriority[b.status] || 4;
+    const statusPriority = { FINISHER: 1, OVER_COT: 2, IN_PROGRESS: 3, DNF: 4 };
+    const pA = statusPriority[a.status] || 5;
+    const pB = statusPriority[b.status] || 5;
 
     if (pA !== pB) return pA - pB;
 
@@ -295,12 +309,64 @@ function calculateEventResults(eventId) {
     total_riders: riders.length,
     finishers: results.filter(r => r.status === 'FINISHER').length,
     over_cot: results.filter(r => r.status === 'OVER_COT').length,
+    in_progress: results.filter(r => r.status === 'IN_PROGRESS').length,
     dnf: results.filter(r => r.status === 'DNF').length,
     virtual_dnf: results.filter(r => r.dnf_reason === 'VIRTUAL_COT').length
   };
 
   return { event: sanitizeEvent(event), results, summary };
 }
+
+// ── GET /api/events/admin/:id/results ── (Admin access, bypasses public event PIN)
+router.get('/events/admin/:id/results', requireAdminAuth, (req, res) => {
+  const eventId = Number(req.params.id);
+  const data = calculateEventResults(eventId);
+  if (!data) {
+    return res.status(404).json({ error: 'Event tidak ditemukan' });
+  }
+  res.json(data);
+});
+
+// ── PUT /api/events/admin/:id/riders/:riderId/status ── (Manual status override by panitia)
+router.put('/events/admin/:id/riders/:riderId/status', requireAdminAuth, (req, res) => {
+  const eventId = Number(req.params.id);
+  const riderId = Number(req.params.riderId);
+  const event = db.getEventById.get(eventId);
+  if (!event) {
+    return res.status(404).json({ error: 'Event tidak ditemukan' });
+  }
+
+  const rider = db.getRiderById.get(riderId);
+  if (!rider || Number(rider.event_id) !== eventId) {
+    return res.status(404).json({ error: 'Peserta tidak ditemukan pada event ini' });
+  }
+
+  const body = req.body || {};
+  const rawStatus = body.status == null ? '' : String(body.status).trim().toUpperCase();
+  const isAutoReset = rawStatus === '' || rawStatus === 'AUTO';
+
+  if (!isAutoReset && !VALID_MANUAL_STATUSES.has(rawStatus)) {
+    return res.status(400).json({ error: 'Status tidak valid. Pilih AUTO, IN_PROGRESS, FINISHER, OVER_COT, atau DNF.' });
+  }
+
+  const cleanNote = isAutoReset || body.note == null
+    ? null
+    : (String(body.note).trim().slice(0, 160) || null);
+  const nextStatus = isAutoReset ? null : rawStatus;
+  const nextUpdatedAt = isAutoReset ? null : new Date().toISOString();
+
+  db.updateRiderManualStatus.run(nextStatus, cleanNote, nextUpdatedAt, riderId, eventId);
+
+  const data = calculateEventResults(eventId);
+  res.json({
+    success: true,
+    rider_id: riderId,
+    manual_status: nextStatus,
+    manual_status_note: cleanNote,
+    manual_status_at: nextUpdatedAt,
+    ...data
+  });
+});
 
 // ── GET /api/events/:id/results ──
 router.get('/events/:id/results', requireEventAccessForResults, (req, res) => {
