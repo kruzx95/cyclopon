@@ -1,6 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const ingest = require('../lib/telemetry-ingest');
+const { resolveRiderStatus } = require('../public/js/lib/utils');
 
 // Helper: buat state titik sebelumnya dengan waktu tertentu.
 function prevPoint(lat, lon, totalKm, timeMs) {
@@ -173,5 +176,37 @@ test('Telemetry Ingest — jarak, idle, dan filter akurasi', async (t) => {
     const medicPrepared = ingest.preparePosition(prev, nextPoint, { role: 'medic' });
     assert.ok(medicPrepared, 'Role medic harus diterima saat melaju 100 km/jam di jalur');
     assert.ok(medicPrepared.distance_km > 5.9 && medicPrepared.distance_km < 6.1);
+  });
+
+  await t.test('resolveRiderStatus membedakan berhenti istirahat (is_idle=1) dari Blank Spot saat melaju', () => {
+    const now = 1_765_880_000_000;
+    const isoAgo = (sec) => new Date(now - sec * 1000).toISOString();
+
+    const online = resolveRiderStatus(isoAgo(30), 0, now);
+    assert.equal(online.text, 'Online');
+    assert.equal(online.badge, '');
+
+    const freshIdle = resolveRiderStatus(isoAgo(30), 1, now);
+    assert.equal(freshIdle.text, 'Diam');
+    assert.equal(freshIdle.badge, 'DIAM');
+
+    // Berhenti > 5 menit (misal 8 menit) dengan ping terakhir is_idle=1 tetap Istirahat / Diam, bukan Blank Spot
+    const restingGap = resolveRiderStatus(isoAgo(480), 1, now);
+    assert.equal(restingGap.text, 'Istirahat / Diam');
+    assert.equal(restingGap.badge, 'DIAM');
+
+    // Jeda > 30 menit tanpa ping saat berhenti barulah menjadi Offline
+    const longOffline = resolveRiderStatus(isoAgo(2000), 1, now);
+    assert.equal(longOffline.text, 'Offline');
+    assert.equal(longOffline.badge, 'OFFLINE');
+
+    // Sedang melaju (is_idle=0) lalu tiba-tiba hilang > 5 menit tetap Blank Spot
+    const movingDrop = resolveRiderStatus(isoAgo(360), 0, now);
+    assert.equal(movingDrop.text, 'Blank Spot');
+    assert.equal(movingDrop.badge, 'BLANK SPOT');
+
+    // Verifikasi live-map menyalurkan is_idle dari /positions/latest
+    const liveMapSrc = fs.readFileSync(path.join(__dirname, '..', 'public/js/pages/live-map.js'), 'utf8');
+    assert.match(liveMapSrc, /is_idle:\s*pt\.is_idle/);
   });
 });

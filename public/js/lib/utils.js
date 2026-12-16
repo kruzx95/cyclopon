@@ -554,6 +554,117 @@ function validateStravaUrl(rawUrl, kind = 'profile') {
   return { valid: true, url: parsed.href, error: '' };
 }
 
+/**
+ * Resolves live rider presence from last fix age and last recorded movement state.
+ * Distinguishes stationary rest (`isIdle === 1`) from sudden signal loss while moving.
+ */
+function resolveRiderStatus(timestamp, isIdle = null, nowMs = Date.now()) {
+  if (!timestamp) {
+    return {
+      key: 'offline',
+      text: 'Offline',
+      badge: 'OFFLINE',
+      color: '#94A3B8',
+      dot: '●',
+      isMoving: false,
+      isStopped: false,
+      isSignalLost: true
+    };
+  }
+  const tsMs = new Date(timestamp).getTime();
+  if (!Number.isFinite(tsMs)) {
+    return {
+      key: 'offline',
+      text: 'Offline',
+      badge: 'OFFLINE',
+      color: '#94A3B8',
+      dot: '●',
+      isMoving: false,
+      isStopped: false,
+      isSignalLost: true
+    };
+  }
+
+  const elapsedSec = Math.max(0, Math.floor((nowMs - tsMs) / 1000));
+  const wasIdle = Number(isIdle) === 1;
+
+  if (elapsedSec <= 90) {
+    if (wasIdle) {
+      return {
+        key: 'stopped',
+        text: 'Diam',
+        badge: 'DIAM',
+        color: '#D97706',
+        dot: '●',
+        isMoving: false,
+        isStopped: true,
+        isSignalLost: false
+      };
+    }
+    return {
+      key: 'online',
+      text: 'Online',
+      badge: '',
+      color: '#10B981',
+      dot: '●',
+      isMoving: true,
+      isStopped: false,
+      isSignalLost: false
+    };
+  }
+
+  if (elapsedSec <= 300) {
+    return {
+      key: 'stopped',
+      text: 'Diam',
+      badge: 'DIAM',
+      color: '#D97706',
+      dot: '●',
+      isMoving: false,
+      isStopped: true,
+      isSignalLost: false
+    };
+  }
+
+  // Stationary riders (>5m up to 30m) stay marked as resting rather than Blank Spot
+  if (wasIdle && elapsedSec <= 1800) {
+    return {
+      key: 'stopped',
+      text: 'Istirahat / Diam',
+      badge: 'DIAM',
+      color: '#D97706',
+      dot: '●',
+      isMoving: false,
+      isStopped: true,
+      isSignalLost: false
+    };
+  }
+
+  if (wasIdle) {
+    return {
+      key: 'offline',
+      text: 'Offline',
+      badge: 'OFFLINE',
+      color: '#94A3B8',
+      dot: '●',
+      isMoving: false,
+      isStopped: false,
+      isSignalLost: true
+    };
+  }
+
+  return {
+    key: 'blank_spot',
+    text: 'Blank Spot',
+    badge: 'BLANK SPOT',
+    color: '#94A3B8',
+    dot: '●',
+    isMoving: false,
+    isStopped: false,
+    isSignalLost: true
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     showToast,
@@ -569,6 +680,7 @@ if (typeof module !== 'undefined' && module.exports) {
     loadScripts,
     normalizeBattery,
     normalizeSpeedKmh,
+    resolveRiderStatus,
     promptEventAccess,
     validateStravaUrl
   };

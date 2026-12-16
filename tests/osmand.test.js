@@ -158,6 +158,73 @@ test('OsmAnd / Traccar Client Integration API', async (t) => {
     assert.strictEqual(medicLatest.latitude, -7.1080);
   });
 
+  await t.test('POST /api/osmand accepts Traccar Client v9+ nested JSON payload and m/s speed', async () => {
+    await new Promise(r => setTimeout(r, 1100));
+    const jsonTs = new Date((afterGapEpoch(T0) + 120) * 1000).toISOString();
+    const res = await fetch(`${baseUrl}/api/osmand?event_id=${testEventId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        device_id: '998877',
+        location: {
+          timestamp: jsonTs,
+          coords: {
+            latitude: -6.9514,
+            longitude: 107.6514,
+            accuracy: 9.2,
+            speed: 8.5
+          },
+          battery: {
+            level: 0.78,
+            is_charging: false
+          }
+        }
+      })
+    });
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(await res.text(), 'OK');
+
+    const latest = db.db.prepare('SELECT * FROM position_history WHERE rider_id = ? ORDER BY id DESC LIMIT 1').get(testRiderId);
+    assert.strictEqual(latest.latitude, -6.9514);
+    assert.strictEqual(latest.longitude, 107.6514);
+    // 8.5 m/s -> 30.6 km/h
+    assert.strictEqual(latest.speed, 30.6);
+  });
+
+  await t.test('POST /api/osmand handles negative speed (-1) and batched Traccar v9+ JSON array', async () => {
+    await new Promise(r => setTimeout(r, 1100));
+    const tBase = afterGapEpoch(T0) + 200;
+    const res = await fetch(`${baseUrl}/api/osmand`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify([
+        {
+          device_id: '998877',
+          location: {
+            timestamp: new Date((tBase + 45) * 1000).toISOString(),
+            coords: { latitude: -6.9528, longitude: 107.6528, accuracy: 8.0, speed: 6.0 }
+          }
+        },
+        {
+          device_id: '998877',
+          location: {
+            timestamp: new Date(tBase * 1000).toISOString(),
+            coords: { latitude: -6.9520, longitude: 107.6520, accuracy: 8.0, speed: -1 }
+          }
+        }
+      ])
+    });
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(await res.text(), 'OK');
+
+    const rows = db.db.prepare('SELECT latitude, speed FROM position_history WHERE rider_id = ? ORDER BY id DESC LIMIT 2').all(testRiderId);
+    // Processed oldest-to-newest, so newest (-6.9528, speed 21.6 km/h) lands last
+    assert.strictEqual(rows[0].latitude, -6.9528);
+    assert.strictEqual(rows[0].speed, 21.6);
+    assert.strictEqual(rows[1].latitude, -6.9520);
+    assert.strictEqual(rows[1].speed, 0);
+  });
+
   await t.test('teardown server and cleanup test data', async () => {
     if (server) {
       await new Promise(resolve => server.close(resolve));
@@ -167,3 +234,7 @@ test('OsmAnd / Traccar Client Integration API', async (t) => {
     db.db.prepare('DELETE FROM events WHERE id = ?').run(testEventId);
   });
 });
+
+function afterGapEpoch(base) {
+  return base + 3600;
+}

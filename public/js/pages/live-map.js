@@ -1560,7 +1560,7 @@ async function renderLiveMap(params) {
       // look Offline right after the DNF flag was cleared.
       const prog = progressById[rider.id] || {};
       const telem = telemetryById[rider.id] || {};
-      const st = getRiderStatus(prog.lastTime || null);
+      const st = getRiderStatus(prog.lastTime || null, telem.lastIsIdle ?? prog.isIdle);
 
       m._iconKey = null;
       m.setIcon(createRiderIcon(rider, !!telem.isOffRoute, st, next.has(id)));
@@ -1784,12 +1784,12 @@ async function renderLiveMap(params) {
 
   function createRiderIcon(rider, isOffRoute, status = null, isCotDnf = false) {
     const meta = getRiderMarkerMeta(rider || {});
-    const isOffline = status && (status.text === 'Offline' || status.text === 'Blank Spot');
-    const isIdle = status && status.text === 'Idle';
+    const isOffline = status && (status.isSignalLost || status.text === 'Offline' || status.text === 'Blank Spot');
+    const isIdle = status && (status.isStopped || status.text === 'Idle' || status.text === 'Diam' || status.text === 'Istirahat / Diam');
 
     // Rider hit by COT stays lit up with original vivid colors (not dimmed or grayed out)
     const baseColor = isOffRoute ? '#EF4444' : (isOffline ? '#94A3B8' : meta.color);
-    const markerOpacity = isOffline ? '0.50' : (isIdle ? '0.80' : '1.0');
+    const markerOpacity = isOffline ? '0.50' : (isIdle ? '0.85' : '1.0');
     const markerFilter = isOffline ? 'grayscale(40%)' : 'none';
 
     let statusTag = '';
@@ -1818,7 +1818,7 @@ async function renderLiveMap(params) {
           border:1px solid rgba(255,255,255,0.25);
           box-shadow:0 2px 6px rgba(0,0,0,0.3);
           pointer-events:none;z-index:10;
-        ">NONAKTIF</div>`;
+        ">${(status && status.badge) || 'BLANK SPOT'}</div>`;
     } else if (isIdle) {
       statusTag = `<div style="
           position:absolute;top:-36px;left:50%;transform:translateX(-50%);
@@ -1826,7 +1826,7 @@ async function renderLiveMap(params) {
           padding:1px 6px;border-radius:100px;white-space:nowrap;
           box-shadow:0 2px 6px rgba(217,119,6,0.4);
           pointer-events:none;z-index:10;
-        ">DIAM</div>`;
+        ">${(status && status.badge) || 'DIAM'}</div>`;
     }
 
     return L.divIcon({
@@ -1872,12 +1872,21 @@ async function renderLiveMap(params) {
     return `${days} hari lalu`;
   }
 
-  function getRiderStatus(timestamp) {
-    if (!timestamp) return { text: 'Offline', color: '#94A3B8', dot: '●' };
+  function getRiderStatus(timestamp, isIdle = null) {
+    if (typeof resolveRiderStatus === 'function') {
+      return resolveRiderStatus(timestamp, isIdle);
+    }
+    if (!timestamp) return { key: 'offline', text: 'Offline', badge: 'OFFLINE', color: '#94A3B8', dot: '●', isMoving: false, isStopped: false, isSignalLost: true };
     const elapsedSec = Math.max(0, Math.floor((Date.now() - new Date(timestamp).getTime()) / 1000));
-    if (elapsedSec <= 90) return { text: 'Online', color: '#10B981', dot: '●' };
-    if (elapsedSec <= 300) return { text: 'Idle', color: '#D1A980', dot: '●' };
-    return { text: 'Blank Spot', color: '#94A3B8', dot: '●' };
+    const wasIdle = Number(isIdle) === 1;
+    if (elapsedSec <= 90) return wasIdle
+      ? { key: 'stopped', text: 'Diam', badge: 'DIAM', color: '#D97706', dot: '●', isMoving: false, isStopped: true, isSignalLost: false }
+      : { key: 'online', text: 'Online', badge: '', color: '#10B981', dot: '●', isMoving: true, isStopped: false, isSignalLost: false };
+    if (elapsedSec <= 300) return { key: 'stopped', text: 'Diam', badge: 'DIAM', color: '#D97706', dot: '●', isMoving: false, isStopped: true, isSignalLost: false };
+    if (wasIdle && elapsedSec <= 1800) return { key: 'stopped', text: 'Istirahat / Diam', badge: 'DIAM', color: '#D97706', dot: '●', isMoving: false, isStopped: true, isSignalLost: false };
+    return wasIdle
+      ? { key: 'offline', text: 'Offline', badge: 'OFFLINE', color: '#94A3B8', dot: '●', isMoving: false, isStopped: false, isSignalLost: true }
+      : { key: 'blank_spot', text: 'Blank Spot', badge: 'BLANK SPOT', color: '#94A3B8', dot: '●', isMoving: false, isStopped: false, isSignalLost: true };
   }
 
   // ── Load GPX route & Komoot Stats ──
@@ -2243,7 +2252,7 @@ async function renderLiveMap(params) {
     }
 
     const canonicalId = rider.id;
-    const status = getRiderStatus(fixTime);
+    const status = getRiderStatus(fixTime, telem.lastIsIdle);
     const batBadge = telem.batteryLevel != null
       ? `<span class="battery-pill ${telem.batteryLevel < 20 ? 'battery-low' : 'battery-good'}">
            BAT ${telem.batteryLevel}%
@@ -2342,7 +2351,7 @@ async function renderLiveMap(params) {
     const isCotDnf = cotDnfRiderIds.has(canonicalId) || (rider.traccar_device_id && cotDnfRiderIds.has(rider.traccar_device_id));
     const updatedIcon = createRiderIcon(rider, telem.isOffRoute, status, isCotDnf);
     const meta = getRiderMarkerMeta(rider || {});
-    const iconKey = `${meta.label}_${meta.color}_${telem.isOffRoute ? 1 : 0}_${status ? status.text : ''}_${isCotDnf ? 1 : 0}`;
+    const iconKey = `${meta.label}_${meta.color}_${telem.isOffRoute ? 1 : 0}_${status ? `${status.text}_${status.badge || ''}` : ''}_${isCotDnf ? 1 : 0}`;
 
     if (marker && (clusterGroup.hasLayer(marker) || map.hasLayer(marker))) {
       marker.setLatLng(latlng);
@@ -2490,7 +2499,7 @@ async function renderLiveMap(params) {
 
     const telem = telemetryById[rider.id] || {};
     const prog = progressById[rider.id] || {};
-    const status = getRiderStatus(prog.lastTime || null);
+    const status = getRiderStatus(prog.lastTime || null, telem.lastIsIdle ?? prog.isIdle);
     const displayKm = prog.distanceKm != null ? prog.distanceKm : (telem.totalTraveledKm || 0);
     const progressPct = prog.progressPct != null ? prog.progressPct : 0;
     const remainingKm = prog.remainingKm != null ? prog.remainingKm : (telem.remainingKm || 0);
@@ -2830,14 +2839,14 @@ async function renderLiveMap(params) {
     if (currentStatusFilter !== 'all') {
       if (currentStatusFilter === 'moving') {
         entries = entries.filter(e => {
-          const st = getRiderStatus(e.lastTime);
+          const st = getRiderStatus(e.lastTime, e.isIdle);
           // "Gowes" = online dan penanda jarak menyatakan bergerak.
           return st.text === 'Online' && e.isIdle !== 1 && !e.isFinished;
         });
       } else if (currentStatusFilter === 'idle') {
         entries = entries.filter(e => {
-          const st = getRiderStatus(e.lastTime);
-          // "Diam" = offline, atau ingest menandai posisi terakhir sebagai idle.
+          const st = getRiderStatus(e.lastTime, e.isIdle);
+          // "Diam" = offline/istirahat, atau ingest menandai posisi terakhir sebagai idle.
           return (st.text !== 'Online' || e.isIdle === 1) && !e.isFinished;
         });
       } else if (currentStatusFilter === 'offroute') {
@@ -2931,7 +2940,7 @@ async function renderLiveMap(params) {
         gapText = 'OVER COT';
       }
 
-      const status = getRiderStatus(e.lastTime);
+      const status = getRiderStatus(e.lastTime, e.isIdle);
       const isOnline = status && status.text === 'Online';
       const displayEta = e.isFinished ? 'Finish' : (isOnline && e.etaTime && e.etaTime !== '-' ? e.etaTime : '-');
       const etaBadgeClass = e.isFinished ? 'eta-finished' : (isOnline && e.etaTime && e.etaTime !== '-' ? (e.etaBadgeClass || 'eta-active') : 'eta-idle');
@@ -4937,11 +4946,11 @@ async function renderLiveMap(params) {
       const prog = progressById[r.id];
       if (!prog || !prog.lastTime) continue;
       hasEntries = true;
-      const status = getRiderStatus(prog.lastTime);
       const telem = telemetryById[r.id] || {};
+      const status = getRiderStatus(prog.lastTime, telem.lastIsIdle ?? prog.isIdle);
       const isCotDnf = cotDnfRiderIds.has(r.id) || (r.traccar_device_id && cotDnfRiderIds.has(r.traccar_device_id));
       const meta = getRiderMarkerMeta(r);
-      const iconKey = `${meta.label}_${meta.color}_${telem.isOffRoute ? 1 : 0}_${status ? status.text : ''}_${isCotDnf ? 1 : 0}`;
+      const iconKey = `${meta.label}_${meta.color}_${telem.isOffRoute ? 1 : 0}_${status ? `${status.text}_${status.badge || ''}` : ''}_${isCotDnf ? 1 : 0}`;
       const marker = markerById[r.id];
       if (marker) {
         if (marker._iconKey !== iconKey) {
@@ -5184,6 +5193,8 @@ async function renderLiveMap(params) {
           speed: pt.speed || 0,
           isKmh: true,
           distance_km: Number(pt.max_distance_km || pt.distance_km || 0),
+          moved_m: pt.moved_m,
+          is_idle: pt.is_idle,
           is_finished: !!pt.is_finished,
           fixTime: pt.recorded_at,
           attributes: {}

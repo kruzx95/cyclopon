@@ -50,205 +50,327 @@ const getLastPositionByRiderStmt = db.db.prepare(
   'SELECT latitude, longitude, distance_km, recorded_at FROM position_history WHERE rider_id = ? ORDER BY id DESC LIMIT 1'
 );
 
-/**
- * Universal OsmAnd / Traccar Client Protocol Handler
- * Accepts GET and POST from Traccar Client app (Android / iOS)
- * e.g. /api/osmand?id=195&lat=-7.123&lon=107.123&speed=5.2&timestamp=1731640000&batt=85
- */
-async function handleOsmandPosition(req, res) {
-  try {
-    let bodyObj = {};
-    if (typeof req.body === 'object' && req.body !== null) {
-      bodyObj = req.body;
-    } else if (typeof req.body === 'string' && req.body.trim()) {
+function parseRequestBody(rawBody) {
+  if (rawBody == null) return {};
+  if (typeof rawBody === 'object') return rawBody;
+  if (typeof rawBody === 'string') {
+    const trimmed = rawBody.trim();
+    if (!trimmed) return {};
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
       try {
-        bodyObj = Object.fromEntries(new URLSearchParams(req.body));
-      } catch (e) {}
+        const parsed = JSON.parse(trimmed);
+        if (parsed && typeof parsed === 'object') return parsed;
+      } catch {}
     }
-
-    const source = { ...req.query, ...bodyObj };
-    const rawId = source.id || source.deviceid || source.deviceId;
-    const rawLat = source.lat || source.latitude;
-    const rawLon = source.lon || source.longitude || source.lng;
-
-    if (!rawId || rawLat == null || rawLon == null) {
-      return res.status(400).send('Missing id, lat, or lon parameter');
-    }
-
-    const lat = parseFloat(rawLat);
-    const lon = parseFloat(rawLon);
-    if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
-      return res.status(400).send('Invalid latitude/longitude coordinates');
-    }
-
-    // Resolve Rider by BIB, traccar_device_id, or ID (with multi-event support)
-    const rawEventId = source.event_id || source.event || req.query.event_id || req.query.event;
-    let targetEventId = rawEventId ? Number(rawEventId) : null;
-    let devStr = String(rawId).trim();
-
-    // Check for composite format: {eventId}-{bib} or E{eventId}-{bib}
-    const compositeMatch = /^E?(\d+)[-_:](.+)$/i.exec(devStr);
-    if (compositeMatch) {
-      if (!targetEventId) targetEventId = Number(compositeMatch[1]);
-      devStr = compositeMatch[2].trim();
-    }
-
-    const cleanDev = devStr.replace(/^BIB-?/i, '').trim();
-    const strippedZero = cleanDev.replace(/^0+/, '') || '0';
-    const pad3 = cleanDev.padStart(3, '0');
-    const pad4 = cleanDev.padStart(4, '0');
-
-    let rider = null;
     try {
-      if (targetEventId && Number.isInteger(targetEventId)) {
-        // Scoped lookup strictly to specified event
-        rider = findRiderByEventStmt.get(
-          targetEventId,
-          cleanDev,
-          devStr,
-          `BIB-${cleanDev}`,
-          strippedZero,
-          pad3,
-          pad4,
-          Number(cleanDev) || 0,
-          Number(cleanDev) || 0
-        );
-      } else {
-        // Fallback: check active events first, then newest
-        rider = findRiderGlobalStmt.get(
-          cleanDev,
-          devStr,
-          `BIB-${cleanDev}`,
-          strippedZero,
-          pad3,
-          pad4,
-          Number(cleanDev) || 0,
-          Number(cleanDev) || 0
-        );
+      return Object.fromEntries(new URLSearchParams(trimmed));
+    } catch {}
+  }
+  return {};
+}
+
+function buildNormalizedEntry(item, sharedQuery, fallbackId, fallbackEventId) {
+  if (!item || typeof item !== 'object') return null;
+
+  // Traccar Client v9+ sends { device_id, location: { timestamp, coords: { latitude, longitude, accuracy, speed }, battery: { level } } }
+  const loc = item.location && typeof item.location === 'object' && !Array.isArray(item.location)
+    ? item.location
+    : (item.coords && typeof item.coords === 'object' ? item : null);
+  const coords = loc && loc.coords && typeof loc.coords === 'object' ? loc.coords : null;
+  const isModernJson = Boolean(coords);
+
+  const rawId = item.id || item.deviceid || item.deviceId || item.device_id || fallbackId;
+  const rawLat = coords ? coords.latitude : (item.lat ?? item.latitude);
+  const rawLon = coords ? coords.longitude : (item.lon ?? item.longitude ?? item.lng);
+  const rawEventId = item.event_id || item.event || fallbackEventId;
+
+  const accuracySource = coords
+    ? { ...item, accuracy: coords.accuracy ?? item.accuracy ?? item.acc ?? item.hdop }
+    : item;
+
+  const rawSpeed = coords && coords.speed != null
+    ? coords.speed
+    : (loc && loc.speed != null ? loc.speed : (item.speed ?? sharedQuery.speed));
+
+  const jsonBattObj = loc && loc.battery && typeof loc.battery === 'object'
+    ? loc.battery
+    : (item.battery && typeof item.battery === 'object' ? item.battery : null);
+  const rawBatt = jsonBattObj && jsonBattObj.level != null
+    ? jsonBattObj.level
+    : (item.batt ?? (typeof item.battery !== 'object' ? item.battery : null) ?? sharedQuery.batt);
+
+  const timestamp = (loc && (loc.timestamp || loc.time)) || item.timestamp || item.time || sharedQuery.timestamp || sharedQuery.time;
+
+  return {
+    rawId,
+    rawLat,
+    rawLon,
+    rawEventId,
+    accuracy: ingest.extractAccuracy(accuracySource),
+    rawSpeed,
+    rawBatt,
+    battIsRatio: Boolean(jsonBattObj && jsonBattObj.level != null),
+    isModernJson,
+    timestamp
+  };
+}
+
+function extractPayloadEntries(req) {
+  const query = req.query || {};
+  const parsedBody = parseRequestBody(req.body);
+
+  if (Array.isArray(parsedBody)) {
+    return parsedBody
+      .map(item => buildNormalizedEntry(item, query, query.id || query.deviceid || query.deviceId || query.device_id, query.event_id || query.event))
+      .filter(Boolean);
+  }
+
+  const sharedId = parsedBody.id || parsedBody.deviceid || parsedBody.deviceId || parsedBody.device_id || query.id || query.deviceid || query.deviceId || query.device_id;
+  const sharedEventId = parsedBody.event_id || parsedBody.event || query.event_id || query.event;
+
+  const batchList = Array.isArray(parsedBody.locations)
+    ? parsedBody.locations
+    : (Array.isArray(parsedBody.location) ? parsedBody.location : null);
+  if (batchList) {
+    return batchList
+      .map(locItem => buildNormalizedEntry(
+        (locItem && locItem.coords) ? { ...parsedBody, location: locItem } : { ...parsedBody, ...locItem },
+        query,
+        sharedId,
+        sharedEventId
+      ))
+      .filter(Boolean);
+  }
+
+  const merged = { ...query, ...parsedBody };
+  const single = buildNormalizedEntry(merged, query, sharedId, sharedEventId);
+  return single ? [single] : [];
+}
+
+function resolveRider(rawId, rawEventId) {
+  let targetEventId = rawEventId ? Number(rawEventId) : null;
+  let devStr = String(rawId).trim();
+
+  // Support composite format: {eventId}-{bib} or E{eventId}-{bib}
+  const compositeMatch = /^E?(\d+)[-_:](.+)$/i.exec(devStr);
+  if (compositeMatch) {
+    if (!targetEventId) targetEventId = Number(compositeMatch[1]);
+    devStr = compositeMatch[2].trim();
+  }
+
+  const cleanDev = devStr.replace(/^BIB-?/i, '').trim();
+  const strippedZero = cleanDev.replace(/^0+/, '') || '0';
+  const pad3 = cleanDev.padStart(3, '0');
+  const pad4 = cleanDev.padStart(4, '0');
+
+  let rider = null;
+  try {
+    if (targetEventId && Number.isInteger(targetEventId)) {
+      rider = findRiderByEventStmt.get(
+        targetEventId,
+        cleanDev,
+        devStr,
+        `BIB-${cleanDev}`,
+        strippedZero,
+        pad3,
+        pad4,
+        Number(cleanDev) || 0,
+        Number(cleanDev) || 0
+      );
+    } else {
+      rider = findRiderGlobalStmt.get(
+        cleanDev,
+        devStr,
+        `BIB-${cleanDev}`,
+        strippedZero,
+        pad3,
+        pad4,
+        Number(cleanDev) || 0,
+        Number(cleanDev) || 0
+      );
+    }
+  } catch (e) {
+    console.warn('[OsmAnd API] Error querying rider:', e.message);
+  }
+
+  if (!rider) {
+    try {
+      const allRiders = getAllRidersStmt.all();
+      if (allRiders && allRiders.length === 1) {
+        rider = allRiders[0];
       }
-    } catch (e) {
-      console.warn('[OsmAnd API] Error querying rider:', e.message);
-    }
+    } catch {}
+  }
 
-    // If still not found, check if there's only 1 rider in the system (testing convenience)
-    if (!rider) {
-      try {
-        const allRiders = getAllRidersStmt.all();
-        if (allRiders && allRiders.length === 1) {
-          rider = allRiders[0];
-        }
-      } catch (e) {}
-    }
+  return { rider, devStr };
+}
 
-    if (!rider) {
-      console.warn(`[OsmAnd API] Telemetry received for unregistered device ID: "${devStr}"`);
-      // Return 200 OK so Traccar Client does not flood retries or drain battery
-      return res.status(200).send('OK (Rider not found)');
-    }
+function normalizeSpeedKmh(rawSpeed, isModernJson) {
+  const num = parseFloat(rawSpeed ?? 0);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  if (isModernJson) {
+    return Math.round(num * 3.6 * 10) / 10;
+  }
+  return num > 70 ? num : Math.round(num * 1.852 * 10) / 10;
+}
 
-    // Throttle writes per rider: minimum interval between records (default 1000ms)
-    const now = Date.now();
-    const prev = lastCoords.get(rider.id);
-    if (prev && now - prev.lastTime < ingest.MIN_WRITE_INTERVAL_MS) {
-      return res.status(200).send('OK (Throttled)');
-    }
+function normalizeBatteryPct(rawBatt, battIsRatio) {
+  if (rawBatt == null || rawBatt === '') return null;
+  const num = Number(rawBatt);
+  if (!Number.isFinite(num) || num < 0) return null;
+  if (battIsRatio && num <= 1) {
+    return Math.round(num * 100);
+  }
+  return Math.round(num);
+}
 
-    // GPS accuracy gate: buang fix yang melenceng terlalu jauh agar peta & jarak bersih.
-    const accuracy = ingest.extractAccuracy(source);
-    if (!ingest.isAccuracyAcceptable(accuracy)) {
-      return res.status(200).send('OK (Low Accuracy)');
-    }
+function ingestPoint(entry, isBatchSubsequent) {
+  const { rawId, rawLat, rawLon, rawEventId, accuracy, rawSpeed, rawBatt, battIsRatio, isModernJson, timestamp } = entry;
+  if (!rawId || rawLat == null || rawLon == null) {
+    return { httpStatus: 400, message: 'Missing id, lat, or lon parameter' };
+  }
 
-    // Timestamp dinormalisasi (epoch detik / milidetik / ISO string)
-    const recordedAt = ingest.normalizeTimestamp(
-      source.timestamp || source.time,
-      new Date(now).toISOString()
-    );
-    const timeMs = new Date(recordedAt).getTime();
+  const lat = parseFloat(rawLat);
+  const lon = parseFloat(rawLon);
+  if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+    return { httpStatus: 400, message: 'Invalid latitude/longitude coordinates' };
+  }
 
-    // Speed tetap dibaca untuk kompatibilitas data lama; tidak dipakai untuk idle.
-    const rawSpeed = parseFloat(source.speed || 0);
-    const speedKmh = rawSpeed > 70 ? rawSpeed : Math.round(rawSpeed * 1.852 * 10) / 10;
+  const { rider, devStr } = resolveRider(rawId, rawEventId);
+  if (!rider) {
+    console.warn(`[OsmAnd API] Telemetry received for unregistered device ID: "${devStr}"`);
+    // Return 200 OK so Traccar Client does not flood retries or drain battery
+    return { httpStatus: 200, message: 'OK (Rider not found)' };
+  }
 
-    // Battery percentage
-    const rawBatt = source.batt || source.battery;
-    const battPct = rawBatt != null ? Math.round(Number(rawBatt)) : null;
+  const now = Date.now();
+  const prev = lastCoords.get(rider.id);
+  if (!isBatchSubsequent && prev && now - prev.lastTime < ingest.MIN_WRITE_INTERVAL_MS) {
+    return { httpStatus: 200, message: 'OK (Throttled)' };
+  }
 
-    // Titik pembanding: cache memori, atau baris terakhir di DB (setelah restart).
-    let base = prev;
-    if (!base) {
-      try {
-        const lastRow = getLastPositionByRiderStmt.get(rider.id);
-        if (lastRow) {
-          base = {
-            lat: Number(lastRow.latitude),
-            lon: Number(lastRow.longitude),
-            totalKm: Number(lastRow.distance_km) || 0,
-            timeMs: new Date(lastRow.recorded_at).getTime()
-          };
-        }
-      } catch (e) {
-        base = null;
+  if (!ingest.isAccuracyAcceptable(accuracy)) {
+    return { httpStatus: 200, message: 'OK (Low Accuracy)' };
+  }
+
+  const recordedAt = ingest.normalizeTimestamp(timestamp, new Date(now).toISOString());
+  const timeMs = new Date(recordedAt).getTime();
+
+  let base = prev;
+  if (!base) {
+    try {
+      const lastRow = getLastPositionByRiderStmt.get(rider.id);
+      if (lastRow) {
+        base = {
+          lat: Number(lastRow.latitude),
+          lon: Number(lastRow.longitude),
+          totalKm: Number(lastRow.distance_km) || 0,
+          timeMs: new Date(lastRow.recorded_at).getTime()
+        };
       }
+    } catch {
+      base = null;
     }
+  }
 
-    const prepared = ingest.preparePosition(base, {
-      lat,
-      lon,
-      accuracy,
-      recordedAt,
-      timeMs
-    }, {
-      allowGapReset: true,
-      role: rider.role
-    });
+  const prepared = ingest.preparePosition(base, {
+    lat,
+    lon,
+    accuracy,
+    recordedAt,
+    timeMs
+  }, {
+    allowGapReset: true,
+    role: rider.role
+  });
 
-    // Titik ditolak (waktu mundur, gap terlalu besar, atau lompatan mustahil).
-    // Kembalikan 200 agar Traccar Client tidak melakukan retry yang menguras baterai.
-    if (!prepared) {
-      return res.status(200).send('OK (Rejected)');
-    }
+  if (!prepared) {
+    return { httpStatus: 200, message: 'OK (Rejected)' };
+  }
 
-    const totalDistKm = prepared.distance_km;
+  const speedKmh = normalizeSpeedKmh(rawSpeed, isModernJson);
+  const battPct = normalizeBatteryPct(rawBatt, battIsRatio);
+  const totalDistKm = prepared.distance_km;
 
-    // Simpan ke cache memori sebagai titik valid terakhir
-    lastCoords.set(rider.id, { lat, lon, totalKm: totalDistKm, lastTime: now, timeMs });
+  lastCoords.set(rider.id, { lat, lon, totalKm: totalDistKm, lastTime: now, timeMs });
 
-    // 1. Record in position_history
-    db.recordPositionHistory.run({
-      event_id:    rider.event_id,
+  db.recordPositionHistory.run({
+    event_id:    rider.event_id,
+    rider_id:    rider.id,
+    latitude:    prepared.latitude,
+    longitude:   prepared.longitude,
+    speed:       speedKmh,
+    distance_km: prepared.distance_km,
+    recorded_at: prepared.recorded_at,
+    accuracy:    prepared.accuracy,
+    moved_m:     prepared.moved_m,
+    is_idle:     prepared.is_idle
+  });
+
+  if (typeof wsBroadcastFn === 'function') {
+    const devId = rider.traccar_device_id || (rider.bib ? Number(rider.bib) : rider.id) || rider.id;
+    const wsPosition = {
+      deviceId:    devId,
       rider_id:    rider.id,
+      event_id:    rider.event_id,
       latitude:    prepared.latitude,
       longitude:   prepared.longitude,
       speed:       speedKmh,
+      isKmh:       true,
       distance_km: prepared.distance_km,
-      recorded_at: prepared.recorded_at,
-      accuracy:    prepared.accuracy,
       moved_m:     prepared.moved_m,
-      is_idle:     prepared.is_idle
-    });
+      is_idle:     prepared.is_idle,
+      fixTime:     prepared.recorded_at,
+      attributes:  battPct != null ? { batteryLevel: battPct } : {}
+    };
+    wsBroadcastFn(JSON.stringify({ positions: [wsPosition] }), rider.event_id);
+  }
 
-    // 2. Broadcast via WebSocket to all spectators on Live Map
-    if (typeof wsBroadcastFn === 'function') {
-      const devId = rider.traccar_device_id || (rider.bib ? Number(rider.bib) : rider.id) || rider.id;
-      const wsPosition = {
-        deviceId:    devId,
-        rider_id:    rider.id,
-        event_id:    rider.event_id,
-        latitude:    prepared.latitude,
-        longitude:   prepared.longitude,
-        speed:       speedKmh,
-        isKmh:       true,
-        distance_km: prepared.distance_km,
-        moved_m:     prepared.moved_m,
-        is_idle:     prepared.is_idle,
-        fixTime:     prepared.recorded_at,
-        attributes:  battPct != null ? { batteryLevel: battPct } : {}
-      };
-      wsBroadcastFn(JSON.stringify({ positions: [wsPosition] }), rider.event_id);
+  return { httpStatus: 200, message: 'OK' };
+}
+
+/**
+ * Universal OsmAnd / Traccar Client Protocol Handler
+ * Accepts GET and POST from both legacy OsmAnd query/form builds and
+ * modern Traccar Client v9+ JSON payloads ({ device_id, location: { coords } }).
+ */
+async function handleOsmandPosition(req, res) {
+  try {
+    const entries = extractPayloadEntries(req);
+    if (!entries.length) {
+      return res.status(400).send('Missing id, lat, or lon parameter');
     }
 
-    // Standard OsmAnd response: HTTP 200 with text "OK"
+    if (entries.length === 1) {
+      const outcome = ingestPoint(entries[0], false);
+      return res.status(outcome.httpStatus).send(outcome.message);
+    }
+
+    // Batch flush (Traccar Client buffered points): process oldest-to-newest
+    const indexed = entries.map((entry, idx) => ({
+      entry,
+      idx,
+      ms: entry.timestamp ? new Date(ingest.normalizeTimestamp(entry.timestamp)).getTime() : idx
+    }));
+    indexed.sort((a, b) => a.ms - b.ms || a.idx - b.idx);
+
+    let acceptedCount = 0;
+    let firstError = null;
+    for (let i = 0; i < indexed.length; i++) {
+      const outcome = ingestPoint(indexed[i].entry, i > 0);
+      if (outcome.httpStatus === 200 && outcome.message === 'OK') {
+        acceptedCount += 1;
+      } else if (outcome.httpStatus >= 400 && !firstError) {
+        firstError = outcome;
+      }
+    }
+
+    if (acceptedCount > 0) {
+      return res.status(200).send('OK');
+    }
+    if (firstError) {
+      return res.status(firstError.httpStatus).send(firstError.message);
+    }
     return res.status(200).send('OK');
   } catch (err) {
     console.error('[OsmAnd API] Error processing telemetry:', err);
