@@ -18,7 +18,7 @@ Implementasi standar **3-2-1-1-0** untuk melindungi data produksi CycloPon (`cyc
    - **Object Lock: Enabled** (Default Retention: **Compliance Mode**, misal **30 days**).
 3. Buat **Application Key** khusus untuk VPS Sumopod:
    - Batasi hanya ke bucket `cyclopon-backups-worm`.
-   - Beri izin **Write-Only** (`writeFiles`, tanpa `deleteFiles`) agar VPS tidak pernah bisa menghapus data di cloud.
+   - Beri izin **Read and Write** *(diperlukan oleh `rclone` untuk mengecek header file; file tetap aman dari penghapusan karena bucket sudah dikunci dengan **Object Lock / Compliance Mode**)*.
 
 ---
 
