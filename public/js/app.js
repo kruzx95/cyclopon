@@ -192,7 +192,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Official Event Results & Brevet Certificate ──
   Router.register('/events/:id/results', async (params) => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/pages/event-results.js?v=97'],
+      ['/js/lib/utils.js', '/js/pages/event-results.js?v=98'],
       ['/css/results.css?v=88']
     );
     renderEventResults(params);

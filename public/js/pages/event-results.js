@@ -264,9 +264,9 @@ async function renderEventResults(params) {
                         <span class="badge-status ${r.status === 'FINISHER' ? 'badge-finisher' : r.status === 'OVER_COT' ? 'badge-over-cot' : r.status === 'IN_PROGRESS' ? 'badge-in-progress' : 'badge-dnf'}">
                           ${r.status === 'FINISHER' ? '● FINISHER' : r.status === 'OVER_COT' ? '▲ OVER COT' : r.status === 'IN_PROGRESS' ? '● DALAM PERJALANAN' : '✕ DNF'}
                         </span>
-                        ${r.status_source === 'MANUAL' ? `
+                        ${(r.status_source === 'MANUAL' && r.manual_status_note) ? `
                           <div class="status-manual-note">
-                            ${r.manual_status_note ? escapeHtml(r.manual_status_note) : 'Ditetapkan Panitia'}
+                            ${escapeHtml(r.manual_status_note)}
                           </div>
                         ` : (r.dnf_reason === 'VIRTUAL_COT' ? `
                           <div style="font-size:10.5px;font-weight:800;color:var(--color-red);margin-top:4px;max-width:170px;line-height:1.35">
