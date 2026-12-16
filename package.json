@@ -12,7 +12,8 @@
     "clean:data": "node scripts/clean-demo-data.js",
     "seed:demo": "node scripts/seed-demo.js",
     "simulate": "node scripts/simulate-race.js",
-    "deploy:vps": "node scripts/deploy-runner.js"
+    "deploy:vps": "node scripts/deploy-runner.js",
+    "backup:pull": "node scripts/backup-pull.js"
   },
   "keywords": [],
   "author": "",

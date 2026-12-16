@@ -37,6 +37,8 @@ data/
 # Backups & Archives (dibuat oleh scripts/backup.sh)
 backups/
 *.tar.gz
+*.tar.gz.enc
+*.sha256
 *.tgz
 *.zip
 *.bak
