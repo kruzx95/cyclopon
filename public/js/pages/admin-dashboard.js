@@ -789,7 +789,7 @@ window.logoutAdmin = logoutAdmin;
 
 /* ── Admin Login ── */
 function renderAdminLogin() {
-  loadCss('/css/admin.css?v=96');
+  loadCss('/css/admin.css?v=99');
 
   // Stop any lingering background intervals from dashboard
   stopAdminBackgroundTasks();
@@ -910,7 +910,7 @@ function renderAdminLogin() {
 
 /* ── Admin Dashboard ── */
 async function renderAdminDashboard() {
-  loadCss('/css/admin.css?v=96');
+  loadCss('/css/admin.css?v=99');
 
   // Route guard: check if admin is logged in
   const user = sessionStorage.getItem('adminUser') || localStorage.getItem('adminUser');
