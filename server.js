@@ -65,12 +65,18 @@ app.use('/gpx', requireEventAccess({
 }), express.static(path.join(__dirname, 'public', 'gpx')));
 
 app.use(express.static(path.join(__dirname, 'public'), {
-  maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0,
+  maxAge: 0,
   etag: true,
   setHeaders: (res, filePath) => {
-    if (filePath.endsWith('.html') || path.basename(filePath) === 'sw.js') {
+    const normalized = filePath.replace(/\\/g, '/');
+    const isVendorLib = normalized.includes('/public/js/libs/');
+    if (
+      normalized.endsWith('.html') ||
+      path.basename(normalized) === 'sw.js' ||
+      (!isVendorLib && /\.(css|js)$/i.test(normalized))
+    ) {
       res.setHeader('Cache-Control', 'no-cache');
-    } else if (/\.(css|js|svg|png|jpg|jpeg|gif|webp|woff2|woff|ttf|ico)$/i.test(filePath)) {
+    } else if (/\.(js|svg|png|jpg|jpeg|gif|webp|woff2|woff|ttf|ico)$/i.test(normalized)) {
       res.setHeader('Cache-Control', 'public, max-age=3600, must-revalidate');
     }
   }

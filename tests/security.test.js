@@ -222,6 +222,34 @@ test('Production Security Hardening & Headers', async (t) => {
     assert.equal(winataRes.status, 200);
   });
 
+  await t.test('serves app JS/CSS/SW with no-cache and auto-reloads on SW controller change', async () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+
+    const [appJsRes, cssRes, swRes, iconRes] = await Promise.all([
+      fetch(`${baseUrl}/js/app.js`),
+      fetch(`${baseUrl}/css/global.css`),
+      fetch(`${baseUrl}/sw.js`),
+      fetch(`${baseUrl}/icons/cyclopon-mark.svg`)
+    ]);
+
+    assert.equal(appJsRes.status, 200);
+    assert.equal(appJsRes.headers.get('cache-control'), 'no-cache');
+    assert.equal(cssRes.status, 200);
+    assert.equal(cssRes.headers.get('cache-control'), 'no-cache');
+    assert.equal(swRes.status, 200);
+    assert.equal(swRes.headers.get('cache-control'), 'no-cache');
+    assert.equal(iconRes.status, 200);
+    assert.equal(iconRes.headers.get('cache-control'), 'public, max-age=3600, must-revalidate');
+
+    const indexSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+    assert.match(indexSrc, /hadSwController\s*=\s*!!navigator\.serviceWorker\.controller/);
+    assert.match(indexSrc, /addEventListener\('controllerchange'/);
+
+    const swSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'sw.js'), 'utf8');
+    assert.match(swSrc, /cache:\s*'no-cache'/);
+  });
+
   await t.test('teardown', async () => {
     if (testEventId) {
       db.db.prepare('DELETE FROM events WHERE id = ?').run(testEventId);

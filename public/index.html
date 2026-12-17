@@ -94,9 +94,16 @@
 
   <script src="/js/router.js?v=74"></script>
   <script src="/js/lib/utils.js?v=76"></script>
-  <script src="/js/app.js?v=178"></script>
+  <script src="/js/app.js?v=179"></script>
   <script>
     if ('serviceWorker' in navigator) {
+      const hadSwController = !!navigator.serviceWorker.controller;
+      let swReloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadSwController || swReloading) return;
+        swReloading = true;
+        window.location.reload();
+      });
       navigator.serviceWorker.register('/sw.js')
         .then(reg => {
           reg.update();
