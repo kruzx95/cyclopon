@@ -44,6 +44,13 @@ test('Panduan menu is consolidated into Daftar Event (/register) tabs', async (t
     assert.match(registerJs, /id="regTabPanelForm"[^>]*role="tabpanel"/);
     assert.match(registerJs, /id="regTabPanelGuide"[^>]*role="tabpanel"/);
     assert.match(registerJs, /window\.renderGuidePanel\(/);
+    const panelBlock = registerJs.slice(
+      registerJs.indexOf('<div id="regTabPanelForm"'),
+      registerJs.indexOf('<div id="regTabPanelGuide"')
+    );
+    const openDivs = (panelBlock.match(/<div\b/g) || []).length;
+    const closeDivs = (panelBlock.match(/<\/div>/g) || []).length;
+    assert.equal(openDivs, closeDivs, 'regTabPanelForm must close all its divs before regTabPanelGuide starts');
   });
 
   await t.test('guide.js avoids ID collision with register.js and exports renderGuidePanel', () => {
@@ -123,7 +130,7 @@ test('Panduan menu is consolidated into Daftar Event (/register) tabs', async (t
     // Wrapped selects in register.js every time .form-select-reg is used
     const formSelectCount = (registerJs.match(/class="[^"]*form-select-reg/g) || []).length;
     const regChevronCount = (registerJs.match(/class="reg-select-chevron"[\s\S]*?m6 9 6 6 6-6/g) || []).length;
-    assert.equal(formSelectCount, 4, 'Expected 4 form-select-reg dropdowns in register.js');
+    assert.equal(formSelectCount, 2, 'Expected 2 form-select-reg dropdowns in register.js');
     assert.equal(regChevronCount, formSelectCount, 'Every form-select-reg dropdown in register.js must have a Lucide chevron-down icon');
     // rider-login.js modern-select has Lucide chevron-down SVG
     assert.match(riderLoginJs, /class="select-chevron-icon"[\s\S]*?m6 9 6 6 6-6/);

@@ -175,10 +175,7 @@ test('Community / Group Registration, Status Tracking, Event Import & Dual-QR Fl
     const adminDashJs = fs.readFileSync(path.join(ROOT, 'public/js/pages/admin-dashboard.js'), 'utf8');
     const appJs = fs.readFileSync(path.join(ROOT, 'public/js/app.js'), 'utf8');
 
-    assert.match(registerJs, /id="btnModeGroup"/);
-    assert.match(registerJs, /id="groupRegForm"/);
-    assert.match(registerJs, /id="groupStatusSection"/);
-    assert.match(registerJs, /Status Pendaftaran Grup/);
+    assert.equal(/id="btnModeGroup"|id="groupRegForm"/.test(registerJs), false, 'register.js should no longer expose group registration tab');
 
     assert.equal(/—/.test(adminGroupsJs), false, 'admin-groups.js must not contain em dashes (R-02)');
     assert.match(adminGroupsJs, /1\. QR Login Aplikasi/);

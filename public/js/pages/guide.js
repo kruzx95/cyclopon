@@ -14,8 +14,8 @@ function buildGuideContentHtml(traccarServerUrl, options = {}) {
         Buka tab <strong>"Pendaftaran &amp; Roster"</strong> di atas untuk mendapatkan nomor BIB dan mengonfigurasi GPS Traccar di ponsel secara otomatis dalam 1 klik.
       </p>
       <div class="guide-hero-meta">
-        <span class="guide-meta-chip">Live Tracking (10s/30s)</span>
-        <span class="guide-meta-chip">1-Klik Daftar &amp; Traccar</span>
+        <span class="guide-meta-chip">Live Tracking (45s/30s/15s)</span>
+        <span class="guide-meta-chip">Auto-Login Daftar &amp; Traccar</span>
         <span class="guide-meta-chip">Cockpit HUD</span>
         <span class="guide-meta-chip">Solusi Cepat</span>
       </div>
@@ -44,8 +44,8 @@ function buildGuideContentHtml(traccarServerUrl, options = {}) {
         Cukup klik tombol <strong>"DAFTAR"</strong> di header atas untuk mendapatkan nomor BIB dan mengonfigurasi GPS Traccar di ponsel secara otomatis dalam 1 klik.
       </p>
       <div class="guide-hero-meta">
-        <span class="guide-meta-chip">Live Tracking (10s/30s)</span>
-        <span class="guide-meta-chip">1-Klik Daftar &amp; Traccar</span>
+        <span class="guide-meta-chip">Live Tracking (45s/30s/15s)</span>
+        <span class="guide-meta-chip">Auto-Login Daftar &amp; Traccar</span>
         <span class="guide-meta-chip">Cockpit HUD</span>
         <span class="guide-meta-chip">Solusi Cepat</span>
       </div>
@@ -70,6 +70,10 @@ function buildGuideContentHtml(traccarServerUrl, options = {}) {
   const openRegStepAction = embedded
     ? `<button type="button" class="btn-callout-action" style="margin-top:auto" data-guide-action="open-register"><span>Menuju Formulir Pendaftaran</span></button>`
     : `<a href="/register" data-link class="btn-callout-action" style="margin-top:auto"><span>Menuju Formulir Pendaftaran</span></a>`;
+
+  const openRosterAction = embedded
+    ? `<button type="button" id="btnGuideOpenRoster" class="btn-callout-action" style="margin-top:auto" data-guide-action="open-register"><span>Buka Pendaftaran &amp; Roster</span></button>`
+    : `<a href="/" id="btnGuideOpenRoster" data-link class="btn-callout-action" style="margin-top:auto"><span>Lihat Event Aktif di Beranda</span></a>`;
 
   const bab2Subtitle = embedded
     ? `Tidak perlu mengetik konfigurasi manual! Cukup buka tab <strong>"Pendaftaran &amp; Roster"</strong>, nomor BIB terbit otomatis, dan Traccar langsung terkonfigurasi dalam 1 klik.`
@@ -141,7 +145,7 @@ function buildGuideContentHtml(traccarServerUrl, options = {}) {
             <span class="guide-pipeline-badge">1</span>
             <div class="guide-pipeline-title">Smartphone Rider</div>
             <div class="guide-pipeline-desc">
-              Traccar Client memancarkan koordinat via HTTP port <code>5055</code> tiap <strong>10s</strong> (balap) atau <strong>30s</strong> (ultra).
+              Traccar Client memancarkan koordinat via HTTPS (<code>/api/osmand</code>) tiap <strong>45s</strong> (standar), <strong>30s</strong> (sedang), atau <strong>15s</strong> (sprint).
             </div>
           </div>
 
@@ -185,10 +189,10 @@ function buildGuideContentHtml(traccarServerUrl, options = {}) {
 
         <div class="guide-step-card primary-step">
           <div class="step-card-num">INTERVAL &amp; KETENTUAN MURNI</div>
-          <div class="step-card-title">Pilihan Interval Waktu (10s vs 30s)</div>
+          <div class="step-card-title">Pilihan Interval Waktu (45s / 30s / 15s)</div>
           <ul class="step-checklist">
-            <li><strong>Interval 10 Detik:</strong> Sangat responsif. Cocok untuk criterium, road race, dan segmen tanjakan pendek.</li>
-            <li><strong>Interval 30 Detik:</strong> Sangat hemat baterai. Sangat direkomendasikan untuk event ultra-cycling (200km–1200km).</li>
+            <li><strong>Interval 45 Detik (Disarankan):</strong> Standar endurance yang paling hemat baterai untuk event jarak jauh.</li>
+            <li><strong>Interval 30s / 15s:</strong> Pembaruan lebih rapat untuk segmen road race, criterium, atau tanjakan cepat.</li>
             <li><strong>Distance: Wajib 0 meter</strong> agar transmisi posisi murni berdasarkan waktu detik dan tidak tertahan saat rider pelan.</li>
             <li><strong>Tanpa Metrik Speed:</strong> Kecepatan seketika ditiadakan demi fokus pada akurasi jarak tempuh (KM) &amp; profil elevasi.</li>
           </ul>
@@ -242,7 +246,7 @@ function buildGuideContentHtml(traccarServerUrl, options = {}) {
             <li>${bab2Step1Lead}</li>
             <li><strong>Nama &amp; WhatsApp:</strong> Masukkan nama lengkap dan nomor WhatsApp Anda.</li>
             <li><strong>PIN Akun:</strong> 4 digit terakhir nomor WA otomatis menjadi PIN akses Cockpit Anda.</li>
-            <li><strong>Nomor BIB:</strong> Sistem otomatis menerbitkan nomor BIB resmi Anda di lintasan.</li>
+            <li><strong>Langsung Login Otomatis:</strong> Setelah daftar, akun langsung aktif di browser (cukup klik <strong>Masuk ke Rider Hub</strong>) tanpa perlu daftar ulang.</li>
           </ul>
           ${openRegStepAction}
         </div>
@@ -256,8 +260,8 @@ function buildGuideContentHtml(traccarServerUrl, options = {}) {
           <ul class="step-checklist">
             <li>Tekan tombol hijau besar: <strong>"Buka &amp; Setting Otomatis di Traccar Client"</strong>.</li>
             <li>Aplikasi Traccar Client di ponsel otomatis terbuka.</li>
-            <li><strong>Server URL, nomor BIB, interval (30s/10s), distance 0, dan offline buffering OTOMATIS TERISI</strong> tanpa perlu mengetik satu huruf pun!</li>
-            <li><em>(Jika mendaftar via laptop/PC, cukup scan QR Code dari aplikasi kamera ponsel).</em></li>
+            <li><strong>Server URL, nomor BIB, interval (45s/30s/15s), distance 0, dan offline buffering OTOMATIS TERISI</strong> tanpa perlu mengetik satu huruf pun.</li>
+            <li><em>(Jika mendaftar via laptop/PC, cukup scan QR Code dari aplikasi Traccar Client ponsel).</em></li>
           </ul>
         </div>
 
@@ -277,15 +281,13 @@ function buildGuideContentHtml(traccarServerUrl, options = {}) {
 
         <div class="guide-step-card">
           <div class="step-card-num">RUTE &amp; POS KONTROL</div>
-          <div class="step-card-title">Unduh Rute GPX &amp; Pos Checkpoint (CP)</div>
+          <div class="step-card-title">Unduh Rute GPX &amp; Check-In Pos (CP)</div>
           <ul class="step-checklist">
             <li><strong>Unduh GPX Resmi:</strong> Masukkan file rute resmi <code>.gpx</code> ke cyclocomp sepeda Anda (Garmin, Wahoo, Bryton) untuk navigasi belokan.</li>
-            <li><strong>Pos Checkpoint:</strong> Periksa kilometer tiap pos kontrol dan batas waktu Cut-Off Time (COT) agar tidak terkena diskualifikasi DNF.</li>
-            <li><strong>Pantau Roster:</strong> Pantau peleton seluruh peserta yang terdaftar pada tab Roster event.</li>
+            <li><strong>Start, Checkpoint &amp; Finish:</strong> Lakukan scan QR pos (atau catat manual panitia) sesuai batas waktu Cut-Off Time (COT) agar tercatat resmi.</li>
+            <li><strong>Pantau Roster:</strong> Cek daftar peserta terdaftar pada event aktif yang Anda ikuti.</li>
           </ul>
-          <a href="/events/1" id="btnGuideOpenRoster" data-link class="btn-callout-action" style="margin-top:auto">
-            <span>Buka Rute &amp; Roster Event</span>
-          </a>
+          ${openRosterAction}
         </div>
       </div>
 
@@ -312,7 +314,7 @@ function buildGuideContentHtml(traccarServerUrl, options = {}) {
           </div>
           <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:10px">
             <span style="font-size:10.5px;font-weight:800;color:#64748B">INTERVAL &amp; DISTANCE:</span>
-            <div style="font-size:12px;color:#0D1117;margin-top:4px">Interval: <code>10s</code> / <code>30s</code> · Distance: <code>0m</code></div>
+            <div style="font-size:12px;color:#0D1117;margin-top:4px">Interval: <code>45s</code> / <code>30s</code> / <code>15s</code> · Distance: <code>0m</code></div>
           </div>
           <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:10px">
             <span style="font-size:10.5px;font-weight:800;color:#64748B">BUFFERING:</span>
@@ -405,13 +407,10 @@ function buildGuideContentHtml(traccarServerUrl, options = {}) {
       <div class="guide-faq-grid">
         <div class="guide-faq-card">
           <div class="guide-faq-q">
-            <span>Marker saya tidak bergerak atau diam di peta, apa solusinya?</span>
+            <span>Apa bedanya status Diam dan Blank Spot di Live Map?</span>
           </div>
           <p class="guide-faq-a">
-            <strong>1.</strong> Pastikan saklar <em>Continuous tracking</em> di Traccar berstatus <code>Service started</code>.<br>
-            <strong>2.</strong> Buka izin lokasi aplikasi di Android, pilih <strong>"Allow all the time"</strong>.<br>
-            <strong>3.</strong> Pastikan <em>Device identifier</em> sesuai dengan nomor BIB resmi Anda.<br>
-            <strong>4.</strong> Matikan Battery Saver (mode hemat baterai ekstrem) khusus aplikasi Traccar.
+            <strong>Diam</strong> berarti GPS terhubung normal namun posisi rider sedang berhenti (istirahat/check-in). <strong>Blank Spot</strong> muncul jika tidak ada pembaruan koordinat &gt;5 menit: cek saklar <em>Continuous tracking</em> (<code>Service started</code>), izin lokasi <strong>"Allow all the time"</strong>, <em>Device identifier</em> sesuai BIB, dan matikan Battery Saver.
           </p>
         </div>
 
@@ -420,7 +419,7 @@ function buildGuideContentHtml(traccarServerUrl, options = {}) {
             <span>Bagaimana cara menghemat baterai HP untuk gowes ultra (200km–1200km)?</span>
           </div>
           <p class="guide-faq-a">
-            <strong>1.</strong> Set <strong>Interval: 30 detik</strong> di Traccar Client (hemat hingga 70%).<br>
+            <strong>1.</strong> Set <strong>Interval: 45 detik</strong> (atau 30 detik) di Traccar Client.<br>
             <strong>2.</strong> Matikan layar HP sepenuhnya dan simpan ponsel di saku jersey.<br>
             <strong>3.</strong> Bawa powerbank kecil (5.000–10.000 mAh) di top-tube bag untuk pengisian daya.
           </p>
@@ -450,6 +449,15 @@ function buildGuideContentHtml(traccarServerUrl, options = {}) {
           </div>
           <p class="guide-faq-a">
             Sweeper virtual melaju di rute GPX sesuai batas waktu finish resmi. Rider harus selalu berada di <em>depan</em> sweeper agar terhindar dari batas waktu DNF.
+          </p>
+        </div>
+
+        <div class="guide-faq-card">
+          <div class="guide-faq-q">
+            <span>Bagaimana Waktu Tempuh Resmi &amp; status Finisher ditentukan?</span>
+          </div>
+          <p class="guide-faq-a">
+            <strong>Waktu Tempuh Resmi</strong> dihitung hanya pada hari-H event (mulai <code>00:00 WIB</code>) dari titik start hingga akhir, lengkap dengan rincian <em>Waktu Gowes</em> (bergerak) dan <em>Idle</em> (berhenti). Status akhir mengikuti pencapaian checkpoint/rute atau penetapan panitia.
           </p>
         </div>
       </div>
