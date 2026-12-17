@@ -119,6 +119,7 @@ const historyRoutes = require('./routes/history');
 const resultsRoutes = require('./routes/results');
 const adminMetricsRoutes = require('./routes/admin-metrics');
 const adminReportsRoutes = require('./routes/admin-reports');
+const adminBackupsRoutes = require('./routes/admin-backups');
 const osmandRoutes = require('./routes/osmand');
 const ogRoutes = require('./routes/og');
 const alaUltraRoutes = require('./routes/ala-ultra');
@@ -151,6 +152,7 @@ app.use('/api', historyRoutes);
 app.use('/api', resultsRoutes);
 app.use('/api/admin/metrics', adminMetricsRoutes);
 app.use('/api/admin/reports', adminReportsRoutes);
+app.use('/api/admin/backups', adminBackupsRoutes);
 app.use('/api/og', ogRoutes);
 
 // Health check

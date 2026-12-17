@@ -1922,6 +1922,20 @@ input[type="time"].input {
   padding: 10px 14px;
   border: 1px dashed #D1D5DB;
 }
+.backup-action-btn:focus-visible {
+  outline: 2px solid #0D1117;
+  outline-offset: 2px;
+}
+.backup-action-btn:disabled,
+.backup-action-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media (max-width: 768px) {
+  .backup-action-btn {
+    min-height: 44px;
+  }
+}
 
 /* ── Diagnostic Report Modal Viewer ── */
 .report-modal-overlay {

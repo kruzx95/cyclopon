@@ -789,7 +789,7 @@ window.logoutAdmin = logoutAdmin;
 
 /* ── Admin Login ── */
 function renderAdminLogin() {
-  loadCss('/css/admin.css?v=95');
+  loadCss('/css/admin.css?v=96');
 
   // Stop any lingering background intervals from dashboard
   stopAdminBackgroundTasks();
@@ -910,7 +910,7 @@ function renderAdminLogin() {
 
 /* ── Admin Dashboard ── */
 async function renderAdminDashboard() {
-  loadCss('/css/admin.css?v=95');
+  loadCss('/css/admin.css?v=96');
 
   // Route guard: check if admin is logged in
   const user = sessionStorage.getItem('adminUser') || localStorage.getItem('adminUser');
@@ -1156,6 +1156,67 @@ async function renderAdminDashboard() {
               </div>
               <div>
                 <span><strong>Lingkungan:</strong> <span id="diagEnvText">Node.js · SQLite WAL Mode</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-2-1-1-0 Data Backup & Integrity Control Card -->
+        <div class="diagnostic-report-card" id="backupControlCard">
+          <div class="diagnostic-card-header">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <span style="font-family:var(--font-mono);font-size:10px;font-weight:900;color:#4B5563">// DATA SAFETY &amp; BACKUP</span>
+                  <span id="backupStatusBadge" class="diagnostic-badge status-idle">MEMERIKSA STATUS...</span>
+                </div>
+                <h2 style="font-size:15px;font-weight:900;color:#0D1117;text-transform:uppercase;letter-spacing:-0.02em;margin:2px 0 0 0">
+                  Snapshot Database &amp; Aset Event
+                </h2>
+              </div>
+            </div>
+            <div class="diagnostic-header-actions">
+              <button type="button" id="btnRunBackup" class="btn btn-primary backup-action-btn" style="font-size:12px;padding:8px 14px">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
+                <span id="btnRunBackupLabel">Buat Backup Sekarang</span>
+              </button>
+              <button type="button" id="btnDownloadBackup" class="btn btn-outline backup-action-btn" style="font-size:12px;padding:8px 14px" disabled aria-disabled="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                <span id="btnDownloadBackupLabel">Unduh Arsip Terakhir</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="diagnostic-metrics-grid" id="backupMetricsGrid">
+            <div class="diagnostic-metric-item">
+              <div class="diagnostic-metric-lbl">Integritas SQLite</div>
+              <div class="diagnostic-metric-val" id="backupMetricIntegrity">Belum ada</div>
+              <div class="diagnostic-metric-sub" id="backupMetricIntegritySub">Menunggu verifikasi snapshot</div>
+            </div>
+            <div class="diagnostic-metric-item">
+              <div class="diagnostic-metric-lbl">Ukuran &amp; Enkripsi</div>
+              <div class="diagnostic-metric-val" id="backupMetricSize">-</div>
+              <div class="diagnostic-metric-sub" id="backupMetricEncSub">Memeriksa konfigurasi...</div>
+            </div>
+            <div class="diagnostic-metric-item">
+              <div class="diagnostic-metric-lbl">Cloud Backblaze B2</div>
+              <div class="diagnostic-metric-val" id="backupMetricB2">-</div>
+              <div class="diagnostic-metric-sub" id="backupMetricB2Sub">Memeriksa koneksi B2...</div>
+            </div>
+            <div class="diagnostic-metric-item">
+              <div class="diagnostic-metric-lbl">Isi Snapshot</div>
+              <div class="diagnostic-metric-val" id="backupMetricContents">-</div>
+              <div class="diagnostic-metric-sub" id="backupMetricContentsSub">DB, GPX, Uploads, Proofs</div>
+            </div>
+          </div>
+
+          <div class="diagnostic-footer-bar" id="backupFooterBar">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:11.5px;color:#4B5563">
+              <div>
+                <span><strong>Backup Terakhir:</strong> <span id="backupLastTimeText">Memeriksa riwayat backup...</span></span>
+              </div>
+              <div>
+                <span><strong>SHA-256:</strong> <code id="backupShaText" style="font-family:var(--font-mono);color:#0D1117">-</code></span>
               </div>
             </div>
           </div>
@@ -1769,6 +1830,227 @@ async function renderAdminDashboard() {
         return;
       }
       openDiagnosticReportModal(cachedReportData.markdown, cachedReportData.parsed);
+    });
+  }
+
+  // ── 3-2-1-1-0 Panel Backup Controller ──
+  let latestPanelBackupFilename = null;
+
+  function formatBackupBytes(bytes) {
+    const n = Number(bytes || 0);
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function formatBackupTimeWib(iso) {
+    if (!iso) return '-';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '-';
+    return d.toLocaleString('id-ID', {
+      timeZone: 'Asia/Jakarta',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    }) + ' WIB';
+  }
+
+  function applyBackupStatusToUi(data) {
+    const badge = document.getElementById('backupStatusBadge');
+    const integrityEl = document.getElementById('backupMetricIntegrity');
+    const integritySub = document.getElementById('backupMetricIntegritySub');
+    const sizeEl = document.getElementById('backupMetricSize');
+    const encSub = document.getElementById('backupMetricEncSub');
+    const b2El = document.getElementById('backupMetricB2');
+    const b2Sub = document.getElementById('backupMetricB2Sub');
+    const contentsEl = document.getElementById('backupMetricContents');
+    const contentsSub = document.getElementById('backupMetricContentsSub');
+    const lastTimeEl = document.getElementById('backupLastTimeText');
+    const shaEl = document.getElementById('backupShaText');
+    const btnDownload = document.getElementById('btnDownloadBackup');
+
+    const latest = data?.latest || null;
+    latestPanelBackupFilename = latest ? latest.filename : null;
+
+    if (btnDownload) {
+      const canDownload = Boolean(latestPanelBackupFilename);
+      btnDownload.disabled = !canDownload;
+      btnDownload.setAttribute('aria-disabled', canDownload ? 'false' : 'true');
+      btnDownload.title = canDownload
+        ? `Unduh ${latestPanelBackupFilename}`
+        : 'Buat backup terlebih dahulu sebelum mengunduh arsip';
+    }
+
+    if (!latest) {
+      if (badge) {
+        badge.className = 'diagnostic-badge status-idle';
+        badge.textContent = 'BELUM ADA BACKUP PANEL';
+      }
+      if (integrityEl) integrityEl.textContent = 'Belum diuji';
+      if (integritySub) integritySub.textContent = 'Klik "Buat Backup Sekarang"';
+      if (sizeEl) sizeEl.textContent = '-';
+      if (encSub) {
+        encSub.textContent = data?.encryptionConfigured
+          ? 'Enkripsi AES-256 aktif'
+          : 'Arsip .tar.gz standar';
+      }
+      if (b2El) b2El.textContent = data?.b2Configured ? 'SIAP' : 'OFF';
+      if (b2Sub) {
+        b2Sub.textContent = data?.b2Configured
+          ? 'Bucket B2 siap menerima upload'
+          : 'Hanya backup lokal / cron VPS';
+      }
+      if (contentsEl) contentsEl.textContent = '-';
+      if (contentsSub) contentsSub.textContent = 'DB, GPX, Uploads, Proofs';
+      if (lastTimeEl) lastTimeEl.textContent = 'Belum ada backup dari panel. Klik "Buat Backup Sekarang" untuk membuat snapshot.';
+      if (shaEl) shaEl.textContent = '-';
+      return;
+    }
+
+    if (badge) {
+      if (latest.integrityOk) {
+        badge.className = 'diagnostic-badge status-ready';
+        badge.textContent = 'TERVERIFIKASI (0 ERROR)';
+      } else {
+        badge.className = 'diagnostic-badge status-warn';
+        badge.textContent = 'PERLU PERHATIAN';
+      }
+    }
+
+    if (integrityEl) integrityEl.textContent = latest.integrityOk ? 'OK (WAL)' : 'GAGAL';
+    if (integritySub) integritySub.textContent = 'PRAGMA integrity_check lolos';
+    if (sizeEl) sizeEl.textContent = formatBackupBytes(latest.sizeBytes);
+    if (encSub) {
+      encSub.textContent = latest.encrypted
+        ? 'Terenkripsi AES-256 (.enc)'
+        : 'Arsip terkompresi (.tar.gz)';
+    }
+
+    if (b2El) {
+      if (latest.b2Uploaded) {
+        b2El.textContent = 'TERUNGGAH';
+      } else if (latest.b2Error) {
+        b2El.textContent = 'GAGAL UPLOAD';
+      } else {
+        b2El.textContent = data?.b2Configured ? 'SIAP' : 'LOKAL';
+      }
+    }
+    if (b2Sub) {
+      if (latest.b2Uploaded) {
+        b2Sub.textContent = `Bucket: ${latest.b2Bucket || 'Backblaze B2'}`;
+      } else if (latest.b2Error) {
+        b2Sub.textContent = latest.b2Error;
+      } else {
+        b2Sub.textContent = data?.b2Configured
+          ? 'Klik Buat Backup untuk unggah ke B2'
+          : 'Isi B2_KEY_ID di .env untuk upload panel';
+      }
+    }
+
+    const c = latest.counts || {};
+    if (contentsEl) {
+      contentsEl.textContent = `${Number(c.events || 0)} Event · ${Number(c.riders || 0)} Rider`;
+    }
+    if (contentsSub) {
+      const assets = Number(c.dataAssetFiles || 0) + Number(c.gpxFiles || 0) + Number(c.uploadFiles || 0);
+      contentsSub.textContent = `${assets} berkas GPX, Upload, dan Bukti`;
+    }
+
+    if (lastTimeEl) {
+      lastTimeEl.textContent = `${formatBackupTimeWib(latest.createdAt)} (${latest.filename})`;
+    }
+    if (shaEl) {
+      shaEl.textContent = latest.sha256 ? `${latest.sha256.slice(0, 16)}...` : '-';
+      shaEl.title = latest.sha256 || '';
+    }
+  }
+
+  async function fetchBackupStatus() {
+    if (window._isLoggingOut) return;
+    if (!sessionStorage.getItem('adminUser') || window.location.pathname === '/winata') return;
+    try {
+      const res = await fetch('/api/admin/backups/status', { credentials: 'include' });
+      if (window._isLoggingOut) return;
+      if (!res.ok) {
+        const badge = document.getElementById('backupStatusBadge');
+        const lastTimeEl = document.getElementById('backupLastTimeText');
+        if (badge) {
+          badge.className = 'diagnostic-badge status-warn';
+          badge.textContent = 'GAGAL MEMUAT';
+        }
+        if (lastTimeEl) lastTimeEl.textContent = `Gagal membaca status backup (HTTP ${res.status}). Muat ulang halaman.`;
+        return;
+      }
+      const data = await res.json();
+      if (data && data.success) {
+        applyBackupStatusToUi(data);
+      }
+    } catch (e) {
+      const badge = document.getElementById('backupStatusBadge');
+      const lastTimeEl = document.getElementById('backupLastTimeText');
+      if (badge) {
+        badge.className = 'diagnostic-badge status-warn';
+        badge.textContent = 'KONEKSI TERPUTUS';
+      }
+      if (lastTimeEl) lastTimeEl.textContent = 'Tidak dapat terhubung ke server untuk memeriksa status backup.';
+    }
+  }
+
+  fetchBackupStatus();
+
+  const btnRunBackup = document.getElementById('btnRunBackup');
+  const btnRunBackupLabel = document.getElementById('btnRunBackupLabel');
+  if (btnRunBackup) {
+    btnRunBackup.addEventListener('click', async () => {
+      if (btnRunBackup.disabled) return;
+      const badge = document.getElementById('backupStatusBadge');
+      btnRunBackup.disabled = true;
+      btnRunBackup.setAttribute('aria-disabled', 'true');
+      if (btnRunBackupLabel) btnRunBackupLabel.textContent = 'Membuat Snapshot...';
+      if (badge) {
+        badge.className = 'diagnostic-badge status-idle';
+        badge.textContent = 'MEMBUAT SNAPSHOT...';
+      }
+
+      try {
+        const res = await fetch('/api/admin/backups/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include'
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          applyBackupStatusToUi(data);
+          const b2Msg = data.backup?.b2Uploaded ? ' dan diunggah ke Backblaze B2' : '';
+          showToast(`Backup terverifikasi selesai${b2Msg}.`, 'success');
+        } else {
+          showToast(data.error || 'Gagal membuat backup.', 'error');
+          await fetchBackupStatus();
+        }
+      } catch (err) {
+        showToast('Koneksi terputus saat membuat backup.', 'error');
+        await fetchBackupStatus();
+      } finally {
+        btnRunBackup.disabled = false;
+        btnRunBackup.setAttribute('aria-disabled', 'false');
+        if (btnRunBackupLabel) btnRunBackupLabel.textContent = 'Buat Backup Sekarang';
+      }
+    });
+  }
+
+  const btnDownloadBackup = document.getElementById('btnDownloadBackup');
+  if (btnDownloadBackup) {
+    btnDownloadBackup.addEventListener('click', () => {
+      if (!latestPanelBackupFilename || btnDownloadBackup.disabled) return;
+      const link = document.createElement('a');
+      link.href = `/api/admin/backups/download/${encodeURIComponent(latestPanelBackupFilename)}`;
+      link.download = latestPanelBackupFilename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
     });
   }
 
