@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cyclopon-v222';
+const CACHE_NAME = 'cyclopon-v223';
 
 // Core shell assets to cache on install
 const SHELL_ASSETS = [
@@ -200,7 +200,7 @@ self.addEventListener('fetch', event => {
   // Local app assets — network-first (bypass stale HTTP cache on app code), cache fallback, then index.html
   const isAppAsset =
     request.mode === 'navigate' ||
-    (!url.pathname.startsWith('/js/libs/') && /\.(js|css|html)$/i.test(url.pathname));
+    (!url.pathname.startsWith('/js/libs/') && /\.(js|css|html|gpx)$/i.test(url.pathname));
 
   event.respondWith(
     (isAppAsset ? fetch(request, { cache: 'no-cache' }) : fetch(request))

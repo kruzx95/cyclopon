@@ -138,4 +138,20 @@ test('Panduan menu is consolidated into Daftar Event (/register) tabs', async (t
     assert.equal(/\.share-field\s+select\s*\{[^}]*\bbackground\s*:/.test(shareCss), false);
     assert.equal(/\.aau-admin-select-inline\s*\{[^}]*\bbackground\s*:/.test(adminCss), false);
   });
+
+  await t.test('live map groups tight pelotons with spiderfy pill and avoids -0.0 km finisher gaps', () => {
+    const liveMapJs = readRel('public/js/pages/live-map.js');
+    const mapCss = readRel('public/css/map.css');
+    assert.equal(/disableClusteringAtZoom\s*:\s*13/.test(liveMapJs), false);
+    assert.match(liveMapJs, /spiderfyOnMaxZoom:\s*true/);
+    assert.match(liveMapJs, /class="peloton-cluster-pill"/);
+    assert.match(liveMapJs, /clusterGroup\.on\('clusterclick'/);
+    assert.match(liveMapJs, /cluster\.spiderfy\(\)/);
+    assert.match(liveMapJs, /gapVariantClass\s*=\s*'is-finish-gap'/);
+    assert.match(liveMapJs, /gapText\s*=\s*'PELOTON'/);
+    assert.match(mapCss, /\.peloton-cluster-pill\s*\{/);
+    assert.match(mapCss, /\.peloton-tooltip\s*\{/);
+    assert.match(mapCss, /\.leaderboard-gap\.is-finish-gap\s*\{/);
+    assert.match(mapCss, /\.leaderboard-gap\.is-peloton\s*\{/);
+  });
 });

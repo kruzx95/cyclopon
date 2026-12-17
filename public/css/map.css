@@ -1278,6 +1278,14 @@
   color: #16A34A;
   font-weight: 900;
 }
+.leaderboard-gap.is-finish-gap {
+  color: #0F766E;
+  font-weight: 800;
+}
+.leaderboard-gap.is-peloton {
+  color: #1C3E24;
+  font-weight: 800;
+}
 
 /* ── Responsive Adaptations ── */
 @media (max-width: 992px) {
@@ -3304,6 +3312,122 @@
   background: #0D1117;
   color: #FFFFFF;
   border-color: #0D1117;
+}
+
+/* ── Peloton Cluster Pill & Tooltip ── */
+.peloton-cluster-icon {
+  background: transparent;
+  border: none;
+  z-index: 750 !important;
+}
+
+.peloton-cluster-pill {
+  position: relative;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #0D1117;
+  color: #FFFFFF;
+  border: 2px solid #10B981;
+  box-shadow: 0 4px 14px rgba(13, 17, 23, 0.34);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.peloton-cluster-pill:hover {
+  transform: translate(-50%, -54%) scale(1.04);
+  box-shadow: 0 6px 18px rgba(13, 17, 23, 0.42);
+}
+
+.peloton-cluster-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.peloton-cluster-count {
+  letter-spacing: 0.03em;
+}
+
+.peloton-cluster-bib {
+  background: rgba(255, 255, 255, 0.16);
+  color: #E2E8F0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.leaflet-tooltip.peloton-tooltip {
+  background: #0D1117 !important;
+  opacity: 1 !important;
+  border: 1.5px solid #334155 !important;
+  border-radius: 10px !important;
+  color: #F8FAFC !important;
+  padding: 10px 12px !important;
+  box-shadow: 0 10px 28px rgba(13, 17, 23, 0.45) !important;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  line-height: 1.45;
+  z-index: 1200 !important;
+}
+
+.leaflet-tooltip-top.peloton-tooltip::before {
+  border-top-color: #0D1117 !important;
+}
+
+.peloton-tooltip-title {
+  font-weight: 800;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #34D399;
+  margin-bottom: 6px;
+}
+
+.peloton-tooltip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #F8FAFC;
+}
+
+.peloton-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+}
+
+.peloton-tooltip-row > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.peloton-tooltip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.peloton-tooltip-more {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(148, 163, 184, 0.25);
+  font-size: 10.5px;
+  color: #CBD5E1;
 }
 
 

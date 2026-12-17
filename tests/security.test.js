@@ -222,25 +222,37 @@ test('Production Security Hardening & Headers', async (t) => {
     assert.equal(winataRes.status, 200);
   });
 
-  await t.test('serves app JS/CSS/SW with no-cache and auto-reloads on SW controller change', async () => {
+  await t.test('serves app JS/CSS/SW/GPX with no-cache and auto-reloads on SW controller change', async () => {
     const fs = require('node:fs');
     const path = require('node:path');
 
-    const [appJsRes, cssRes, swRes, iconRes] = await Promise.all([
-      fetch(`${baseUrl}/js/app.js`),
-      fetch(`${baseUrl}/css/global.css`),
-      fetch(`${baseUrl}/sw.js`),
-      fetch(`${baseUrl}/icons/cyclopon-mark.svg`)
-    ]);
+    const gpxDir = path.join(__dirname, '..', 'public', 'gpx');
+    fs.mkdirSync(gpxDir, { recursive: true });
+    const tempGpxPath = path.join(gpxDir, `${testEventId}.gpx`);
+    fs.writeFileSync(tempGpxPath, '<?xml version="1.0"?><gpx version="1.1"><trk><trkseg></trkseg></trk></gpx>');
 
-    assert.equal(appJsRes.status, 200);
-    assert.equal(appJsRes.headers.get('cache-control'), 'no-cache');
-    assert.equal(cssRes.status, 200);
-    assert.equal(cssRes.headers.get('cache-control'), 'no-cache');
-    assert.equal(swRes.status, 200);
-    assert.equal(swRes.headers.get('cache-control'), 'no-cache');
-    assert.equal(iconRes.status, 200);
-    assert.equal(iconRes.headers.get('cache-control'), 'public, max-age=3600, must-revalidate');
+    try {
+      const [appJsRes, cssRes, swRes, gpxRes, iconRes] = await Promise.all([
+        fetch(`${baseUrl}/js/app.js`),
+        fetch(`${baseUrl}/css/global.css`),
+        fetch(`${baseUrl}/sw.js`),
+        fetch(`${baseUrl}/gpx/${testEventId}.gpx`),
+        fetch(`${baseUrl}/icons/cyclopon-mark.svg`)
+      ]);
+
+      assert.equal(appJsRes.status, 200);
+      assert.equal(appJsRes.headers.get('cache-control'), 'no-cache');
+      assert.equal(cssRes.status, 200);
+      assert.equal(cssRes.headers.get('cache-control'), 'no-cache');
+      assert.equal(swRes.status, 200);
+      assert.equal(swRes.headers.get('cache-control'), 'no-cache');
+      assert.equal(gpxRes.status, 200);
+      assert.equal(gpxRes.headers.get('cache-control'), 'no-cache');
+      assert.equal(iconRes.status, 200);
+      assert.equal(iconRes.headers.get('cache-control'), 'public, max-age=3600, must-revalidate');
+    } finally {
+      try { fs.unlinkSync(tempGpxPath); } catch {}
+    }
 
     const indexSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
     assert.match(indexSrc, /hadSwController\s*=\s*!!navigator\.serviceWorker\.controller/);
@@ -248,6 +260,7 @@ test('Production Security Hardening & Headers', async (t) => {
 
     const swSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'sw.js'), 'utf8');
     assert.match(swSrc, /cache:\s*'no-cache'/);
+    assert.match(swSrc, /gpx/);
   });
 
   await t.test('teardown', async () => {

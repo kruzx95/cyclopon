@@ -1494,25 +1494,100 @@ async function renderLiveMap(params) {
     }, 120);
   });
 
-  // ── Marker cluster group (Lower threshold so riders stay visible on active zoom) ──
+  // ── Marker cluster group (Peloton pill + Spiderfy at close zoom so packed riders never overlap) ──
   const clusterGroup = L.markerClusterGroup({
-    maxClusterRadius: 25,
-    disableClusteringAtZoom: 13,
+    maxClusterRadius: 42,
+    spiderfyOnMaxZoom: true,
+    spiderfyDistanceMultiplier: 2.6,
+    spiderLegPolylineOptions: { weight: 2, color: '#1C3E24', opacity: 0.75, dashArray: '4 4' },
+    showCoverageOnHover: false,
+    zoomToBoundsOnClick: false,
     iconCreateFunction: cluster => {
-      const n = cluster.getChildCount();
+      const children = cluster.getAllChildMarkers();
+      const n = children.length;
+      const metas = children.map(m => m._pelotonMeta).filter(Boolean);
+      metas.sort((a, b) => {
+        const numA = parseInt(a.bib.replace(/\D/g, ''), 10);
+        const numB = parseInt(b.bib.replace(/\D/g, ''), 10);
+        if (!Number.isNaN(numA) && !Number.isNaN(numB) && numA !== numB) return numA - numB;
+        return a.bib.localeCompare(b.bib);
+      });
+
+      const leadBib = metas.length && metas[0].bib ? metas[0].bib : '';
+      const hasOffRoute = metas.some(m => m.isOffRoute);
+      const hasCot = metas.some(m => m.isCotDnf);
+      const allIdle = metas.length > 0 && metas.every(m => m.isIdle || m.isOffline);
+      const allOffline = metas.length > 0 && metas.every(m => m.isOffline);
+
+      let accentColor = '#10B981';
+      if (hasOffRoute) accentColor = '#EF4444';
+      else if (hasCot) accentColor = '#EA580C';
+      else if (allOffline) accentColor = '#94A3B8';
+      else if (allIdle) accentColor = '#D97706';
+
+      const bibBadge = leadBib && n > 1 ? `<span class="peloton-cluster-bib">${escapeHtml(leadBib)}+${n - 1}</span>` : '';
+
       return L.divIcon({
-        html: `<div style="
-          width:36px;height:36px;border-radius:50%;
-          background:rgba(255,255,255,0.96);
-          border:2.5px solid var(--color-sage);
-          display:flex;align-items:center;justify-content:center;
-          color:var(--color-sage);font-weight:900;font-size:13px;
-          box-shadow:0 3px 12px rgba(28,40,38,0.15)
-        ">${n}</div>`,
-        className: '', iconSize: [36, 36], iconAnchor: [18, 18]
+        html: `
+          <div class="peloton-cluster-pill" style="border-color:${accentColor}">
+            <span class="peloton-cluster-dot" style="background:${accentColor}"></span>
+            <span class="peloton-cluster-count">${n} RIDER</span>
+            ${bibBadge}
+          </div>
+        `,
+        className: 'peloton-cluster-icon',
+        iconSize: [0, 0],
+        iconAnchor: [0, 0]
       });
     }
   });
+
+  clusterGroup.on('clustermouseover', e => {
+    const cluster = e.layer;
+    if (!cluster || typeof cluster.getAllChildMarkers !== 'function') return;
+    const metas = cluster.getAllChildMarkers().map(m => m._pelotonMeta).filter(Boolean);
+    if (!metas.length) return;
+    metas.sort((a, b) => {
+      const numA = parseInt(a.bib.replace(/\D/g, ''), 10);
+      const numB = parseInt(b.bib.replace(/\D/g, ''), 10);
+      if (!Number.isNaN(numA) && !Number.isNaN(numB) && numA !== numB) return numA - numB;
+      return a.bib.localeCompare(b.bib);
+    });
+    const preview = metas.slice(0, 5).map(m => {
+      const dot = m.isOffRoute ? '#EF4444' : (m.isIdle ? '#D97706' : (m.isOffline ? '#94A3B8' : '#10B981'));
+      return `<div class="peloton-tooltip-row"><span class="peloton-tooltip-dot" style="background:${dot}"></span><span>#${escapeHtml(m.bib)} ${escapeHtml(m.name)}</span></div>`;
+    }).join('');
+    const more = metas.length > 5 ? `<div class="peloton-tooltip-more">+${metas.length - 5} rider lainnya · Klik untuk mekar</div>` : '<div class="peloton-tooltip-more">Klik untuk mekar / zoom</div>';
+    cluster.bindTooltip(
+      `<div class="peloton-tooltip-title">Peloton · ${metas.length} Rider</div><div class="peloton-tooltip-list">${preview}</div>${more}`,
+      { direction: 'top', offset: [0, -18], className: 'peloton-tooltip', opacity: 1 }
+    ).openTooltip();
+  });
+
+  clusterGroup.on('clustermouseout', e => {
+    if (e.layer && typeof e.layer.closeTooltip === 'function') {
+      e.layer.closeTooltip();
+      e.layer.unbindTooltip();
+    }
+  });
+
+  clusterGroup.on('clusterclick', e => {
+    const cluster = e.layer;
+    if (!cluster) return;
+    if (typeof cluster.closeTooltip === 'function') {
+      cluster.closeTooltip();
+      cluster.unbindTooltip();
+    }
+    const bounds = cluster.getBounds();
+    const spanMeters = bounds ? bounds.getSouthWest().distanceTo(bounds.getNorthEast()) : 9999;
+    const maxZoom = typeof map.getMaxZoom === 'function' ? map.getMaxZoom() : 18;
+    if ((map.getZoom() >= 13 && spanMeters <= 250) || map.getZoom() >= maxZoom) {
+      cluster.spiderfy();
+    } else {
+      cluster.zoomToBounds({ padding: [60, 60] });
+    }
+  });
+
   map.addLayer(clusterGroup);
 
   // ── Virtual COT: moving cut-off marker ─────────────────────────
@@ -2366,9 +2441,19 @@ async function renderLiveMap(params) {
     const updatedIcon = createRiderIcon(rider, telem.isOffRoute, status, isCotDnf);
     const meta = getRiderMarkerMeta(rider || {});
     const iconKey = `${meta.label}_${meta.color}_${telem.isOffRoute ? 1 : 0}_${status ? `${status.text}_${status.badge || ''}` : ''}_${isCotDnf ? 1 : 0}`;
+    const pelotonMeta = {
+      bib: String(rider.bib || ''),
+      name: String(rider.name || ''),
+      color: meta.color,
+      isOffRoute: !!telem.isOffRoute,
+      isCotDnf: !!isCotDnf,
+      isIdle: !!(status && status.isStopped),
+      isOffline: !!(status && status.isSignalLost)
+    };
 
     if (marker && (clusterGroup.hasLayer(marker) || map.hasLayer(marker))) {
       marker.setLatLng(latlng);
+      marker._pelotonMeta = pelotonMeta;
 
       // Only update icon if status/appearance actually changed to prevent DOM thrashing & popup blinking
       if (marker._iconKey !== iconKey) {
@@ -2430,6 +2515,7 @@ async function renderLiveMap(params) {
       }
       marker = L.marker(latlng, { icon: updatedIcon });
       marker._iconKey = iconKey;
+      marker._pelotonMeta = pelotonMeta;
       marker._riderId = canonicalId;
       marker.bindPopup(popupHtml, {
         autoPan: false,
@@ -2941,15 +3027,38 @@ async function renderLiveMap(params) {
 
       // Gap calculation relative to P1 (Leader)
       let gapText = '';
-      let isLeader = false;
+      let gapVariantClass = '';
       if (!isSupport && !isDnf && leaderEntry) {
         if (riderId === leaderEntry.riderId) {
           gapText = 'LEADER';
-          isLeader = true;
+          gapVariantClass = 'is-leader';
+        } else if (e.isFinished) {
+          gapVariantClass = 'is-finish-gap';
+          if (leaderEntry.isFinished && leaderEntry.finishTime && e.finishTime) {
+            const diffSec = Math.max(0, Math.round((new Date(e.finishTime).getTime() - new Date(leaderEntry.finishTime).getTime()) / 1000));
+            if (diffSec >= 3600) {
+              const h = Math.floor(diffSec / 3600);
+              const m = Math.floor((diffSec % 3600) / 60);
+              gapText = `+${h}j ${m}m`;
+            } else if (diffSec >= 60) {
+              gapText = `+${Math.floor(diffSec / 60)}m ${String(diffSec % 60).padStart(2, '0')}d`;
+            } else if (diffSec > 0) {
+              gapText = `+${diffSec}d`;
+            } else {
+              gapText = 'FINISH';
+            }
+          } else {
+            gapText = 'FINISH';
+          }
         } else {
           const entryRouteKm = Number((routeCoords && routeCoords.length ? e.routeDistanceKm : e.distanceKm) || 0);
           const gapKm = Math.max(0, Math.round((leaderRouteKm - entryRouteKm) * 10) / 10);
-          gapText = `-${gapKm.toFixed(1)} km`;
+          if (gapKm === 0) {
+            gapText = 'PELOTON';
+            gapVariantClass = 'is-peloton';
+          } else {
+            gapText = `-${gapKm.toFixed(1)} km`;
+          }
         }
       } else if (isDnf) {
         gapText = 'OVER COT';
@@ -3028,7 +3137,7 @@ async function renderLiveMap(params) {
               <div class="leaderboard-progress-bar-fill" style="width:${e.progressPct}%;background:${e.rider.color || 'var(--color-yellow)'}"></div>
             </div>
             <div class="leaderboard-pct"><span class="val-pct">${e.progressPct}</span>%</div>
-            ${gapText ? `<div class="leaderboard-gap ${isLeader ? 'is-leader' : ''}">${gapText}</div>` : ''}
+            ${gapText ? `<div class="leaderboard-gap ${gapVariantClass}">${gapText}</div>` : ''}
           </div>
         `;
         leaderboardEl.appendChild(card);
@@ -3163,7 +3272,7 @@ async function renderLiveMap(params) {
             }
           }
           if (gapEl) {
-            gapEl.className = `leaderboard-gap ${isLeader ? 'is-leader' : ''}`;
+            gapEl.className = `leaderboard-gap ${gapVariantClass}`;
             gapEl.textContent = gapText;
             gapEl.style.display = '';
           }
