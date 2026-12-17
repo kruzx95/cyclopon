@@ -1694,3 +1694,102 @@
     align-items: flex-start;
   }
 }
+
+/* ── Active Session Banner & Jersey Full-Span Action ── */
+.reg-action-jersey {
+  grid-column: 1 / -1;
+  text-decoration: none;
+  border-color: #1C3E24;
+  color: #1C3E24;
+}
+
+.reg-action-jersey:hover {
+  background: #F0FDF4;
+  border-color: #14532D;
+  color: #14532D;
+}
+
+.reg-session-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+}
+
+.reg-session-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.reg-session-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #1E3A8A;
+}
+
+.reg-session-desc {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1E3A8A;
+}
+
+.reg-session-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.reg-session-btn-primary,
+.reg-session-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.reg-session-btn-primary {
+  background: #0D1117;
+  color: #FFFFFF;
+  border: 1.5px solid #0D1117;
+}
+
+.reg-session-btn-secondary {
+  background: #FFFFFF;
+  color: #1E3A8A;
+  border: 1.5px solid #93C5FD;
+}
+
+.reg-session-btn-primary:focus-visible,
+.reg-session-btn-secondary:focus-visible,
+.btn-action-map:focus-visible,
+.btn-action-another:focus-visible {
+  outline: 2px solid #0D1117;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .reg-session-actions {
+    width: 100%;
+  }
+  .reg-session-btn-primary,
+  .reg-session-btn-secondary {
+    flex: 1;
+    min-height: 44px;
+  }
+}

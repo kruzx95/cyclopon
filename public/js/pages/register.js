@@ -256,22 +256,23 @@ async function renderRegisterPage(params) {
 
           <!-- Actions -->
           <div class="reg-success-actions">
-            <a id="btnGoLiveMap" href="#" data-link class="btn-action-map">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <a href="/rider/setup" data-link id="btnGoRiderHub" class="btn-action-map">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                <polyline points="10 17 15 12 10 7"></polyline>
+                <line x1="15" y1="12" x2="3" y2="12"></line>
+              </svg>
+              Masuk ke Rider Hub
+            </a>
+            <a id="btnGoLiveMap" href="#" data-link class="btn-action-another">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
                 <line x1="8" y1="2" x2="8" y2="18"></line>
                 <line x1="16" y1="6" x2="16" y2="22"></line>
               </svg>
               Buka Peta Live Event
             </a>
-            <button type="button" id="btnRegisterAnother" class="btn-action-another">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-              </svg>
-              Daftarkan Rider Lain
-            </button>
-            <a href="/jersey" data-link class="btn-action-another" style="text-decoration:none;border-color:#1C3E24;color:#1C3E24">
+            <a href="/jersey" data-link class="btn-action-another reg-action-jersey">
               Pesan Jersey Mandiri
             </a>
           </div>
@@ -279,6 +280,16 @@ async function renderRegisterPage(params) {
 
         <!-- Registration Form Card -->
         <div id="regFormCard" class="register-card">
+          <div id="regActiveSessionBanner" class="reg-session-banner" style="display:none">
+            <div class="reg-session-info">
+              <div class="reg-session-title">Akun Rider Sudah Login</div>
+              <div class="reg-session-desc" id="regActiveSessionDesc">-</div>
+            </div>
+            <div class="reg-session-actions">
+              <a href="/rider/setup" data-link class="reg-session-btn-primary">Masuk ke Rider Hub</a>
+              <button type="button" id="btnRegClearSession" class="reg-session-btn-secondary">Daftar Akun Baru</button>
+            </div>
+          </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px;margin-bottom:16px;border-radius:10px;background:#ECFDF5;border:1px solid #A7F3D0">
             <span style="font-size:13px;font-weight:700;color:#065F46">Butuh jersey resmi event? Pre-order Pembelian Jersey Mandiri (Rp 200.000, L / XL).</span>
             <a href="/jersey" data-link style="display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 14px;border-radius:7px;background:#1C3E24;color:#FFFFFF;font-size:12.5px;font-weight:800;text-decoration:none;white-space:nowrap">Pesan Jersey</a>
@@ -952,6 +963,11 @@ async function renderRegisterPage(params) {
       if (eventPin) {
         sessionStorage.setItem('event_pin_' + eventId, eventPin);
       }
+      try {
+        sessionStorage.setItem('riderConfig', JSON.stringify(data));
+        localStorage.setItem('riderConfig', JSON.stringify(data));
+      } catch {}
+      syncActiveRiderSessionBanner();
       registeredRiderData = data;
 
       // Populate Success Card
@@ -1028,14 +1044,36 @@ async function renderRegisterPage(params) {
     showToast('Device Identifier disalin!', 'success');
   });
 
-  // ── Register Another Rider ──
-  document.getElementById('btnRegisterAnother')?.addEventListener('click', () => {
-    document.getElementById('regName').value = '';
-    document.getElementById('regPhone').value = '';
-    successCard.style.display = 'none';
-    formCard.style.display = 'block';
-    window.scrollTo({ top: formCard.offsetTop - 40, behavior: 'smooth' });
+  // ── Active Rider Session Banner ──
+  function syncActiveRiderSessionBanner() {
+    const banner = document.getElementById('regActiveSessionBanner');
+    const descEl = document.getElementById('regActiveSessionDesc');
+    if (!banner || !descEl) return;
+
+    let saved = null;
+    try {
+      const raw = sessionStorage.getItem('riderConfig') || localStorage.getItem('riderConfig');
+      if (raw) saved = JSON.parse(raw);
+    } catch {
+      saved = null;
+    }
+
+    if (saved && saved.rider && saved.event) {
+      descEl.textContent = `Anda sudah login sebagai #${saved.rider.bib || '-'} ${saved.rider.name || ''} (${saved.event.name || 'Event'}).`;
+      banner.style.display = 'flex';
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+
+  document.getElementById('btnRegClearSession')?.addEventListener('click', () => {
+    sessionStorage.removeItem('riderConfig');
+    localStorage.removeItem('riderConfig');
+    syncActiveRiderSessionBanner();
+    showToast('Sesi sebelumnya ditutup. Silakan daftar akun rider baru.', 'info');
   });
+
+  syncActiveRiderSessionBanner();
 
   // ── Tab Switcher (Pendaftaran & Roster <-> Panduan Pengguna) ──
   const tabBtns = Array.from(document.querySelectorAll('.reg-tab-btn'));

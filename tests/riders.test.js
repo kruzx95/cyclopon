@@ -189,6 +189,17 @@ test('Riders Onboarding, Manual Registration, Roles & Magic Link API', async (t)
     assert.equal(data.success, true);
   });
 
+  await t.test('public /register auto-logins rider into riderConfig and drops multi-rider re-register button', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const registerSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'pages', 'register.js'), 'utf8');
+    assert.match(registerSrc, /localStorage\.setItem\('riderConfig',\s*JSON\.stringify\(data\)\)/);
+    assert.match(registerSrc, /sessionStorage\.setItem\('riderConfig',\s*JSON\.stringify\(data\)\)/);
+    assert.match(registerSrc, /id="btnGoRiderHub"[^>]*href="\/rider\/setup"|href="\/rider\/setup"[^>]*id="btnGoRiderHub"/);
+    assert.match(registerSrc, /id="regActiveSessionBanner"/);
+    assert.equal(/\bbtnRegisterAnother\b|Daftarkan Rider Lain/.test(registerSrc), false);
+  });
+
   await t.test('teardown', async () => {
     db.db.prepare('DELETE FROM events WHERE id = ?').run(eventId);
     if (server) {
