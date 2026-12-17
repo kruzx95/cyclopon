@@ -102,7 +102,7 @@ function renderExistingSession(config) {
 async function renderLoginForm() {
   const app = document.getElementById('app');
   let pin = '';
-  const MAX_PIN = 6;
+  const MAX_PIN = 4;
   let events = [];
 
   try {
@@ -211,8 +211,8 @@ async function renderLoginForm() {
           <!-- PIN Display Slots -->
           <div class="pin-display-section">
             <div class="pin-label-row">
-              <label class="modern-field-label">PIN AKSES (4 - 6 DIGIT)</label>
-              <span class="pin-counter-badge" id="pinCounter">0 / 6 digit</span>
+              <label class="modern-field-label">PIN AKSES (4 DIGIT)</label>
+              <span class="pin-counter-badge" id="pinCounter">0 / 4 digit</span>
             </div>
             <div class="pin-slots-grid" id="pinDisplay">
               ${Array(MAX_PIN).fill(0).map((_, i) => `
@@ -333,7 +333,7 @@ async function renderLoginForm() {
             </div>
             <div class="form-group" style="margin-bottom:0">
               <label style="font-size:11px;font-weight:800;color:var(--text-secondary);letter-spacing:0.04em;text-transform:uppercase">PIN (4 Digit)</label>
-              <input class="input" id="regPinInput" placeholder="Otomatis 4 digit akhir HP" style="font-size:13px;border-radius:12px" maxlength="6">
+              <input class="input" id="regPinInput" placeholder="Otomatis 4 digit akhir HP" style="font-size:13px;border-radius:12px" maxlength="4">
             </div>
           </div>
 
