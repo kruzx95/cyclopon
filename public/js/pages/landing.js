@@ -248,7 +248,16 @@ function renderLanding() {
         </section>
 
         <!-- ── 3 Pro Technical Equipment Spec Cards ── -->
-        <div class="landing-features-grid">
+        <section class="landing-specs-section" aria-labelledby="landingSpecsTitle">
+          <div class="featured-section-header">
+            <div class="featured-section-title-wrap">
+              <span class="section-mono-tag">// SYSTEM ARCHITECTURE · TELEMETRY SPECS</span>
+              <h2 class="featured-section-title" id="landingSpecsTitle">Arsitektur Telemetri</h2>
+            </div>
+            <span class="count-pill"><b>3</b> MODUL</span>
+          </div>
+
+          <div class="landing-features-grid">
           <div class="feature-item-card">
             <div class="feature-spec-header">
               <span class="feature-spec-idx">SPEC 01 // TELEMETRY</span>
@@ -311,7 +320,8 @@ function renderLanding() {
               </div>
             </div>
           </div>
-        </div>
+          </div>
+        </section>
       </main>
 
       <!-- ── Pro Editorial Footer ── -->

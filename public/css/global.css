@@ -3795,7 +3795,14 @@ body.cockpit-active .sos-type-btn.active strong {
 .landing-partners-section {
   width: 100%;
   min-width: 0;
-  margin-bottom: 56px;
+  margin-bottom: 40px;
+}
+
+.landing-specs-section {
+  width: 100%;
+  min-width: 0;
+  padding-top: 40px;
+  border-top: 1px solid #E5E7EB;
 }
 
 .landing-partners-grid {
@@ -3931,6 +3938,16 @@ body.cockpit-active .sos-type-btn.active strong {
 @media (max-width: 900px) {
   .landing-partners-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .landing-partners-section {
+    margin-bottom: 28px;
+  }
+
+  .landing-specs-section {
+    padding-top: 28px;
   }
 }
 

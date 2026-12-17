@@ -75,6 +75,8 @@ test('Official Partnership section on the landing page', async (t) => {
     assert.match(src, /<section class="landing-partners-section" aria-labelledby="landingPartnersTitle">/);
     assert.match(src, /<h2 class="featured-section-title" id="landingPartnersTitle">Official Partnership<\/h2>/);
     assert.match(src, /<span class="count-pill"><b>\$\{officialPartners\.length\}<\/b> PARTNER<\/span>/);
+    assert.match(src, /<section class="landing-specs-section" aria-labelledby="landingSpecsTitle">/);
+    assert.match(src, /<h2 class="featured-section-title" id="landingSpecsTitle">Arsitektur Telemetri<\/h2>/);
 
     assert.match(src, /src="\$\{partner\.logo\}"/);
     assert.match(src, /width="\$\{partner\.width\}"/);
