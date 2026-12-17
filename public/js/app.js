@@ -133,7 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
   Router.register('/login', () => Router.navigate('/rider'));
 
   Router.register('/rider', async () => {
-    await loadPageDeps(['/js/pages/rider-login.js?v=90'], ['/css/rider.css?v=97']);
+    await loadPageDeps(['/js/pages/rider-login.js?v=91'], ['/css/rider.css?v=97']);
     renderRiderLogin();
   });
 
