@@ -139,7 +139,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/rider/setup', async () => {
     await loadPageDeps(
-      ['/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=5', '/js/pages/rider-setup.js?v=101'],
+      ['/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=5', '/js/pages/rider-setup.js?v=102'],
       ['/css/rider.css?v=97']
     );
     renderRiderSetup();
