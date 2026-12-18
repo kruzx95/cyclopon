@@ -271,4 +271,17 @@ test('Out-and-Back & Overlapping Route Continuity in findNearestRoutePoint', asy
     const res = findNearestRoutePoint(ptBranch[0], ptBranch[1], route, totalKm, 50, 14.5);
     assert.ok(res.index >= 190 && res.index <= 200, `Expected branch index ~195, got ${res.index}`);
   });
+
+  await t.test('rider near Finish with low distance (< 2.5 km) on semi-loop (Start/Finish ~1.5 km apart) does not snap to 100% Finish', () => {
+    const semiLoop = route.slice();
+    // Shift final point ~1.5 km south-east of Start (-7.320, 108.220)
+    semiLoop[semiLoop.length - 1] = [-7.3335, 108.220];
+    const semiKm = totalRouteKm(semiLoop);
+    const finishPt = semiLoop[semiLoop.length - 1];
+    // Rider is 200m from Finish with only 1.2 km traveled and no prior progress
+    const res = findNearestRoutePoint(finishPt[0] + 0.0018, finishPt[1], semiLoop, semiKm, null, 1.2);
+    assert.equal(res.index, 0, `Must anchor to Start (0), got ${res.index}`);
+    assert.equal(res.progressPct, 0, `Must stay at 0%, got ${res.progressPct}%`);
+    assert.equal(res.distanceKm, 0, `Must stay at 0 km, got ${res.distanceKm}`);
+  });
 });

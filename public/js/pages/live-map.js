@@ -460,7 +460,7 @@ async function renderLiveMap(params) {
     await loadScripts([
       'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
       'https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js',
-      '/js/lib/gpx-utils.js?v=4'
+      '/js/lib/gpx-utils.js?v=5'
     ]);
   } catch (err) {
     app.innerHTML = `
@@ -2182,33 +2182,8 @@ async function renderLiveMap(params) {
       telem.lastRouteIndex = calc.index;
     }
 
-    // Auto-detect Checkpoint crossing for live UI display (Spectator read-only mode)
-    if (checkpoints && checkpoints.length && calc.distanceKm > 0) {
-      checkpoints.forEach(cp => {
-        const cacheKey = `${rider.id}_${cp.id}`;
-        if (!splitsCache[cacheKey] && calc.distanceKm >= cp.km_distance) {
-          const now = new Date(fixTime || Date.now());
-          const cotStatus = checkCotStatus(now, cp.open_time, cp.close_time);
-          const arrivalIso = now.toISOString();
-
-          splitsCache[cacheKey] = {
-            rider_id: rider.id,
-            checkpoint_id: cp.id,
-            cp_name: cp.name,
-            km_distance: cp.km_distance,
-            arrival_time: arrivalIso,
-            status: cotStatus,
-            isEstimated: true
-          };
-
-          const clockStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          const cotMsg = cotStatus === 'IN_TIME' ? 'Lolos COT' : 'Melebihi COT';
-          if (!isReplayActive) {
-            showToast(`#${rider.bib} ${rider.name} tiba di ${cp.name} (${clockStr}) — ${cotMsg}!`, cotStatus === 'IN_TIME' ? 'success' : 'warning');
-          }
-        }
-      });
-    }
+    // Status checkpoint di peta live hanya memakai data split resmi dari server
+    // (scan barcode QR / input admin di splitsCache), bukan estimasi jarak GPS.
 
     let offRoute = { isOffRoute: false, deviationMeters: 0 };
     if (routeCoords.length && typeof checkOffRoute === 'function') {

@@ -261,24 +261,27 @@ function findNearestRoutePoint(lat, lng, routeCoords, routeTotalKm, prevIndex = 
     }
   }
 
-  // Loop circuit protection:
-  // In a loop course (start and finish geographically close, e.g. within 800m),
-  // a rider still near the Start/Finish area who has not made significant prior progress
-  // or sufficient pedaled distance (< 50% of route) MUST NOT snap to the finish/end segment (> 60%).
+  // Loop / semi-loop circuit protection:
+  // On a loop or town-to-town semi-loop course (Start and Finish within 2.5 km),
+  // a rider near the Start/Finish zone who has not made significant prior progress
+  // or sufficient pedaled distance (< 50% of route) MUST NOT snap to the Finish segment (> 60%).
+  // Also prevent any rider with no prior progress and < 2.5 km pedaled on >= 10 km routes
+  // from jumping straight to > 60% / Finish.
   let snappedToLoopStart = false;
   if (n > 20) {
     const loopGap = haversineKm(
       routeCoords[0][0], routeCoords[0][1],
       routeCoords[n - 1][0], routeCoords[n - 1][1]
     );
-    const isLoopCourse = loopGap < 0.8;
+    const isLoopCourse = loopGap <= 2.5;
     const isNearEnd = nearestIndex > (n * 0.6);
-    const isNearStartOverlap = dists[0] <= Math.max(1.0, loopGap + 0.5);
-    const hasMinimalDistance = cumulativeDistKm == null || (routeTotalKm > 0 ? cumulativeDistKm < Math.min(1.5, routeTotalKm * 0.25) : cumulativeDistKm < 0.5);
+    const isNearStartOverlap = dists[0] <= Math.max(1.5, loopGap + 0.8);
+    const hasMinimalDistance = cumulativeDistKm == null || (routeTotalKm > 0 ? cumulativeDistKm < Math.min(2.5, routeTotalKm * 0.25) : cumulativeDistKm < 0.5);
     const hasLittleOrNoPriorProgress = prevIndex == null || prevIndex < (n * 0.25);
     const hasLowTraveledDistLoop = cumulativeDistKm == null || (routeTotalKm > 0 && cumulativeDistKm < (routeTotalKm * 0.5));
+    const isTooEarlyForEndSegment = prevIndex == null && routeTotalKm >= 10 && isNearEnd && (cumulativeDistKm == null || cumulativeDistKm < Math.min(2.5, routeTotalKm * 0.1));
 
-    if (isLoopCourse && isNearEnd && (isNearStartOverlap || hasMinimalDistance) && hasLittleOrNoPriorProgress && hasLowTraveledDistLoop) {
+    if ((isLoopCourse && isNearEnd && (isNearStartOverlap || hasMinimalDistance) && hasLittleOrNoPriorProgress && hasLowTraveledDistLoop) || isTooEarlyForEndSegment) {
       // Prioritize Start (index 0) over Finish to prevent false finish / 100% progress before start!
       nearestIndex = 0;
       snappedToLoopStart = true;
