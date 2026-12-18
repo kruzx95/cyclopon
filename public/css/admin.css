@@ -239,6 +239,29 @@
   flex-shrink: 0;
   background-color: #FFFFFF;
 }
+.sidebar-footer .btn-share-register {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: #1C3E24;
+  border: 1.5px solid #1C3E24;
+  color: #FFFFFF;
+  border-radius: 6px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+  font-family: inherit;
+}
+.sidebar-footer .btn-share-register:hover {
+  background: #142D1A;
+  border-color: #142D1A;
+}
 .sidebar-footer .btn-logout {
   width: 100%;
   box-sizing: border-box;
@@ -1778,6 +1801,28 @@ input[type="time"].input {
   flex-direction: column;
   gap: 8px;
 }
+.admin-drawer-share-register {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: #1C3E24;
+  border: 1.5px solid #1C3E24;
+  color: #FFFFFF;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  font-family: inherit;
+}
+.admin-drawer-share-register:hover {
+  background: #142D1A;
+  border-color: #142D1A;
+}
 .admin-drawer-notif,
 .sidebar-footer .btn-sos-notif {
   width: 100%;
@@ -1851,9 +1896,11 @@ input[type="time"].input {
   opacity: 0.6;
   cursor: not-allowed;
 }
+.admin-drawer-share-register:focus-visible,
 .admin-drawer-notif:focus-visible,
 .admin-drawer-rider-logout:focus-visible,
 .admin-drawer-logout:focus-visible,
+.sidebar-footer .btn-share-register:focus-visible,
 .sidebar-footer .btn-logout:focus-visible,
 .sidebar-footer .btn-rider-logout-all:focus-visible,
 .sidebar-footer .btn-sos-notif:focus-visible {
@@ -2209,6 +2256,10 @@ input[type="time"].input {
 .qr-modal-close:hover {
   background: rgba(255,255,255,0.3);
 }
+.qr-modal-close:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 2px;
+}
 .qr-pass-container {
   padding: 24px;
   text-align: center;
@@ -2301,6 +2352,12 @@ input[type="time"].input {
   gap: 10px;
   background: #F9FAFB;
   border-top: 1px solid #E5E7EB;
+}
+.qr-modal-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 /* ── Batch BIB / QR Code Printable Sheet ── */

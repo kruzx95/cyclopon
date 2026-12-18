@@ -67,6 +67,7 @@ function adminSidebar(activeKey) {
     jersey: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"></path></svg>',
     home: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>',
     shield: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>',
+    qrCode: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"></rect><rect width="5" height="5" x="16" y="3" rx="1"></rect><rect width="5" height="5" x="3" y="16" rx="1"></rect><path d="M21 16h-3a2 2 0 0 0-2 2v3"></path><path d="M21 21v.01"></path><path d="M12 7v3a2 2 0 0 1-2 2H7"></path><path d="M3 12h.01"></path><path d="M12 3h.01"></path><path d="M12 16v.01"></path><path d="M16 12h1"></path><path d="M21 12v.01"></path><path d="M12 21v-1"></path></svg>',
     bell: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>',
     logoutRiders: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="17" y1="8" x2="22" y2="13"></line><line x1="22" y1="8" x2="17" y2="13"></line></svg>',
     logout: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>'
@@ -155,6 +156,10 @@ function adminSidebar(activeKey) {
         ${navItemsHtml}
       </nav>
       <div class="admin-drawer-footer">
+        <button type="button" onclick="openRegisterShareQrModal(this)" class="admin-drawer-share-register">
+          ${navIcons.qrCode}
+          <span>Share QR Pendaftaran</span>
+        </button>
         <button type="button" onclick="AdminSosMonitor.requestNotificationPermission()" class="admin-drawer-notif btn-sos-notif">
           ${navIcons.bell}
           <span>Aktifkan Notifikasi SOS</span>
@@ -193,6 +198,10 @@ function adminSidebar(activeKey) {
         ${navItemsHtml}
       </nav>
       <div class="sidebar-footer">
+        <button type="button" onclick="openRegisterShareQrModal(this)" class="btn-share-register" style="margin-bottom:8px" aria-label="Bagikan QR Code pendaftaran rider">
+          ${navIcons.qrCode}
+          <span>Share QR Pendaftaran</span>
+        </button>
         <button type="button" onclick="AdminSosMonitor.requestNotificationPermission()" class="btn-sos-notif" style="margin-bottom:8px" aria-label="Aktifkan notifikasi SOS">
           ${navIcons.bell}
           <span>Aktifkan Notifikasi SOS</span>
@@ -209,6 +218,226 @@ function adminSidebar(activeKey) {
     </aside>
   `;
 }
+
+/**
+ * Open a shareable QR Code modal for the public rider registration page (/register).
+ * Dynamically loads qrcode.min.js so it works from any admin route.
+ */
+async function openRegisterShareQrModal(triggerBtn) {
+  const drawer = document.getElementById('adminDrawer');
+  const backdrop = document.getElementById('adminDrawerBackdrop');
+  if (drawer) drawer.classList.remove('open');
+  if (backdrop) backdrop.classList.remove('open');
+  document.body.classList.remove('admin-drawer-open');
+
+  const prevModal = document.getElementById('registerShareQrModal');
+  if (prevModal) prevModal.remove();
+
+  const origin = (window.location && window.location.origin && window.location.origin.startsWith('http'))
+    ? window.location.origin
+    : 'https://cyclopon.my.id';
+  const registerUrl = `${origin}/register`;
+
+  const modal = document.createElement('div');
+  modal.id = 'registerShareQrModal';
+  modal.className = 'qr-modal-overlay';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-labelledby', 'registerQrModalTitle');
+  modal.innerHTML = `
+    <div class="qr-modal-card">
+      <div class="qr-modal-header">
+        <h3 class="qr-modal-title" id="registerQrModalTitle">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"></rect><rect width="5" height="5" x="16" y="3" rx="1"></rect><rect width="5" height="5" x="3" y="16" rx="1"></rect><path d="M21 16h-3a2 2 0 0 0-2 2v3"></path><path d="M21 21v.01"></path><path d="M12 7v3a2 2 0 0 1-2 2H7"></path><path d="M3 12h.01"></path><path d="M12 3h.01"></path><path d="M12 16v.01"></path><path d="M16 12h1"></path><path d="M21 12v.01"></path><path d="M12 21v-1"></path></svg>
+          <span>QR PENDAFTARAN RIDER</span>
+        </h3>
+        <button type="button" class="qr-modal-close" id="btnCloseRegisterQrModal" aria-label="Tutup dialog QR pendaftaran">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+
+      <div class="qr-pass-container">
+        <div class="qr-bib-card">
+          <div class="qr-bib-top">
+            <div style="display:flex;align-items:center;gap:8px">
+              <img src="/icons/cyclopon-mark.svg" alt="" width="24" height="24" style="display:block;flex-shrink:0">
+              <span class="qr-bib-event-title" style="color:#0D1117;font-size:13px;letter-spacing:0.06em">CYCLOPON</span>
+            </div>
+            <span style="font-family:var(--font-mono);font-weight:900;background:#1C3E24;color:#FFFFFF;padding:4px 10px;border-radius:6px;font-size:11px">REGISTER</span>
+          </div>
+
+          <div class="qr-bib-rider-name" style="font-size:18px;margin-bottom:4px">Pendaftaran Peserta Event</div>
+          <p style="font-size:12px;color:#374151;margin:0 0 14px 0;line-height:1.45">
+            Scan QR Code ini dengan kamera HP untuk langsung membuka halaman registrasi rider.
+          </p>
+
+          <div class="qr-image-wrapper" id="registerQrCanvasContainer">
+            <div style="width:170px;height:170px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#4B5563;font-family:var(--font-mono)">Memuat QR...</div>
+          </div>
+
+          <div class="qr-credentials-strip">
+            <div class="qr-cred-item" style="width:100%">
+              <span class="qr-cred-label">TAUTAN HALAMAN PENDAFTARAN</span>
+              <span class="qr-cred-value" style="font-size:12.5px;word-break:break-all">${escapeHtml(registerUrl)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qr-modal-actions" style="flex-wrap:wrap">
+        <button type="button" class="btn btn-primary" id="btnDownloadRegisterQrPng" style="flex:1;min-width:140px;font-size:12px;padding:9px 12px;min-height:44px">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          <span>Unduh Poster PNG</span>
+        </button>
+        <button type="button" class="btn btn-outline" id="btnCopyRegisterQrUrl" style="font-size:12px;padding:9px 12px;min-height:44px">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>
+          <span>Salin Link</span>
+        </button>
+        <button type="button" class="btn btn-outline" id="btnNativeShareRegisterQr" style="font-size:12px;padding:9px 12px;min-height:44px">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+          <span>Bagikan</span>
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  const closeBtn = modal.querySelector('#btnCloseRegisterQrModal');
+  const closeModal = () => {
+    document.removeEventListener('keydown', onEsc);
+    modal.remove();
+    if (triggerBtn && typeof triggerBtn.focus === 'function' && triggerBtn.isConnected) {
+      triggerBtn.focus();
+    }
+  };
+  const onEsc = (e) => {
+    if (e.key === 'Escape') closeModal();
+  };
+  document.addEventListener('keydown', onEsc);
+  closeBtn.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
+  closeBtn.focus();
+
+  const copyRegisterUrl = () => {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(registerUrl).then(() => {
+        showToast('Link pendaftaran disalin.', 'success');
+      }).catch(() => prompt('Salin link pendaftaran:', registerUrl));
+    } else {
+      prompt('Salin link pendaftaran:', registerUrl);
+    }
+  };
+
+  modal.querySelector('#btnCopyRegisterQrUrl').addEventListener('click', copyRegisterUrl);
+  modal.querySelector('#btnNativeShareRegisterQr').addEventListener('click', async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'Pendaftaran Rider CycloPon',
+          text: 'Daftar event CycloPon melalui tautan berikut:',
+          url: registerUrl
+        });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    copyRegisterUrl();
+  });
+
+  let qrCanvas = null;
+  try {
+    if (typeof window.qrcode !== 'function') {
+      await loadScript('/js/libs/qrcode.min.js');
+    }
+    if (!modal.isConnected) return;
+
+    const container = modal.querySelector('#registerQrCanvasContainer');
+    container.innerHTML = '';
+    const canvas = document.createElement('canvas');
+    const qr = qrcode(0, 'M');
+    qr.addData(registerUrl);
+    qr.make();
+    qr.renderToCanvas(canvas, 6, 8);
+    canvas.style.maxWidth = '170px';
+    canvas.style.maxHeight = '170px';
+    canvas.style.width = '100%';
+    canvas.style.height = 'auto';
+    container.appendChild(canvas);
+    qrCanvas = canvas;
+  } catch (err) {
+    const container = modal.querySelector('#registerQrCanvasContainer');
+    if (container) {
+      container.innerHTML = '<div style="width:170px;height:170px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#B91C1C;padding:8px">Gagal membuat QR Code.</div>';
+    }
+    showToast('Gagal memuat generator QR Code.', 'error');
+  }
+
+  modal.querySelector('#btnDownloadRegisterQrPng').addEventListener('click', () => {
+    try {
+      let sourceCanvas = qrCanvas;
+      if (!sourceCanvas && typeof window.qrcode === 'function') {
+        const offscreen = document.createElement('canvas');
+        const qr = qrcode(0, 'M');
+        qr.addData(registerUrl);
+        qr.make();
+        qr.renderToCanvas(offscreen, 6, 8);
+        sourceCanvas = offscreen;
+      }
+      if (!sourceCanvas) {
+        showToast('QR Code belum siap diunduh.', 'warning');
+        return;
+      }
+
+      const poster = document.createElement('canvas');
+      poster.width = 720;
+      poster.height = 900;
+      const ctx = poster.getContext('2d');
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, poster.width, poster.height);
+
+      ctx.strokeStyle = '#0D1117';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(24, 24, poster.width - 48, poster.height - 48);
+
+      ctx.fillStyle = '#1C3E24';
+      ctx.fillRect(24, 24, poster.width - 48, 96);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText('CYCLOPON', poster.width / 2, 82);
+
+      ctx.fillStyle = '#0D1117';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.fillText('Pendaftaran Peserta Event', poster.width / 2, 186);
+
+      ctx.drawImage(sourceCanvas, (poster.width - 440) / 2, 224, 440, 440);
+
+      ctx.font = 'bold 22px monospace';
+      ctx.fillStyle = '#1C3E24';
+      ctx.fillText(registerUrl, poster.width / 2, 725);
+
+      ctx.font = '600 18px sans-serif';
+      ctx.fillStyle = '#374151';
+      ctx.fillText('Scan QR Code dengan kamera HP untuk langsung mendaftar', poster.width / 2, 780);
+
+      const link = document.createElement('a');
+      link.download = 'QR_Pendaftaran_CycloPon.png';
+      link.href = poster.toDataURL('image/png');
+      link.click();
+      showToast('Poster QR pendaftaran diunduh.', 'success');
+    } catch {
+      showToast('Gagal mengunduh poster QR pendaftaran.', 'error');
+    }
+  });
+}
+window.openRegisterShareQrModal = openRegisterShareQrModal;
 
 /* ── Race Control Global SOS Monitor & Siren System ── */
 const AdminSosMonitor = {
@@ -837,7 +1066,7 @@ window.logoutAdmin = logoutAdmin;
 
 /* ── Admin Login ── */
 function renderAdminLogin() {
-  loadCss('/css/admin.css?v=100');
+  loadCss('/css/admin.css?v=101');
 
   // Stop any lingering background intervals from dashboard
   stopAdminBackgroundTasks();
@@ -958,7 +1187,7 @@ function renderAdminLogin() {
 
 /* ── Admin Dashboard ── */
 async function renderAdminDashboard() {
-  loadCss('/css/admin.css?v=100');
+  loadCss('/css/admin.css?v=101');
 
   // Route guard: check if admin is logged in
   const user = sessionStorage.getItem('adminUser') || localStorage.getItem('adminUser');
