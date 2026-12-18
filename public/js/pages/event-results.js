@@ -377,25 +377,29 @@ async function renderEventResults(params) {
         </footer>
 
         <!-- Certificate Modal Container -->
-        <div id="certModalOverlay" class="certificate-modal-overlay" style="display:none">
+        <div id="certModalOverlay" class="certificate-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="certModalTitle" style="display:none">
           <div class="certificate-modal-container">
             <div class="certificate-actions-bar">
               <div class="certificate-actions-title">
                 <span class="cert-bar-tag">// DIGITAL HOMOLOGATION PASS</span>
-                <span class="cert-bar-name">Pratinjau Sertifikat Resmi</span>
+                <span class="cert-bar-name" id="certModalTitle">Pratinjau Sertifikat Resmi</span>
               </div>
               <div class="certificate-actions-buttons">
-                <button id="btnSaveCertImg" class="btn btn-primary" style="font-size:12.5px;padding:8px 16px">
-                  Simpan Gambar (PNG)
+                <button type="button" id="btnSaveCertImg" class="btn btn-primary" style="font-size:12.5px;padding:8px 16px">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                  <span>Simpan Gambar (PNG)</span>
                 </button>
-                <button id="btnShareCert" class="btn btn-outline" style="font-size:12.5px;padding:8px 16px">
-                  Bagikan (Medsos)
+                <button type="button" id="btnShareCert" class="btn btn-outline" style="font-size:12.5px;padding:8px 16px">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                  <span>Bagikan (Medsos)</span>
                 </button>
-                <button id="btnPrintCert" class="btn btn-outline" style="font-size:12.5px;padding:8px 16px">
-                  Cetak / PDF
+                <button type="button" id="btnPrintCert" class="btn btn-outline" style="font-size:12.5px;padding:8px 16px">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                  <span>Cetak / PDF</span>
                 </button>
-                <button id="btnCloseCertModal" class="btn btn-outline" style="font-size:12.5px;padding:8px 16px">
-                  Tutup
+                <button type="button" id="btnCloseCertModal" class="btn btn-outline" style="font-size:12.5px;padding:8px 16px" aria-label="Tutup pratinjau sertifikat">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                  <span>Tutup</span>
                 </button>
               </div>
             </div>
@@ -518,106 +522,132 @@ async function renderEventResults(params) {
               ? 'Catatan progres sementara peserta yang sedang berada di lintasan event bersepeda jarak jauh CycloPon.'
               : 'Sertifikat resmi tanda keikutsertaan dan ketangguhan dalam menyelesaikan tantangan rute event bersepeda jarak jauh CycloPon.');
           const homologationNum = `BRM-${String(event.id).padStart(2, '0')}-${String(r.bib).padStart(3, '0')}`;
+          const sealAccent = isFinisher ? '#1C3E24' : '#0D1117';
+          const cycloponMarkSvg = `
+            <svg width="26" height="26" viewBox="0 0 128 128" fill="none" aria-hidden="true" style="display:block;flex-shrink:0">
+              <path d="M81.2 22.4 A45 45 0 0 0 22.4 81.2" stroke="#0D1117" stroke-width="14.5" stroke-linecap="round"></path>
+              <path d="M46.8 105.6 A45 45 0 0 0 105.6 46.8" stroke="#0D1117" stroke-width="14.5" stroke-linecap="round"></path>
+              <circle cx="64" cy="64" r="14" fill="#1C3E24"></circle>
+            </svg>
+          `;
+          const officialSealSvg = `
+            <svg width="86" height="86" viewBox="0 0 100 100" fill="none" aria-hidden="true" style="display:block;margin:0 auto">
+              <circle cx="50" cy="50" r="46" stroke="${sealAccent}" stroke-width="2"></circle>
+              <circle cx="50" cy="50" r="41" stroke="${sealAccent}" stroke-width="0.9" stroke-dasharray="2.5 2.5"></circle>
+              <circle cx="50" cy="50" r="24" stroke="${sealAccent}" stroke-width="1.2"></circle>
+              <path d="M56.5 34.4 A17 17 0 0 0 34.4 56.5" stroke="${sealAccent}" stroke-width="3.6" stroke-linecap="round"></path>
+              <path d="M43.5 65.6 A17 17 0 0 0 65.6 43.5" stroke="${sealAccent}" stroke-width="3.6" stroke-linecap="round"></path>
+              <circle cx="50" cy="50" r="4.8" fill="${sealAccent}"></circle>
+              <text x="50" y="18" text-anchor="middle" fill="${sealAccent}" font-family="IBM Plex Mono, monospace" font-size="6.4" font-weight="800" letter-spacing="1.1">CYCLOPON AUDITED</text>
+              <text x="50" y="87" text-anchor="middle" fill="${sealAccent}" font-family="IBM Plex Mono, monospace" font-size="6.1" font-weight="800" letter-spacing="0.9">HOMOLOGATION</text>
+            </svg>
+          `;
 
           certBody.innerHTML = `
-            <!-- Corner Registration Marks -->
-            <div class="cert-corner-mark top-left">+</div>
-            <div class="cert-corner-mark top-right">+</div>
-            <div class="cert-corner-mark bottom-left">+</div>
-            <div class="cert-corner-mark bottom-right">+</div>
+            <!-- Drafting Corner Brackets -->
+            <div class="cert-corner-bracket top-left" aria-hidden="true"></div>
+            <div class="cert-corner-bracket top-right" aria-hidden="true"></div>
+            <div class="cert-corner-bracket bottom-left" aria-hidden="true"></div>
+            <div class="cert-corner-bracket bottom-right" aria-hidden="true"></div>
 
             <div class="cert-inner-border">
-              <!-- Header Brand & Seal -->
-              <div class="cert-top-bar" style="display:flex;align-items:center;justify-content:space-between">
-                <div style="display:flex;align-items:center;gap:8px">
-                  <div class="cert-organization-tag">
-                    // CYCLOPON OFFICIAL TIMEKEEPING & HOMOLOGATION
-                  </div>
+              <!-- Top Brand & Homologation Ledger -->
+              <div class="cert-top-bar">
+                <div class="cert-brand-lockup">
+                  ${cycloponMarkSvg}
+                  <span class="cert-brand-wordmark">CYCLOPON</span>
                 </div>
-                <div class="cert-homologation-num">
-                  HOMOLOGATION N° <strong>${homologationNum}</strong>
+                <div class="cert-top-meta">
+                  <span class="cert-homologation-num">HOMOLOGATION N° <strong>${homologationNum}</strong></span>
+                  <span class="cert-seal-badge ${isFinisher ? 'is-finisher' : ''}">
+                    <span class="cert-seal-badge-text">${isFinisher ? '&#10003; ' : ''}${certBadgeText}</span>
+                  </span>
                 </div>
               </div>
 
-              <!-- Main Titles -->
-              <div class="cert-seal-badge">
-                <span class="cert-seal-badge-icon">${isFinisher ? '✓' : '●'}</span>
-                <span class="cert-seal-badge-text">${certBadgeText}</span>
-              </div>
-
+              <!-- Document Classification & Event Title -->
               <div class="cert-header-title">
                 ${certHeaderTitle}
               </div>
 
               <h2 class="cert-main-title">${escapeHtml(event.name)}</h2>
-              <div class="cert-subtitle">
+              <p class="cert-subtitle">
                 ${certSubtitle}
-              </div>
+              </p>
 
-              <!-- Recipient -->
+              <!-- Recipient Banner -->
               <div class="cert-recipient-section">
-                <div class="cert-recipient-label">DIANUGERAHKAN KEPADA PESEPEDA:</div>
+                <div class="cert-recipient-label">DIANUGERAHKAN KEPADA PESEPEDA</div>
                 <div class="cert-rider-name">${escapeHtml(r.name)}</div>
                 <div class="cert-bib-tag">
-                  <span>NOMOR BIB:</span>
-                  <strong>#${escapeHtml(r.bib)}</strong>
+                  <span class="cert-bib-k">NOMOR BIB:</span>
+                  <strong class="cert-bib-v">#${escapeHtml(r.bib)}</strong>
                 </div>
               </div>
 
-              <!-- Metrics Grid (4 Cells) -->
+              <!-- Unified Telemetry Timing Ledger -->
               <div class="cert-metrics-row">
-                <div class="cert-metric-box">
+                <div class="cert-metric-box cert-metric-primary">
                   <div class="cert-metric-lbl">Waktu Tempuh Resmi</div>
                   <div class="cert-metric-val">${escapeHtml(r.elapsed_time)}</div>
+                  <div class="cert-metric-sub">Official Elapsed Time</div>
                 </div>
                 <div class="cert-metric-box">
                   <div class="cert-metric-lbl">Waktu Gowes / Idle</div>
                   <div class="cert-metric-val">${r.moving_seconds != null ? escapeHtml(r.moving_time) : '--:--:--'}</div>
-                  ${r.idle_seconds != null ? `<div style="font-family:var(--font-mono);font-size:10px;color:#475569;margin-top:3px">Idle ${escapeHtml(r.idle_time)} · ${escapeHtml(String(r.idle_pct))}%</div>` : ''}
+                  <div class="cert-metric-sub">${r.idle_seconds != null ? `Idle ${escapeHtml(r.idle_time)} · ${escapeHtml(String(r.idle_pct))}%` : 'Telemetri waktu gerak'}</div>
                 </div>
                 <div class="cert-metric-box">
                   <div class="cert-metric-lbl">Jarak Tempuh Rute</div>
                   <div class="cert-metric-val">${r.distance_km} km</div>
+                  <div class="cert-metric-sub">Jarak Terverifikasi</div>
                 </div>
                 <div class="cert-metric-box">
                   <div class="cert-metric-lbl">Peringkat Klasifikasi</div>
                   <div class="cert-metric-val rank-val">Rank #${r.rank}</div>
+                  <div class="cert-metric-sub">${isFinisher ? 'Status: Finisher' : escapeHtml(certBadgeText)}</div>
                 </div>
               </div>
 
               <!-- Checkpoint Verification Stamps -->
               ${r.splits && r.splits.length > 0 ? `
                 <div class="cert-stamps-group">
-                  <div class="cert-stamps-title">// VERIFIKASI CAP POS / CHECKPOINT RESMI:</div>
+                  <div class="cert-stamps-title">// VERIFIKASI CAP POS &amp; CHECKPOINT RESMI</div>
                   <div class="cert-stamps-list">
-                    ${r.splits.map(s => `
-                      <div class="cert-stamp-badge ${s.status === 'OVER_COT' ? 'over-cot' : ''}">
-                        <div class="stamp-check">${s.status === 'OVER_COT' ? '!' : '✓'}</div>
-                        <div class="stamp-info">
-                          <div class="stamp-name">${escapeHtml(s.checkpoint_name || 'CP')}</div>
-                          <div class="stamp-time">${escapeHtml(s.checkpoint_km ? s.checkpoint_km + ' KM · ' : '')}${escapeHtml(formatSplitArrivalWib(s.arrival_time))}</div>
+                    ${r.splits.map((s, sIdx) => {
+                      const cpCode = typeof formatCheckpointCode === 'function'
+                        ? formatCheckpointCode(r.splits, sIdx, { padded: false })
+                        : `CP ${sIdx + 1}`;
+                      return `
+                        <div class="cert-stamp-badge ${s.status === 'OVER_COT' ? 'over-cot' : ''}">
+                          <div class="stamp-check">${s.status === 'OVER_COT' ? '!' : '&#10003;'}</div>
+                          <div class="stamp-info">
+                            <div class="stamp-name">${escapeHtml(cpCode)} · ${escapeHtml(s.checkpoint_name || 'Pos Kontrol')}</div>
+                            <div class="stamp-time">${escapeHtml(s.checkpoint_km ? s.checkpoint_km + ' KM · ' : '')}${escapeHtml(formatSplitArrivalWib(s.arrival_time))}</div>
+                          </div>
                         </div>
-                      </div>
-                    `).join('')}
+                      `;
+                    }).join('')}
                   </div>
                 </div>
               ` : ''}
 
-              <!-- Signatures & Homologation Stamp Footer -->
+              <!-- Signatures & Official Circular Homologation Seal -->
               <div class="cert-footer-row">
                 <div class="cert-signature-box">
-                  <div class="cert-sign-title">Tanggal Pelaksanaan:</div>
+                  <div class="cert-sign-title">TANGGAL PELAKSANAAN</div>
                   <div class="cert-sign-name">${escapeHtml(event.date)}</div>
+                  <div class="cert-sign-sub">Official Timekeeping Ledger</div>
                 </div>
 
-                <div class="cert-verification-stamp ${isFinisher ? 'finisher' : ''}">
-                  <span class="stamp-main">✓ CYCLOPON AUDITED</span>
-                  <span class="stamp-sub">HOMOLOGATION VERIFIED</span>
+                <div class="cert-verification-seal">
+                  ${officialSealSvg}
                 </div>
 
-                <div class="cert-signature-box" style="text-align:right">
-                  <div class="cert-sign-title">Race Director & Homologation:</div>
+                <div class="cert-signature-box cert-signature-right">
+                  <div class="cert-sign-title">RACE DIRECTOR &amp; HOMOLOGATION</div>
                   <div class="cert-sign-name">Komisioner Event Resmi</div>
+                  <div class="cert-sign-sub">CycloPon Brevet Verification</div>
                 </div>
               </div>
 
@@ -634,13 +664,28 @@ async function renderEventResults(params) {
         if (typeof window.html2canvas !== 'function') {
           throw new Error('Modul html2canvas belum dimuat.');
         }
+        if (document.fonts && document.fonts.ready) {
+          try { await document.fonts.ready; } catch {}
+        }
 
         const canvas = await window.html2canvas(certBody, {
-          scale: 2, // 2x high resolution for retina crispness
+          scale: 2,
           useCORS: true,
           allowTaint: true,
           backgroundColor: '#FAF9F6',
-          logging: false
+          scrollX: 0,
+          scrollY: 0,
+          windowWidth: 960,
+          logging: false,
+          onclone: (clonedDoc) => {
+            const clonedCert = clonedDoc.getElementById('certificateBody');
+            if (clonedCert) {
+              clonedCert.style.width = '820px';
+              clonedCert.style.maxWidth = 'none';
+              clonedCert.style.margin = '0';
+              clonedCert.style.boxShadow = 'none';
+            }
+          }
         });
 
         return new Promise((resolve, reject) => {

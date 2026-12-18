@@ -809,60 +809,99 @@
   border-color: #1E293B;
 }
 
+.certificate-actions-buttons .btn:focus-visible {
+  outline: 2px solid #0D1117;
+  outline-offset: 2px;
+}
+
 /* ── Printable Brevet Certificate Body ── */
 .brevet-certificate {
   background: #FAF9F6;
   border: 2px solid #0D1117;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
-  border-radius: 8px;
-  padding: 32px 36px;
+  border-radius: 6px;
+  padding: 26px;
   position: relative;
   text-align: center;
   color: #0D1117;
 }
 
-/* Corner Registration Marks */
-.cert-corner-mark {
+/* Architectural Corner Brackets */
+.cert-corner-bracket {
   position: absolute;
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 900;
-  color: #64748B;
-  line-height: 1;
+  width: 14px;
+  height: 14px;
+  border-color: #966025;
+  border-style: solid;
+  pointer-events: none;
 }
 
-.cert-corner-mark.top-left { top: 8px; left: 8px; }
-.cert-corner-mark.top-right { top: 8px; right: 8px; }
-.cert-corner-mark.bottom-left { bottom: 8px; left: 8px; }
-.cert-corner-mark.bottom-right { bottom: 8px; right: 8px; }
+.cert-corner-bracket.top-left {
+  top: 10px;
+  left: 10px;
+  border-width: 2px 0 0 2px;
+}
+.cert-corner-bracket.top-right {
+  top: 10px;
+  right: 10px;
+  border-width: 2px 2px 0 0;
+}
+.cert-corner-bracket.bottom-left {
+  bottom: 10px;
+  left: 10px;
+  border-width: 0 0 2px 2px;
+}
+.cert-corner-bracket.bottom-right {
+  bottom: 10px;
+  right: 10px;
+  border-width: 0 2px 2px 0;
+}
 
 .cert-inner-border {
-  border: 1px solid #CBD5E1;
-  padding: 28px 32px;
+  border: 1px solid #D0C9BF;
+  padding: 24px 28px;
   position: relative;
+  background: #FAF9F6;
 }
 
 .cert-top-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #E2E8F0;
-  font-family: var(--font-mono);
+  gap: 12px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1.5px solid #0D1117;
 }
 
-.cert-organization-tag {
-  font-size: 10px;
-  font-weight: 800;
-  color: #64748B;
-  letter-spacing: 0.1em;
+.cert-brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.cert-brand-wordmark {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #0D1117;
+  line-height: 1;
+}
+
+.cert-top-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .cert-homologation-num {
+  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
-  color: #475569;
+  color: #334338;
 }
 
 .cert-homologation-num strong {
@@ -870,144 +909,184 @@
   font-weight: 900;
 }
 
+/* Important: display: inline-block (not inline-flex) so html2canvas never clips badge text */
 .cert-seal-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: inline-block;
   background: #0D1117;
   color: #FFFFFF;
-  padding: 4px 14px;
-  border-radius: 20px;
-  margin-bottom: 14px;
+  padding: 5px 12px;
+  border-radius: 4px;
   font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
 }
 
-.cert-seal-badge-icon {
-  color: #10B981;
-  font-weight: 900;
+.cert-seal-badge.is-finisher {
+  background: #1C3E24;
+  color: #FFFFFF;
+}
+
+.cert-seal-badge-text {
+  display: inline-block;
+  vertical-align: middle;
+  color: #FFFFFF;
 }
 
 .cert-header-title {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 800;
-  letter-spacing: 0.25em;
-  color: #64748B;
+  letter-spacing: 0.22em;
+  color: #334338;
   text-transform: uppercase;
   margin-bottom: 6px;
 }
 
 .cert-main-title {
-  font-size: 28px;
+  font-family: var(--font-display);
+  font-size: 30px;
   font-weight: 900;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   margin-bottom: 8px;
   color: #0D1117;
   text-transform: uppercase;
+  line-height: 1.15;
 }
 
 .cert-subtitle {
   font-size: 12.5px;
-  color: #475569;
+  color: #334338;
   max-width: 580px;
-  margin: 0 auto 24px auto;
+  margin: 0 auto 20px auto;
   line-height: 1.5;
   font-weight: 500;
 }
 
 .cert-recipient-section {
-  padding: 16px 0;
-  border-top: 1px dashed #CBD5E1;
-  border-bottom: 1px dashed #CBD5E1;
-  margin-bottom: 24px;
+  background: #F2EFE9;
+  padding: 18px 20px;
+  border-top: 1.5px solid #0D1117;
+  border-bottom: 1.5px solid #0D1117;
+  margin-bottom: 20px;
 }
 
 .cert-recipient-label {
   font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.15em;
-  color: #64748B;
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  color: #334338;
   text-transform: uppercase;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .cert-rider-name {
-  font-size: 32px;
+  font-family: var(--font-display);
+  font-size: 36px;
   font-weight: 900;
   color: #0D1117;
-  margin: 6px 0 6px 0;
-  letter-spacing: -0.03em;
+  margin: 6px 0 8px 0;
+  letter-spacing: -0.02em;
   text-transform: uppercase;
+  line-height: 1.1;
 }
 
+/* Important: display: inline-block (not inline-flex) so html2canvas renders BIB text reliably */
 .cert-bib-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: inline-block;
   background: #FFFFFF;
   color: #0D1117;
   font-family: var(--font-mono);
   font-weight: 800;
   font-size: 12px;
-  padding: 3px 12px;
+  padding: 5px 14px;
   border-radius: 4px;
   border: 1.5px solid #0D1117;
+  line-height: 1.2;
 }
 
-/* Metrics in Certificate */
+.cert-bib-k,
+.cert-bib-v {
+  display: inline-block;
+  vertical-align: middle;
+  color: #0D1117;
+}
+
+.cert-bib-v {
+  margin-left: 4px;
+  font-weight: 900;
+}
+
+/* Unified Brevet Timing Ledger */
 .cert-metrics-row {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  margin-bottom: 24px;
+  border: 1.5px solid #0D1117;
+  background: #FFFFFF;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 20px;
 }
 
 .cert-metric-box {
-  background: #FFFFFF;
-  border: 1px solid #CBD5E1;
-  padding: 12px 14px;
-  border-radius: 6px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  padding: 14px 12px;
+  border-right: 1px solid #D0C9BF;
+  text-align: center;
+}
+
+.cert-metric-box:last-child {
+  border-right: none;
+}
+
+.cert-metric-box.cert-metric-primary {
+  background: #F2EFE9;
 }
 
 .cert-metric-lbl {
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 800;
-  color: #64748B;
+  color: #334338;
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 
 .cert-metric-val {
   font-family: var(--font-mono);
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 900;
   color: #0D1117;
-  margin-top: 4px;
+  margin-top: 5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .cert-metric-val.rank-val {
-  color: #047857;
+  color: #1C3E24;
+}
+
+.cert-metric-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: #475569;
+  margin-top: 4px;
 }
 
 /* CP Stamps */
 .cert-stamps-group {
-  margin-bottom: 24px;
+  margin-bottom: 20px;
   padding: 14px;
   background: #FFFFFF;
-  border: 1px solid #E2E8F0;
-  border-radius: 6px;
+  border: 1px solid #D0C9BF;
+  border-radius: 4px;
 }
 
 .cert-stamps-title {
   font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 800;
-  color: #64748B;
+  color: #334338;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   margin-bottom: 10px;
@@ -1025,25 +1104,25 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #F8FAFC;
-  border: 1.5px dashed #047857;
+  background: #FAF9F6;
+  border: 1.5px dashed #1C3E24;
   padding: 6px 12px;
   border-radius: 4px;
   text-align: left;
 }
 
 .cert-stamp-badge.over-cot {
-  border-color: #D97706;
+  border-color: #966025;
 }
 
 .stamp-check {
   font-size: 14px;
-  color: #047857;
+  color: #1C3E24;
   font-weight: 900;
 }
 
 .cert-stamp-badge.over-cot .stamp-check {
-  color: #D97706;
+  color: #966025;
 }
 
 .stamp-info .stamp-name {
@@ -1056,69 +1135,59 @@
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 700;
-  color: #64748B;
+  color: #475569;
 }
 
-/* Signature & Official Seal */
+/* Signature & Official Circular Seal */
 .cert-footer-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  margin-top: 20px;
-  padding-top: 18px;
-  border-top: 1px solid #E2E8F0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #D0C9BF;
 }
 
 .cert-signature-box {
   text-align: left;
 }
 
+.cert-signature-box.cert-signature-right {
+  text-align: right;
+}
+
 .cert-sign-title {
   font-family: var(--font-mono);
   font-size: 10px;
-  font-weight: 700;
-  color: #64748B;
+  font-weight: 800;
+  color: #475569;
   text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .cert-sign-name {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 900;
   color: #0D1117;
   margin-top: 4px;
   border-bottom: 1.5px solid #0D1117;
-  padding-bottom: 2px;
+  padding-bottom: 3px;
+  display: inline-block;
 }
 
-.cert-verification-stamp {
+.cert-sign-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: #475569;
+  margin-top: 3px;
+}
+
+.cert-verification-seal {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  padding: 6px 14px;
-  border: 2px solid #0D1117;
-  color: #0D1117;
-  border-radius: 4px;
-  transform: rotate(-3deg);
-  background: #FFFFFF;
-}
-
-.cert-verification-stamp.finisher {
-  border-color: #047857;
-  color: #047857;
-}
-
-.cert-verification-stamp .stamp-main {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-}
-
-.cert-verification-stamp .stamp-sub {
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
+  justify-content: center;
 }
 
 /* ── Mobile Responsive Overhaul ── */
@@ -1221,8 +1290,12 @@
     gap: 6px;
   }
 
+  .certificate-actions-buttons .btn {
+    min-height: 44px;
+  }
+
   .brevet-certificate {
-    padding: 16px 14px;
+    padding: 14px;
   }
 
   .cert-inner-border {
@@ -1231,8 +1304,12 @@
 
   .cert-top-bar {
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     text-align: center;
+  }
+
+  .cert-top-meta {
+    justify-content: center;
   }
 
   .cert-main-title {
@@ -1245,17 +1322,24 @@
   }
 
   .cert-rider-name {
-    font-size: 22px;
+    font-size: 24px;
   }
 
   .cert-metrics-row {
     grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-    margin-bottom: 18px;
   }
 
   .cert-metric-box {
-    padding: 8px 10px;
+    padding: 10px 8px;
+    border-bottom: 1px solid #D0C9BF;
+  }
+
+  .cert-metric-box:nth-child(2n) {
+    border-right: none;
+  }
+
+  .cert-metric-box:nth-last-child(-n+2) {
+    border-bottom: none;
   }
 
   .cert-metric-val {
@@ -1263,15 +1347,16 @@
   }
 
   .cert-footer-row {
-    flex-direction: column;
-    align-items: center;
+    grid-template-columns: 1fr;
+    justify-items: center;
     text-align: center;
     gap: 14px;
-    margin-top: 18px;
+    margin-top: 16px;
     padding-top: 16px;
   }
 
-  .cert-signature-box {
+  .cert-signature-box,
+  .cert-signature-box.cert-signature-right {
     text-align: center;
   }
 }
@@ -1315,11 +1400,12 @@
 
   .cert-header-title { color: #000000 !important; }
   .cert-main-title { color: #000000 !important; }
+  .cert-recipient-section { background: #FFFFFF !important; border-color: #000000 !important; }
   .cert-rider-name { color: #000000 !important; text-shadow: none !important; }
   .cert-bib-tag { background: #FFFFFF !important; color: #000000 !important; border-color: #000000 !important; }
+  .cert-metrics-row { border-color: #000000 !important; }
   .cert-metric-box { background: #FFFFFF !important; border-color: #000000 !important; color: #000000 !important; }
   .cert-metric-val { color: #000000 !important; }
-  .cert-seal-badge { background: #000000 !important; color: #FFFFFF !important; }
-  .cert-verification-stamp { border-color: #000000 !important; color: #000000 !important; }
+  .cert-seal-badge, .cert-seal-badge.is-finisher { background: #000000 !important; color: #FFFFFF !important; }
   .certificate-actions-bar { display: none !important; }
 }
