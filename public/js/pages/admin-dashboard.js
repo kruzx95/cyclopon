@@ -68,6 +68,7 @@ function adminSidebar(activeKey) {
     home: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>',
     shield: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>',
     bell: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>',
+    logoutRiders: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="17" y1="8" x2="22" y2="13"></line><line x1="22" y1="8" x2="17" y2="13"></line></svg>',
     logout: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>'
   };
 
@@ -158,6 +159,10 @@ function adminSidebar(activeKey) {
           ${navIcons.bell}
           <span>Aktifkan Notifikasi SOS</span>
         </button>
+        <button type="button" onclick="logoutAllRiders(this)" class="admin-drawer-rider-logout" title="Keluarkan semua sesi rider dari semua event">
+          ${navIcons.logoutRiders}
+          <span>Logout Semua Rider</span>
+        </button>
         <button type="button" onclick="logoutAdmin()" class="admin-drawer-logout">
           ${navIcons.logout}
           <span>Keluar (Logout)</span>
@@ -191,6 +196,10 @@ function adminSidebar(activeKey) {
         <button type="button" onclick="AdminSosMonitor.requestNotificationPermission()" class="btn-sos-notif" style="margin-bottom:8px" aria-label="Aktifkan notifikasi SOS">
           ${navIcons.bell}
           <span>Aktifkan Notifikasi SOS</span>
+        </button>
+        <button type="button" onclick="logoutAllRiders(this)" class="btn-rider-logout-all" style="margin-bottom:8px" aria-label="Logout semua sesi rider dari semua event" title="Keluarkan semua sesi rider dari semua event agar tidak nyangkut saat daftar event baru">
+          ${navIcons.logoutRiders}
+          <span>Logout Semua Rider</span>
         </button>
         <button type="button" onclick="logoutAdmin()" class="btn-logout" aria-label="Keluar dari akun admin">
           ${navIcons.logout}
@@ -746,6 +755,45 @@ function stopAdminBackgroundTasks() {
 }
 window.stopAdminBackgroundTasks = stopAdminBackgroundTasks;
 
+async function logoutAllRiders(btnEl) {
+  if (!confirm('Logout semua sesi rider di semua event?\nSemua perangkat peserta akan keluar dari sesi lama sehingga tidak nyangkut saat mendaftar di event baru (Magic Link QR dan login ulang tetap berfungsi).')) {
+    return;
+  }
+  const allBtns = document.querySelectorAll('.btn-rider-logout-all, .admin-drawer-rider-logout');
+  allBtns.forEach(b => {
+    b.disabled = true;
+    const span = b.querySelector('span');
+    if (span) span.textContent = 'Memproses...';
+  });
+  try {
+    const res = await fetch('/api/admin/riders/logout-all', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scope: 'all' }),
+      credentials: 'include'
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      if (typeof showToast === 'function') {
+        showToast(`Semua sesi rider di ${data.updated_events} event berhasil di-logout.`, 'success');
+      }
+    } else if (typeof showToast === 'function') {
+      showToast(data.error || 'Gagal melogoutkan semua rider.', 'error');
+    }
+  } catch {
+    if (typeof showToast === 'function') {
+      showToast('Koneksi terputus saat melogoutkan rider.', 'error');
+    }
+  } finally {
+    allBtns.forEach(b => {
+      b.disabled = false;
+      const span = b.querySelector('span');
+      if (span) span.textContent = 'Logout Semua Rider';
+    });
+  }
+}
+window.logoutAllRiders = logoutAllRiders;
+
 async function logoutAdmin() {
   if (!confirm('Keluar dari Admin Panel?')) return;
 
@@ -789,7 +837,7 @@ window.logoutAdmin = logoutAdmin;
 
 /* ── Admin Login ── */
 function renderAdminLogin() {
-  loadCss('/css/admin.css?v=99');
+  loadCss('/css/admin.css?v=100');
 
   // Stop any lingering background intervals from dashboard
   stopAdminBackgroundTasks();
@@ -910,7 +958,7 @@ function renderAdminLogin() {
 
 /* ── Admin Dashboard ── */
 async function renderAdminDashboard() {
-  loadCss('/css/admin.css?v=99');
+  loadCss('/css/admin.css?v=100');
 
   // Route guard: check if admin is logged in
   const user = sessionStorage.getItem('adminUser') || localStorage.getItem('adminUser');
@@ -1222,15 +1270,12 @@ async function renderAdminDashboard() {
           </div>
         </div>
 
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <span style="font-family:var(--font-mono);font-size:11px;font-weight:900;color:#6B7280">// EVENT LIST</span>
             <h2 style="font-size:16px;font-weight:900;color:#0D1117;margin:0;text-transform:uppercase">Daftar Event Balapan</h2>
             <span id="activeRidersIndicator" style="display:none;font-family:var(--font-mono);font-size:11px;font-weight:700;padding:2px 8px;border-radius:12px"></span>
           </div>
-          <button type="button" class="btn btn-outline" id="btnLogoutAllGlobalRiders" style="font-size:12px;padding:7px 12px;color:#B91C1C;border-color:#FCA5A5" title="Keluarkan semua sesi rider dari event sebelumnya agar tidak nyangkut saat mendaftar di event baru">
-            Logout Semua Rider
-          </button>
         </div>
 
         <div class="events-grid" id="eventsGrid">
@@ -1241,36 +1286,6 @@ async function renderAdminDashboard() {
   `;
 
   document.getElementById('btnNewEvent').addEventListener('click', () => Router.navigate('/winata/events/new'));
-
-  const btnLogoutAllGlobalRiders = document.getElementById('btnLogoutAllGlobalRiders');
-  if (btnLogoutAllGlobalRiders) {
-    btnLogoutAllGlobalRiders.addEventListener('click', async () => {
-      if (!confirm('Logout semua sesi rider di seluruh event?\nSemua perangkat peserta akan otomatis keluar dari sesi lama sehingga tidak nyangkut di event sebelumnya (Magic Link QR dan login ulang tetap berfungsi).')) {
-        return;
-      }
-      btnLogoutAllGlobalRiders.disabled = true;
-      btnLogoutAllGlobalRiders.textContent = 'Memproses...';
-      try {
-        const res = await fetch('/api/admin/riders/logout-all', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ scope: 'all' }),
-          credentials: 'include'
-        });
-        const data = await res.json();
-        if (res.ok && data.success) {
-          showToast(`Semua sesi rider di ${data.updated_events} event berhasil di-logout.`, 'success');
-        } else {
-          showToast(data.error || 'Gagal melogoutkan semua rider.', 'error');
-        }
-      } catch {
-        showToast('Koneksi terputus saat melogoutkan rider.', 'error');
-      } finally {
-        btnLogoutAllGlobalRiders.disabled = false;
-        btnLogoutAllGlobalRiders.textContent = 'Logout Semua Rider';
-      }
-    });
-  }
 
   // ── Mobile Hamburger Drawer ──
   setupAdminDrawer();

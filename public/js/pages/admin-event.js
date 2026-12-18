@@ -533,9 +533,6 @@ async function renderAdminEvent(params) {
               <button class="btn btn-outline btn-import-rider" style="font-size:12px;padding:7px 12px" id="btnShowImportRider" title="Impor data peserta massal dari file atau teks CSV">
                 Import CSV
               </button>
-              <button type="button" class="btn btn-outline" style="font-size:12px;padding:7px 12px;color:#B91C1C;border-color:#FCA5A5" id="btnLogoutEventRiders" title="Logout semua sesi rider yang masih tersimpan di perangkat untuk event ini">
-                Logout Semua Rider
-              </button>
               <button class="btn btn-primary btn-add-rider" style="font-size:12px;padding:7px 14px" id="btnShowAddRider">
                 + Tambah Manual
               </button>
@@ -1170,37 +1167,6 @@ async function renderAdminEvent(params) {
 
   document.getElementById('btnPrintAllCpQr')?.addEventListener('click', () => {
     showBatchCpQrModal(checkpoints, event.name);
-  });
-
-  document.getElementById('btnLogoutEventRiders')?.addEventListener('click', async () => {
-    if (!confirm(`Logout semua sesi rider untuk event "${event.name}"?\nRider yang masih menyimpan sesi event ini di browser/HP akan otomatis keluar dan harus login ulang (Magic Link QR tetap berfungsi).`)) {
-      return;
-    }
-    const btn = document.getElementById('btnLogoutEventRiders');
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = 'Memproses...';
-    }
-    try {
-      const res = await fetch(`/api/admin/riders/events/${eventId}/logout-all`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include'
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        showToast(`Semua sesi rider di "${event.name}" (${data.affected_riders} peserta) berhasil di-logout.`, 'success');
-      } else {
-        showToast(data.error || 'Gagal melogoutkan semua rider.', 'error');
-      }
-    } catch {
-      showToast('Koneksi terputus saat melogoutkan rider.', 'error');
-    } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = 'Logout Semua Rider';
-      }
-    }
   });
 
   document.getElementById('btnCreateStartFinishPreset')?.addEventListener('click', async () => {

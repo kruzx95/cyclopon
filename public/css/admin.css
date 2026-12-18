@@ -262,6 +262,33 @@
   background: #DC2626;
   color: #FFFFFF;
 }
+.sidebar-footer .btn-rider-logout-all {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: #FFFFFF;
+  border: 1.5px solid #9A3412;
+  color: #9A3412;
+  border-radius: 6px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  font-family: inherit;
+}
+.sidebar-footer .btn-rider-logout-all:hover {
+  background: #9A3412;
+  color: #FFFFFF;
+}
+.sidebar-footer .btn-rider-logout-all:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
 
 /* ── Content Area & Page Header ── */
 .admin-content {
@@ -1798,9 +1825,37 @@ input[type="time"].input {
   background: #DC2626;
   color: #FFFFFF;
 }
+.admin-drawer-rider-logout {
+  width: 100%;
+  min-height: 44px;
+  background-color: #FFFFFF;
+  border: 1.5px solid #9A3412;
+  color: #9A3412;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  font-family: inherit;
+}
+.admin-drawer-rider-logout:hover {
+  background: #9A3412;
+  color: #FFFFFF;
+}
+.admin-drawer-rider-logout:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
 .admin-drawer-notif:focus-visible,
+.admin-drawer-rider-logout:focus-visible,
 .admin-drawer-logout:focus-visible,
 .sidebar-footer .btn-logout:focus-visible,
+.sidebar-footer .btn-rider-logout-all:focus-visible,
 .sidebar-footer .btn-sos-notif:focus-visible {
   outline: 3px solid #1C3E24;
   outline-offset: 2px;
