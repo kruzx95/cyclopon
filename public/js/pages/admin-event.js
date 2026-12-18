@@ -30,8 +30,8 @@ async function renderAdminEvent(params) {
       const [evRes, rRes, cpRes, spRes, sponRes] = await Promise.all([
         fetch(`/api/events/admin/${eventId}`, { credentials: 'include' }),
         fetch(`/api/admin/riders/events/${eventId}`, { credentials: 'include' }),
-        fetch(`/api/events/${eventId}/checkpoints`, { credentials: 'include' }),
-        fetch(`/api/events/${eventId}/splits`, { credentials: 'include' }),
+        fetch(`/api/events/${eventId}/checkpoints`, { credentials: 'include', cache: 'no-store' }),
+        fetch(`/api/events/${eventId}/splits`, { credentials: 'include', cache: 'no-store' }),
         fetch(`/api/events/${eventId}/sponsors`, { credentials: 'include' })
       ]);
       if (!evRes.ok) { Router.navigate('/winata/dashboard'); return; }
@@ -1050,7 +1050,7 @@ async function renderAdminEvent(params) {
             </div>
             <div class="form-group">
               <label for="cpKm">Target KM (dari Start)</label>
-              <input class="input" id="cpKm" type="number" step="0.1" placeholder="62.5" required min="0">
+              <input class="input" id="cpKm" type="number" step="any" placeholder="62.5" required min="0">
             </div>
           </div>
           <div class="form-row">
@@ -1074,7 +1074,7 @@ async function renderAdminEvent(params) {
             </div>
             <div class="form-group">
               <label for="cpRadius">Kunci Radius Check-In (Meter)</label>
-              <input class="input" id="cpRadius" type="number" min="0" max="50000" step="50" placeholder="500">
+              <input class="input" id="cpRadius" type="number" min="0" max="50000" step="1" placeholder="500">
               <small style="display:block;margin-top:4px;color:#4B5563;font-size:11.5px">Aktif bila koordinat diisi. Isi 0 untuk tanpa kunci radius (disarankan 300-500 m).</small>
             </div>
           </div>
@@ -1530,9 +1530,16 @@ async function renderAdminEvent(params) {
     const editBtn = e.target.closest('.btn-cp-edit');
     if (editBtn) {
       const cpId = Number(editBtn.dataset.cpId);
-      const cp = checkpoints.find(c => c.id === cpId);
-      if (cp) {
-        showEditCheckpointModal(cp, eventId, () => renderAdminEvent({ id: eventId }));
+      const idx = checkpoints.findIndex(c => c.id === cpId);
+      if (idx >= 0) {
+        showEditCheckpointModal(checkpoints[idx], eventId, (updatedCp) => {
+          if (updatedCp) {
+            checkpoints[idx] = updatedCp;
+            const tbody = document.getElementById('cpTableBody');
+            if (tbody) tbody.innerHTML = renderCheckpointTableRows(checkpoints);
+          }
+          renderAdminEvent({ id: eventId });
+        });
       }
       return;
     }
@@ -2239,7 +2246,7 @@ function showEditCheckpointModal(cp, eventId, onSaved) {
         <h3 class="qr-modal-title" id="editCpModalTitle">Edit Checkpoint</h3>
         <button type="button" class="qr-modal-close" id="btnCloseEditCpModal" aria-label="Tutup dialog edit checkpoint">✕</button>
       </div>
-      <form id="editCpForm" style="padding:20px">
+      <form id="editCpForm" style="padding:20px" novalidate>
         <div class="form-row">
           <div class="form-group">
             <label for="editCpName">Nama Checkpoint / Pos</label>
@@ -2247,7 +2254,7 @@ function showEditCheckpointModal(cp, eventId, onSaved) {
           </div>
           <div class="form-group">
             <label for="editCpKm">Target KM</label>
-            <input class="input" id="editCpKm" type="number" step="0.1" min="0" value="${cp.km_distance}" required>
+            <input class="input" id="editCpKm" type="number" step="any" min="0" value="${cp.km_distance}" required>
           </div>
         </div>
         <div class="form-row">
@@ -2270,7 +2277,7 @@ function showEditCheckpointModal(cp, eventId, onSaved) {
         </div>
         <div class="form-group" style="margin-bottom:12px">
           <label for="editCpRadius">Kunci Radius Check-In (Meter)</label>
-          <input class="input" id="editCpRadius" type="number" min="0" max="50000" step="50" value="${cp.radius_meters != null ? cp.radius_meters : ''}" placeholder="500">
+          <input class="input" id="editCpRadius" type="number" min="0" max="50000" step="1" value="${cp.radius_meters != null ? cp.radius_meters : ''}" placeholder="500">
           <small style="display:block;margin-top:4px;color:#4B5563;font-size:11.5px">Aktif bila koordinat diisi. Isi 0 atau kosongkan untuk tanpa kunci radius.</small>
         </div>
         <p id="editCpError" style="color:var(--color-red);font-size:13px;min-height:18px;margin-bottom:10px"></p>
@@ -2347,8 +2354,30 @@ function showEditCheckpointModal(cp, eventId, onSaved) {
     saveBtn.disabled = true;
     saveBtn.textContent = 'Menyimpan...';
 
+    const nameVal = modal.querySelector('#editCpName').value.trim();
+    const kmVal = parseFloat(modal.querySelector('#editCpKm').value);
     const rawCoords = coordsInput.value.trim();
     const rawRadius = radiusInput.value.trim();
+    const parsedRadius = rawRadius !== '' ? Number(rawRadius) : null;
+
+    if (!nameVal) {
+      errEl.textContent = 'Nama checkpoint wajib diisi.';
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Simpan Perubahan';
+      return;
+    }
+    if (!Number.isFinite(kmVal) || kmVal < 0) {
+      errEl.textContent = 'Target KM harus berupa angka 0 atau lebih.';
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Simpan Perubahan';
+      return;
+    }
+    if (parsedRadius != null && (!Number.isFinite(parsedRadius) || parsedRadius < 0 || parsedRadius > 50000)) {
+      errEl.textContent = 'Kunci radius harus antara 0 sampai 50.000 meter.';
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Simpan Perubahan';
+      return;
+    }
 
     try {
       const res = await fetch(`/api/events/${eventId}/checkpoints/${cp.id}`, {
@@ -2356,12 +2385,12 @@ function showEditCheckpointModal(cp, eventId, onSaved) {
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
-          name: modal.querySelector('#editCpName').value.trim(),
-          km_distance: parseFloat(modal.querySelector('#editCpKm').value),
+          name: nameVal,
+          km_distance: kmVal,
           open_time: modal.querySelector('#editCpOpen').value.trim() || null,
           close_time: modal.querySelector('#editCpClose').value.trim() || null,
           coords: rawCoords || null,
-          radius_meters: rawCoords && rawRadius !== '' ? Number(rawRadius) : null
+          radius_meters: rawCoords && parsedRadius != null ? parsedRadius : null
         })
       });
       const data = await res.json().catch(() => ({}));

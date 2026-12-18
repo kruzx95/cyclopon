@@ -1737,7 +1737,7 @@ async function renderLiveMap(params) {
         const nearestPt = findNearestPointByDist(gpxData.points, cp.km_distance);
         if (nearestPt) {
           lat = nearestPt.lat;
-          lng = nearestPt.lon;
+          lng = nearestPt.lng ?? nearestPt.lon;
         }
       }
 

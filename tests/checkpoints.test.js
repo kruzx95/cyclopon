@@ -297,6 +297,38 @@ test('Checkpoints & Split Times API & Database', async (t) => {
     assert.equal(putData.checkpoint.radius_meters, 300);
     assert.equal(putData.checkpoint.km_distance, 42.5);
 
+    // Update radius to non-50 multiple (e.g. 25m) and verify GET list reflects it
+    const putNon50 = await fetch(`${baseUrl}/api/events/${geoEventId}/checkpoints/${created.checkpoint.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'CP Radius Locked Updated',
+        km_distance: 42.5,
+        coords: '-6.917500, 107.619100',
+        radius_meters: 25
+      })
+    });
+    assert.equal(putNon50.status, 200);
+    const putNon50Data = await putNon50.json();
+    assert.equal(putNon50Data.checkpoint.radius_meters, 25);
+
+    const listAfterPut = await fetch(`${baseUrl}/api/events/${geoEventId}/checkpoints`);
+    assert.equal(listAfterPut.status, 200);
+    const cpsAfterPut = await listAfterPut.json();
+    assert.equal(cpsAfterPut.find(c => c.id === created.checkpoint.id)?.radius_meters, 25);
+
+    // Restore radius to 300m for subsequent distance checks
+    await fetch(`${baseUrl}/api/events/${geoEventId}/checkpoints/${created.checkpoint.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'CP Radius Locked Updated',
+        km_distance: 42.5,
+        coords: '-6.917500, 107.619100',
+        radius_meters: 300
+      })
+    });
+
     const lookupRes = await fetch(`${baseUrl}/api/checkpoints/lookup/${created.checkpoint.qr_token}`);
     assert.equal(lookupRes.status, 200);
     const lookupData = await lookupRes.json();
