@@ -460,7 +460,7 @@ async function renderLiveMap(params) {
     await loadScripts([
       'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
       'https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js',
-      '/js/lib/gpx-utils.js'
+      '/js/lib/gpx-utils.js?v=4'
     ]);
   } catch (err) {
     app.innerHTML = `

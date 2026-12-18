@@ -172,69 +172,180 @@ function parseGpxToCoords(gpxText) {
   return parseGpxData(gpxText).coords;
 }
 
+const routeCumKmCache = typeof WeakMap === 'function' ? new WeakMap() : null;
+
 /**
- * Nearest-point algorithm: find which point in routeCoords the rider is closest to
+ * Compute and cache cumulative route distances (km) per route coordinate index.
+ * @param {Array<[number, number]>} routeCoords
+ * @returns {Array<number>}
+ */
+function getRouteCumKm(routeCoords) {
+  if (routeCumKmCache) {
+    const cached = routeCumKmCache.get(routeCoords);
+    if (cached && cached.length === routeCoords.length) {
+      return cached.cumKm;
+    }
+  }
+  const cumKm = new Array(routeCoords.length);
+  let acc = 0;
+  cumKm[0] = 0;
+  for (let i = 1; i < routeCoords.length; i++) {
+    acc += haversineKm(routeCoords[i - 1][0], routeCoords[i - 1][1], routeCoords[i][0], routeCoords[i][1]);
+    cumKm[i] = acc;
+  }
+  if (routeCumKmCache) {
+    routeCumKmCache.set(routeCoords, { length: routeCoords.length, cumKm });
+  }
+  return cumKm;
+}
+
+/**
+ * Nearest-point algorithm: find which point in routeCoords the rider is closest to,
+ * using monotonic corridor matching when prior index or traveled odometer is known
+ * so overlapping out-and-back or crossing legs do not jump forward or backward.
  * @param {number} lat - rider latitude
  * @param {number} lng - rider longitude
  * @param {Array<[number, number]>} routeCoords
  * @param {number} routeTotalKm - pre-computed total distance
- * @param {number|null} [prevIndex=null] - prior established index on route to protect against loop-start false finish
+ * @param {number|null} [prevIndex=null] - prior established index on route to preserve leg continuity
  * @param {number|null} [cumulativeDistKm=null] - cumulative traveled distance if known
  * @returns {{ index: number, progressPct: number, distanceKm: number }}
  */
 function findNearestRoutePoint(lat, lng, routeCoords, routeTotalKm, prevIndex = null, cumulativeDistKm = null) {
-  if (!routeCoords.length) return { index: 0, progressPct: 0, distanceKm: 0 };
+  if (!routeCoords || !routeCoords.length) return { index: 0, progressPct: 0, distanceKm: 0 };
 
-  let nearestIndex = 0;
-  let minDist      = Infinity;
+  const n = routeCoords.length;
+  const cumKm = getRouteCumKm(routeCoords);
+  const dists = new Array(n);
+  let globalNearestIndex = 0;
+  let globalMinDist = Infinity;
 
-  for (let i = 0; i < routeCoords.length; i++) {
+  for (let i = 0; i < n; i++) {
     const d = haversineKm(lat, lng, routeCoords[i][0], routeCoords[i][1]);
-    if (d < minDist) { minDist = d; nearestIndex = i; }
+    dists[i] = d;
+    if (d < globalMinDist) {
+      globalMinDist = d;
+      globalNearestIndex = i;
+    }
   }
+
+  let nearestIndex = globalNearestIndex;
+  const minDist = globalMinDist;
 
   // Universal Pre-Start & False-Finish Protection (Applies to ALL GPX / Routes):
   // A rider who has not started gowes (no prior progress and no pedaled distance)
   // CANNOT be placed in the middle or at the finish of ANY route.
-  const hasNoPriorProgress = prevIndex == null || prevIndex < Math.max(3, routeCoords.length * 0.2);
+  const hasNoPriorProgress = prevIndex == null || prevIndex < Math.max(3, n * 0.2);
   const hasLowTraveledDist = cumulativeDistKm == null || (routeTotalKm > 0 ? (cumulativeDistKm < Math.min(1.0, routeTotalKm * 0.4)) : (cumulativeDistKm < 0.3));
 
   if (hasNoPriorProgress && hasLowTraveledDist) {
-    const isBeyondStartArea = nearestIndex > Math.max(5, routeCoords.length * 0.15);
-    // If rider is off-route (> 300m away) or candidate point is beyond start line area,
-    // anchor strictly to Start (index 0, 0 km, 0%).
-    if (minDist > 0.3 || isBeyondStartArea) {
-      return { index: 0, progressPct: 0, distanceKm: 0 };
+    // If the end/finish overlaps the Start area, keep early riders anchored to the Start leg.
+    const startLimitIdx = Math.min(n - 1, Math.max(5, Math.floor(n * 0.15)));
+    let startNearestIdx = -1;
+    let startMinDist = Infinity;
+    for (let i = 0; i <= startLimitIdx; i++) {
+      if (dists[i] < startMinDist) {
+        startMinDist = dists[i];
+        startNearestIdx = i;
+      }
+    }
+    if (startNearestIdx !== -1 && startMinDist <= Math.max(0.2, minDist + 0.12) && startMinDist <= 0.3) {
+      nearestIndex = startNearestIdx;
+    } else {
+      const isBeyondStartArea = nearestIndex > Math.max(5, n * 0.15);
+      // If rider is off-route (> 300m away) or candidate point is beyond start line area,
+      // anchor strictly to Start (index 0, 0 km, 0%).
+      if (minDist > 0.3 || isBeyondStartArea) {
+        return { index: 0, progressPct: 0, distanceKm: 0 };
+      }
     }
   }
 
   // Loop circuit protection:
   // In a loop course (start and finish geographically close, e.g. within 800m),
-  // a rider who has not made significant prior progress (prevIndex == null or < 25% of route)
-  // or who has not accumulated sufficient pedaled distance (cumulativeDistKm < 50% of route),
-  // MUST NOT snap to the finish/end segment (> 60% of route).
-  if (routeCoords.length > 20) {
+  // a rider still near the Start/Finish area who has not made significant prior progress
+  // or sufficient pedaled distance (< 50% of route) MUST NOT snap to the finish/end segment (> 60%).
+  let snappedToLoopStart = false;
+  if (n > 20) {
     const loopGap = haversineKm(
       routeCoords[0][0], routeCoords[0][1],
-      routeCoords[routeCoords.length - 1][0], routeCoords[routeCoords.length - 1][1]
+      routeCoords[n - 1][0], routeCoords[n - 1][1]
     );
     const isLoopCourse = loopGap < 0.8;
-    const isNearEnd = nearestIndex > (routeCoords.length * 0.6);
-    const hasLittleOrNoPriorProgress = prevIndex == null || prevIndex < (routeCoords.length * 0.25);
+    const isNearEnd = nearestIndex > (n * 0.6);
+    const isNearStartOverlap = dists[0] <= Math.max(1.0, loopGap + 0.5);
+    const hasMinimalDistance = cumulativeDistKm == null || (routeTotalKm > 0 ? cumulativeDistKm < Math.min(1.5, routeTotalKm * 0.25) : cumulativeDistKm < 0.5);
+    const hasLittleOrNoPriorProgress = prevIndex == null || prevIndex < (n * 0.25);
     const hasLowTraveledDistLoop = cumulativeDistKm == null || (routeTotalKm > 0 && cumulativeDistKm < (routeTotalKm * 0.5));
 
-    if (isLoopCourse && isNearEnd && hasLittleOrNoPriorProgress && hasLowTraveledDistLoop) {
+    if (isLoopCourse && isNearEnd && (isNearStartOverlap || hasMinimalDistance) && hasLittleOrNoPriorProgress && hasLowTraveledDistLoop) {
       // Prioritize Start (index 0) over Finish to prevent false finish / 100% progress before start!
       nearestIndex = 0;
+      snappedToLoopStart = true;
     }
   }
 
-  // Compute distance covered up to nearestIndex
-  let coveredKm = 0;
-  for (let i = 1; i <= nearestIndex; i++) {
-    coveredKm += haversineKm(routeCoords[i-1][0], routeCoords[i-1][1], routeCoords[i][0], routeCoords[i][1]);
+  // Overlapping / Out-and-Back / Crossing Route Protection:
+  // Keep rider snapped to the active route leg using prevIndex continuity (or cumulativeDistKm
+  // on initial map load), with safe fallback if the rider genuinely shortcuts to a distant leg.
+  const hasValidPrev = Number.isInteger(prevIndex) && prevIndex >= 0 && prevIndex < n;
+  const hasTraveledDist = cumulativeDistKm != null && Number.isFinite(cumulativeDistKm) && cumulativeDistKm > 0;
+  const ROUTE_JUMP_WEIGHT = 0.05; // 50m GPS equivalent penalty per 1 km jump in route distance
+
+  if (!snappedToLoopStart && !(hasNoPriorProgress && hasLowTraveledDist)) {
+    const pickBestByTarget = (targetKm, minIdx, maxIdx) => {
+      let bestIdx = -1;
+      let bestScore = Infinity;
+      let bestRawDist = Infinity;
+      const snapLimit = Math.max(0.15, minDist + 0.08);
+      for (let i = minIdx; i <= maxIdx; i++) {
+        if (dists[i] > snapLimit) continue;
+        const score = dists[i] + ROUTE_JUMP_WEIGHT * Math.abs(cumKm[i] - targetKm);
+        if (score < bestScore) {
+          bestScore = score;
+          bestIdx = i;
+        }
+        if (dists[i] < bestRawDist) bestRawDist = dists[i];
+      }
+      return { bestIdx, bestRawDist };
+    };
+
+    if (hasValidPrev) {
+      const prevKm = cumKm[prevIndex];
+      const winMinKm = Math.max(0, prevKm - 0.15);
+      const odoReachKm = (hasTraveledDist && cumulativeDistKm > prevKm) ? (cumulativeDistKm + 3.0) : 0;
+      const winMaxKm = Math.max(prevKm + 5.0, odoReachKm);
+
+      let winMinDist = Infinity;
+      let winBestIdx = -1;
+      let winBestScore = Infinity;
+
+      for (let i = 0; i < n; i++) {
+        if (cumKm[i] < winMinKm || cumKm[i] > winMaxKm) continue;
+        if (dists[i] < winMinDist) winMinDist = dists[i];
+        const score = dists[i] + ROUTE_JUMP_WEIGHT * Math.abs(cumKm[i] - prevKm);
+        if (score < winBestScore) {
+          winBestScore = score;
+          winBestIdx = i;
+        }
+      }
+
+      const corridorLimit = Math.max(0.25, minDist + 0.15);
+      if (winBestIdx !== -1 && winMinDist <= corridorLimit) {
+        nearestIndex = winBestIdx;
+      } else if (hasTraveledDist) {
+        const fb = pickBestByTarget(cumulativeDistKm, 0, n - 1);
+        if (fb.bestIdx !== -1) nearestIndex = fb.bestIdx;
+      }
+    } else if (hasTraveledDist && cumulativeDistKm >= 0.5) {
+      const initMatch = pickBestByTarget(cumulativeDistKm, 0, n - 1);
+      if (initMatch.bestIdx !== -1) {
+        nearestIndex = initMatch.bestIdx;
+      }
+    }
   }
 
+  const coveredKm = cumKm[nearestIndex] || 0;
   const progressPct = routeTotalKm > 0
     ? Math.min(100, Math.round((coveredKm / routeTotalKm) * 100))
     : 0;
