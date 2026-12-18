@@ -296,7 +296,7 @@ router.post('/events/:id/history', requireEventAccessForHistory, (req, res) => {
       return count;
     });
 
-    const inserted = insertTx(positions);
+    const inserted = insertTx.immediate(positions);
 
     try {
       const { broadcastToClients } = require('../lib/traccar-ws-proxy');

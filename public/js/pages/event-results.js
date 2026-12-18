@@ -320,7 +320,7 @@ async function renderEventResults(params) {
                               <div class="split-timeline-grid">
                                 ${r.splits.map((s, sIdx) => `
                                   <div class="split-item ${s.status === 'OVER_COT' ? 'over-cot' : 'cleared'}">
-                                    <div class="split-item-badge">CP ${sIdx + 1}</div>
+                                    <div class="split-item-badge">${escapeHtml(formatCheckpointCode(r.splits, sIdx, { padded: false }))}</div>
                                     <div class="split-item-name">${escapeHtml(s.checkpoint_name || 'Pos Kontrol')}</div>
                                     <div class="split-item-km">${s.checkpoint_km ? s.checkpoint_km + ' KM' : '-- KM'}</div>
                                     <div class="split-item-time">

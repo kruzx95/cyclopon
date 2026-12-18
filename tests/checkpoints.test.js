@@ -615,6 +615,63 @@ test('Checkpoints & Split Times API & Database', async (t) => {
     }
   });
 
+  await t.test('checkpoint label helpers separate START and FINISH gates from numbered CPs', () => {
+    const utils = require('../public/js/lib/utils');
+    const cps = [
+      { name: 'START', km_distance: 0 },
+      { name: 'CP1 Surabi Ranjeng Panjalu', km_distance: 43.9 },
+      { name: 'CP2 Indomaret Sukamantri', km_distance: 99.1 },
+      { name: 'CP3 Warkop Temoe Rasa Ciawi', km_distance: 124.7 },
+      { name: 'FINISH', km_distance: 151.1 }
+    ];
+
+    assert.deepEqual(
+      cps.map((_, idx) => utils.formatCheckpointChipLabel(cps, idx)),
+      ['START', 'CP 1', 'CP 2', 'CP 3', 'FINISH']
+    );
+    assert.deepEqual(
+      cps.map((_, idx) => utils.formatCheckpointCode(cps, idx)),
+      ['START', 'CP 01', 'CP 02', 'CP 03', 'FINISH']
+    );
+    assert.deepEqual(
+      cps.map((_, idx) => utils.formatCheckpointHeaderLabel(cps, idx)),
+      [
+        'START',
+        'CP 01 · CP1 Surabi Ranjeng Panjalu',
+        'CP 02 · CP2 Indomaret Sukamantri',
+        'CP 03 · CP3 Warkop Temoe Rasa Ciawi',
+        'FINISH'
+      ]
+    );
+
+    // Unnamed CPs between START and FINISH should still count 1, 2 (not 2, 3)
+    const unnamedCps = [
+      { name: 'START' },
+      { name: 'Surabi Ranjeng' },
+      { name: 'Indomaret' },
+      { name: 'FINISH' }
+    ];
+    assert.deepEqual(
+      unnamedCps.map((_, idx) => utils.formatCheckpointChipLabel(unnamedCps, idx)),
+      ['START', 'CP 1 · Surabi Ran', 'CP 2 · Indomaret', 'FINISH']
+    );
+    assert.deepEqual(
+      unnamedCps.map((_, idx) => utils.formatCheckpointCode(unnamedCps, idx)),
+      ['START', 'CP 01', 'CP 02', 'FINISH']
+    );
+
+    // Partial splits array (e.g. rider skipped CP1) preserves explicit CP2 & FINISH labels
+    const partialSplits = [
+      { checkpoint_name: 'START' },
+      { checkpoint_name: 'CP2 Indomaret Sukamantri' },
+      { checkpoint_name: 'FINISH' }
+    ];
+    assert.deepEqual(
+      partialSplits.map((_, idx) => utils.formatCheckpointCode(partialSplits, idx, { padded: false })),
+      ['START', 'CP 2', 'FINISH']
+    );
+  });
+
   await t.test('teardown', async () => {
     const { eventId } = t.context;
     db.db.prepare('DELETE FROM events WHERE id = ?').run(eventId);

@@ -139,7 +139,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/rider/setup', async () => {
     await loadPageDeps(
-      ['/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=5', '/js/pages/rider-setup.js?v=102'],
+      ['/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=6', '/js/pages/rider-setup.js?v=102'],
       ['/css/rider.css?v=97']
     );
     renderRiderSetup();
@@ -147,7 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/rider/cockpit', async () => {
     await loadPageDeps(
-      ['/js/lib/gpx-utils.js', '/js/lib/utils.js', '/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=5', '/js/pages/rider-cockpit.js?v=105'],
+      ['/js/lib/gpx-utils.js', '/js/lib/utils.js', '/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=6', '/js/pages/rider-cockpit.js?v=105'],
       ['/css/cockpit.css?v=103', '/css/rider.css?v=97']
     );
     renderRiderCockpit();
@@ -155,7 +155,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/cp/:token', async (params) => {
     await loadPageDeps(
-      ['/js/lib/qr-scanner.js?v=5', '/js/pages/cp-checkin.js?v=4'],
+      ['/js/lib/qr-scanner.js?v=6', '/js/pages/cp-checkin.js?v=4'],
       ['/css/rider.css?v=97']
     );
     renderCpCheckinPage(params);
@@ -166,7 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Live map (public) ──
   Router.register('/watch/:eventId', async (params) => {
     await loadPageDeps(
-      ['/js/lib/gpx-utils.js?v=3', '/js/lib/utils.js', '/js/pages/live-map.js?v=110'],
+      ['/js/lib/gpx-utils.js?v=3', '/js/lib/utils.js', '/js/pages/live-map.js?v=111'],
       ['/css/map.css?v=97']
     );
     renderLiveMap(params);
@@ -175,7 +175,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Event Activity & Rider Roster Page (Kuyy.app Style) ──
   Router.register('/events/:id', async (params) => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=96'],
+      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=97'],
       ['/css/activity.css?v=92']
     );
     renderEventActivity(params);
@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/activities/:id', async (params) => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=96'],
+      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=97'],
       ['/css/activity.css?v=92']
     );
     renderEventActivity(params);
@@ -192,7 +192,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Official Event Results & Brevet Certificate ──
   Router.register('/events/:id/results', async (params) => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/pages/event-results.js?v=98'],
+      ['/js/lib/utils.js', '/js/pages/event-results.js?v=99'],
       ['/css/results.css?v=88']
     );
     renderEventResults(params);
@@ -245,7 +245,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/winata/events/:id', async (params) => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=100', '/js/pages/admin-event.js?v=97'],
+      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=100', '/js/pages/admin-event.js?v=98'],
       ['/css/admin.css?v=99']
     );
     renderAdminEvent(params);

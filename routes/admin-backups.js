@@ -32,7 +32,7 @@ router.get('/status', (req, res) => {
 router.post('/run', async (req, res) => {
   try {
     const result = await createVerifiedBackup({
-      db,
+      db: db.db || db,
       backupDir: defaultBackupDir
     });
     recordAdminAudit(

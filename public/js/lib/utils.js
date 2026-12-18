@@ -665,6 +665,60 @@ function resolveRiderStatus(timestamp, isIdle = null, nowMs = Date.now()) {
   };
 }
 
+function classifyCheckpointGate(name) {
+  const raw = String(name || '').trim();
+  if (!raw) return 'cp';
+  if (/^cp\s*[-_#:]?\s*\d+/i.test(raw)) return 'cp';
+  if (/\bstart\b/i.test(raw)) return 'start';
+  if (/\bfinish\b/i.test(raw)) return 'finish';
+  return 'cp';
+}
+
+function formatCheckpointCode(checkpoints, idx = 0, opts = {}) {
+  const padded = opts.padded !== false;
+  const list = Array.isArray(checkpoints) ? checkpoints : (checkpoints ? [checkpoints] : []);
+  const cp = list[idx] || (!Array.isArray(checkpoints) ? checkpoints : null);
+  const rawName = String((cp && (cp.name || cp.checkpoint_name)) || '').trim();
+  const gateType = classifyCheckpointGate(rawName);
+  if (gateType === 'start') return 'START';
+  if (gateType === 'finish') return 'FINISH';
+
+  const explicitMatch = rawName.match(/^cp\s*[-_#:]?\s*(\d+)/i);
+  let num = 0;
+  if (explicitMatch) {
+    num = Number(explicitMatch[1]);
+  } else {
+    for (let i = 0; i <= idx && i < list.length; i++) {
+      const itemName = String((list[i] && (list[i].name || list[i].checkpoint_name)) || '').trim();
+      if (classifyCheckpointGate(itemName) === 'cp') num++;
+    }
+    if (num <= 0) num = idx + 1;
+  }
+
+  return padded ? `CP ${String(num).padStart(2, '0')}` : `CP ${num}`;
+}
+
+function formatCheckpointChipLabel(checkpoints, idx = 0) {
+  const code = formatCheckpointCode(checkpoints, idx, { padded: false });
+  if (code === 'START' || code === 'FINISH') return code;
+  const list = Array.isArray(checkpoints) ? checkpoints : (checkpoints ? [checkpoints] : []);
+  const cp = list[idx];
+  const rawName = String((cp && (cp.name || cp.checkpoint_name)) || '').trim();
+  if (!rawName || /^cp\s*[-_#:]?\s*\d+/i.test(rawName)) return code;
+  return `${code} · ${rawName.slice(0, 10)}`;
+}
+
+function formatCheckpointHeaderLabel(checkpoints, idx = 0) {
+  const code = formatCheckpointCode(checkpoints, idx, { padded: true });
+  const list = Array.isArray(checkpoints) ? checkpoints : (checkpoints ? [checkpoints] : []);
+  const cp = list[idx];
+  const rawName = String((cp && (cp.name || cp.checkpoint_name)) || '').trim();
+  if (!rawName) return code;
+  if (code === 'START' && /^start$/i.test(rawName)) return code;
+  if (code === 'FINISH' && /^finish$/i.test(rawName)) return code;
+  return `${code} · ${rawName}`;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     showToast,
@@ -682,7 +736,11 @@ if (typeof module !== 'undefined' && module.exports) {
     normalizeSpeedKmh,
     resolveRiderStatus,
     promptEventAccess,
-    validateStravaUrl
+    validateStravaUrl,
+    classifyCheckpointGate,
+    formatCheckpointCode,
+    formatCheckpointChipLabel,
+    formatCheckpointHeaderLabel
   };
 }
 

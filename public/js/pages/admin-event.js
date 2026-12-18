@@ -1251,7 +1251,7 @@ async function renderAdminEvent(params) {
 
     summaryEl.innerHTML = checkpoints.map((cp, idx) => {
       const scannedCount = countByCp.get(Number(cp.id)) || 0;
-      const cpNum = `CP ${String(idx + 1).padStart(2, '0')}`;
+      const cpNum = formatCheckpointCode(checkpoints, idx);
       return `
         <div style="background:#F8FAFC;border:1px solid #D0C9BF;border-radius:8px;padding:8px 12px;font-size:12px;display:inline-flex;align-items:center;gap:8px">
           <span style="font-family:var(--font-mono);font-weight:900;color:#0D1117">${cpNum}</span>
@@ -1293,7 +1293,7 @@ async function renderAdminEvent(params) {
           <tr>
             <th>BIB</th>
             <th>Peserta</th>
-            ${checkpoints.map((cp, idx) => `<th>CP ${String(idx + 1).padStart(2, '0')} · ${escapeHtml(cp.name)}</th>`).join('')}
+            ${checkpoints.map((cp, idx) => `<th>${escapeHtml(formatCheckpointHeaderLabel(checkpoints, idx))}</th>`).join('')}
             <th>Total</th>
           </tr>
         </thead>
@@ -1538,7 +1538,7 @@ async function renderAdminEvent(params) {
           checkpoints[idx] = updatedCp;
           const tbody = document.getElementById('cpTableBody');
           if (tbody) tbody.innerHTML = renderCheckpointTableRows(checkpoints);
-        });
+        }, checkpoints);
       }
       return;
     }
@@ -2183,7 +2183,7 @@ function renderCheckpointTableRows(checkpoints) {
     const radiusStr = hasCoords && cp.radius_meters ? `Radius: ${cp.radius_meters} m` : (hasCoords ? 'Tanpa kunci radius' : 'Koordinat belum diisi');
     return `
     <tr>
-      <td><span style="font-family:var(--font-mono);font-weight:900;background:#F3F4F6;border:1px solid #0D1117;padding:3px 8px;border-radius:4px;font-size:11px">CP ${String(idx + 1).padStart(2, '0')}</span></td>
+      <td><span style="font-family:var(--font-mono);font-weight:900;background:#F3F4F6;border:1px solid #0D1117;padding:3px 8px;border-radius:4px;font-size:11px">${escapeHtml(formatCheckpointCode(checkpoints, idx))}</span></td>
       <td>
         <strong style="color:#0D1117">${escapeHtml(cp.name)}</strong>
         ${cp.qr_token ? `<div style="font-family:var(--font-mono);font-size:10.5px;color:#4B5563;margin-top:2px">Kode QR: ${escapeHtml(cp.qr_token)}</div>` : ''}
@@ -2717,7 +2717,7 @@ function showBatchPrintModal(ridersList, eventName) {
   });
 }
 
-function showCheckpointQrModal(cp, idx, eventId, eventName, onRotated) {
+function showCheckpointQrModal(cp, idx, eventId, eventName, onRotated, checkpointsList = null) {
   if (!cp || !cp.qr_token) {
     showToast('Token QR checkpoint belum tersedia. Muat ulang halaman.', 'error');
     return;
@@ -2726,7 +2726,9 @@ function showCheckpointQrModal(cp, idx, eventId, eventName, onRotated) {
   const oldModal = document.getElementById('cpQrModal');
   if (oldModal) oldModal.remove();
 
-  const cpCodeLabel = `CP ${String(idx + 1).padStart(2, '0')}`;
+  const cpCodeLabel = Array.isArray(checkpointsList) && checkpointsList[idx]
+    ? formatCheckpointCode(checkpointsList, idx)
+    : formatCheckpointCode([cp], 0);
   let currentCp = { ...cp };
   const getCheckinUrl = (token) => `${window.location.origin}/cp/${token}`;
 
@@ -2911,7 +2913,7 @@ function showCheckpointQrModal(cp, idx, eventId, eventName, onRotated) {
   });
 
   modal.querySelector('#btnPrintSingleCpQr').addEventListener('click', () => {
-    showBatchCpQrModal([currentCp], eventName, idx);
+    showBatchCpQrModal([currentCp], eventName, idx, checkpointsList);
   });
 
   modal.querySelector('#btnRotateCpQr').addEventListener('click', async () => {
@@ -2941,7 +2943,7 @@ function showCheckpointQrModal(cp, idx, eventId, eventName, onRotated) {
   });
 }
 
-function showBatchCpQrModal(cpList, eventName, startIndex = 0) {
+function showBatchCpQrModal(cpList, eventName, startIndex = 0, fullCheckpoints = null) {
   if (!cpList || !cpList.length) {
     showToast('Belum ada checkpoint untuk dicetak.', 'error');
     return;
@@ -2985,14 +2987,16 @@ function showBatchCpQrModal(cpList, eventName, startIndex = 0) {
 
         <div class="batch-grid" style="${cpList.length === 1 ? 'grid-template-columns:1fr;max-width:460px;margin:0 auto' : ''}">
           ${cpList.map((cp, i) => {
-            const cpNum = String(startIndex + i + 1).padStart(2, '0');
+            const cpCodeLabel = Array.isArray(fullCheckpoints) && fullCheckpoints[startIndex + i]
+              ? formatCheckpointCode(fullCheckpoints, startIndex + i)
+              : formatCheckpointCode(cpList, i);
             const checkinUrl = `${window.location.origin}/cp/${cp.qr_token}`;
             const qrSvg = getQrSvgString(checkinUrl, 5, 6);
             return `
               <div class="batch-card" style="text-align:center;padding:20px">
                 <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #0D1117;padding-bottom:8px;margin-bottom:12px">
                   <span style="font-family:var(--font-mono);font-size:12px;font-weight:900;background:#0D1117;color:#FFFFFF;padding:3px 9px;border-radius:4px">
-                    CP ${cpNum}
+                    ${escapeHtml(cpCodeLabel)}
                   </span>
                   <span style="font-family:var(--font-mono);font-size:12px;font-weight:800;color:#2B4E30">
                     ${cp.km_distance} KM

@@ -200,7 +200,7 @@
       }
       checklistEl.innerHTML = sortedCps.map((cp, idx) => {
         const sp = splitsByCpId.get(Number(cp.id));
-        const cpNum = `CP ${String(idx + 1).padStart(2, '0')}`;
+        const cpNum = formatCheckpointCode(sortedCps, idx);
         if (sp) {
           const isPendingVerify = sp.verification_status === 'PENDING_VERIFY';
           const isOver = sp.status === 'OVER_COT';
@@ -340,7 +340,9 @@
           ? 'MENUNGGU VERIFIKASI PANITIA'
           : (isOver ? 'MELEBIHI BATAS COT' : 'LOLOS BATAS COT');
         const cpIdx = sortedCps.findIndex(c => Number(c.id) === Number(data.checkpoint?.id));
-        const cpCode = cpIdx >= 0 ? `CP ${String(cpIdx + 1).padStart(2, '0')}` : 'CP';
+        const cpCode = cpIdx >= 0
+          ? formatCheckpointCode(sortedCps, cpIdx)
+          : formatCheckpointCode([data.checkpoint], 0);
         const allDone = sortedCps.length > 0 && splitsByCpId.size >= sortedCps.length;
         const heading = data.already_checked_in
           ? 'Pos Sudah Tercatat Sebelumnya'

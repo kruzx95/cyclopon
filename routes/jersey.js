@@ -382,7 +382,7 @@ publicRouter.post('/orders', submitRateLimiter, (req, res) => {
         return db.getJerseyOrderById.get(info.lastInsertRowid);
       });
 
-      const created = insertTx();
+      const created = insertTx.immediate();
       return res.status(201).json({
         success: true,
         order: buildReceiptPayload(created, cfg)

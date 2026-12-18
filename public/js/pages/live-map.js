@@ -2393,11 +2393,7 @@ async function renderLiveMap(params) {
             <div class="popup-cp-title">CHECKPOINTS & CUT-OFF TIME</div>
             <div class="popup-cp-grid">
               ${checkpoints.map((cp, idx) => {
-      const rawCpName = String(cp.name || '').trim();
-      const cpNumMatch = rawCpName.match(/^cp\s*[-_#:]?\s*(\d+)/i);
-      const cpChipLabel = cpNumMatch
-        ? `CP ${cpNumMatch[1]}`
-        : (rawCpName ? `CP ${idx + 1} · ${rawCpName.slice(0, 10)}` : `CP ${idx + 1}`);
+      const cpChipLabel = formatCheckpointChipLabel(checkpoints, idx);
       const sp = splitsCache[`${rider.id}_${cp.id}`];
       if (sp) {
         const d = new Date(sp.arrival_time);
@@ -2626,11 +2622,7 @@ async function renderLiveMap(params) {
         <div class="sheet-cp-title">CHECKPOINTS &amp; CUT-OFF TIME</div>
         <div class="sheet-cp-grid">
           ${checkpoints.map((cp, idx) => {
-      const rawCpName = String(cp.name || '').trim();
-      const cpNumMatch = rawCpName.match(/^cp\s*[-_#:]?\s*(\d+)/i);
-      const cpChipLabel = cpNumMatch
-        ? `CP ${cpNumMatch[1]}`
-        : (rawCpName ? `CP ${idx + 1} · ${rawCpName.slice(0, 10)}` : `CP ${idx + 1}`);
+      const cpChipLabel = formatCheckpointChipLabel(checkpoints, idx);
       const sp = splitsCache[`${rider.id}_${cp.id}`];
       if (sp) {
         const d = new Date(sp.arrival_time);

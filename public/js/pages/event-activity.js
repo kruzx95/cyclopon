@@ -321,7 +321,7 @@ async function renderEventActivity(params) {
                   ${checkpoints.map((cp, idx) => `
                     <div class="checkpoint-item-row">
                       <div class="checkpoint-left">
-                        <span class="cp-mono-badge">CP ${String(idx + 1).padStart(2, '0')}</span>
+                        <span class="cp-mono-badge">${escapeHtml(formatCheckpointCode(checkpoints, idx))}</span>
                         <div>
                           <strong style="font-size:14.5px;font-weight:800;color:#0D1117;display:block">${escapeHtml(cp.name)}</strong>
                           <span style="font-family:ui-monospace,monospace;font-size:12px;color:#6B7280;font-weight:600">${cp.km_distance} KM dari Start</span>
