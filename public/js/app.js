@@ -147,7 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/rider/cockpit', async () => {
     await loadPageDeps(
-      ['/js/lib/gpx-utils.js?v=5', '/js/lib/utils.js', '/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=6', '/js/pages/rider-cockpit.js?v=106'],
+      ['/js/lib/gpx-utils.js?v=6', '/js/lib/utils.js', '/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=6', '/js/pages/rider-cockpit.js?v=107'],
       ['/css/cockpit.css?v=103', '/css/rider.css?v=97']
     );
     renderRiderCockpit();
@@ -166,7 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Live map (public) ──
   Router.register('/watch/:eventId', async (params) => {
     await loadPageDeps(
-      ['/js/lib/gpx-utils.js?v=5', '/js/lib/utils.js', '/js/pages/live-map.js?v=114'],
+      ['/js/lib/gpx-utils.js?v=6', '/js/lib/utils.js', '/js/pages/live-map.js?v=115'],
       ['/css/map.css?v=97']
     );
     renderLiveMap(params);

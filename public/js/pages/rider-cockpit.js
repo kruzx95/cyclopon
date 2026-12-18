@@ -587,6 +587,41 @@ async function renderRiderCockpit() {
     totalElevGain = 0;
   }
 
+  // Resume progress after a reload / reopen from the rider's last server-persisted
+  // position, so the corridor starts on the correct leg instead of at km 0.
+  let resumePoint = null;
+  if (routeCoords.length) {
+    try {
+      const resumePin = sessionStorage.getItem('event_pin_' + event.id) || '';
+      const latestRes = await fetch(`/api/events/${event.id}/positions/latest`, {
+        headers: resumePin ? { 'x-event-pin': resumePin } : {}
+      });
+      if (latestRes.ok) {
+        const latestList = await latestRes.json();
+        const mine = Array.isArray(latestList)
+          ? latestList.find(p => Number(p.rider_id) === Number(rider.id))
+          : null;
+        if (mine) {
+          const seedLat = Number(mine.latitude);
+          const seedLng = Number(mine.longitude);
+          const seedKm = Number(mine.max_distance_km ?? mine.distance_km ?? 0) || 0;
+          if (Number.isFinite(seedLat) && Number.isFinite(seedLng) && seedKm > 0) {
+            const seedNearest = findNearestRoutePoint(seedLat, seedLng, routeCoords, totalKm, null, seedKm);
+            if (seedNearest.distanceKm > 0) {
+              lastNearestIndex = seedNearest.index;
+              totalGroundKm = Math.round(Math.max(seedKm, seedNearest.distanceKm) * 100) / 100;
+              lastOdoLat = seedLat;
+              lastOdoLng = seedLng;
+              resumePoint = { lat: seedLat, lng: seedLng };
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('[Cockpit] Resume progress failed:', e);
+    }
+  }
+
   document.getElementById('cockpitTotalDistSub').textContent = totalKm ? `Total Rute: ${totalKm} km` : 'Rute belum diunggah';
   const climbSumInit = document.getElementById('cockpitClimbSummarySub');
   if (climbSumInit) climbSumInit.textContent = routeClimbs.length ? `${routeClimbs.length} Tanjakan Terdeteksi` : 'Tidak ada data tanjakan';
@@ -973,9 +1008,13 @@ async function renderRiderCockpit() {
     );
   }
 
-  // Initial update with route start
+  // Initial update: resume from the persisted position when available, otherwise route start
   if (routeCoords.length) {
-    updateTelemetry(routeCoords[0][0], routeCoords[0][1], 0, currentBatteryLevel, true);
+    if (resumePoint) {
+      updateTelemetry(resumePoint.lat, resumePoint.lng, 0, currentBatteryLevel, true);
+    } else {
+      updateTelemetry(routeCoords[0][0], routeCoords[0][1], 0, currentBatteryLevel, true);
+    }
   }
 
   // Manual Mute / Unmute off-route audio alert button

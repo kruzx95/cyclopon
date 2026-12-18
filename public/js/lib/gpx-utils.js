@@ -304,7 +304,9 @@ function findNearestRoutePoint(lat, lng, routeCoords, routeTotalKm, prevIndex = 
       for (let i = minIdx; i <= maxIdx; i++) {
         if (dists[i] > snapLimit) continue;
         const score = dists[i] + ROUTE_JUMP_WEIGHT * Math.abs(cumKm[i] - targetKm);
-        if (score < bestScore) {
+        const better = score < bestScore - 1e-12 ||
+          (Math.abs(score - bestScore) <= 1e-12 && bestIdx !== -1 && i > bestIdx);
+        if (better) {
           bestScore = score;
           bestIdx = i;
         }
@@ -326,8 +328,15 @@ function findNearestRoutePoint(lat, lng, routeCoords, routeTotalKm, prevIndex = 
       for (let i = 0; i < n; i++) {
         if (cumKm[i] < winMinKm || cumKm[i] > winMaxKm) continue;
         if (dists[i] < winMinDist) winMinDist = dists[i];
-        const score = dists[i] + ROUTE_JUMP_WEIGHT * Math.abs(cumKm[i] - prevKm);
-        if (score < winBestScore) {
+        const kmDelta = Math.abs(cumKm[i] - prevKm);
+        // Backward candidates get double the jump weight: on an out-and-back with
+        // identical coordinates both legs sit at the same distance, so without this
+        // the lower index (outbound leg) wins the tie and drags progress backward.
+        const backwardWeight = cumKm[i] < prevKm ? 2 : 1;
+        const score = dists[i] + ROUTE_JUMP_WEIGHT * backwardWeight * kmDelta;
+        const better = score < winBestScore - 1e-12 ||
+          (Math.abs(score - winBestScore) <= 1e-12 && winBestIdx !== -1 && i > winBestIdx);
+        if (better) {
           winBestScore = score;
           winBestIdx = i;
         }
