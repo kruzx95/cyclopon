@@ -100,7 +100,7 @@ router.post('/rider', (req, res) => {
   res.json({
     success: true,
     rider:  { id: rider.id, bib: rider.bib, name: rider.name, role: rider.role || 'rider', phone: rider.phone, color: rider.color, traccar_device_id: rider.traccar_device_id, token: rider.token },
-    event:  { id: event.id, name: event.name, date: event.date },
+    event:  { id: event.id, name: event.name, date: event.date, rider_session_version: Number(event.rider_session_version || 1) },
     traccar: getPublicTraccarConfig(req, rider)
   });
 });
@@ -163,7 +163,7 @@ router.get('/token/:token', tokenLookupRateLimiter, (req, res) => {
       traccar_device_id: rider.traccar_device_id,
       token: rider.token
     },
-    event: { id: event.id, name: event.name, date: event.date, access_pin: event.access_pin || undefined },
+    event: { id: event.id, name: event.name, date: event.date, access_pin: event.access_pin || undefined, rider_session_version: Number(event.rider_session_version || 1) },
     traccar: getPublicTraccarConfig(req, rider)
   });
 });
@@ -275,7 +275,7 @@ router.post('/rider/register', registerRateLimiter, (req, res) => {
         token: newRider.token,
         pin: newRider.pin
       },
-      event: { id: event.id, name: event.name, date: event.date, access_pin: event.access_pin || undefined },
+      event: { id: event.id, name: event.name, date: event.date, access_pin: event.access_pin || undefined, rider_session_version: Number(event.rider_session_version || 1) },
       traccar: getPublicTraccarConfig(req, newRider)
     });
   } catch (err) {
@@ -284,6 +284,41 @@ router.post('/rider/register', registerRateLimiter, (req, res) => {
     }
     res.status(500).json({ error: err.message });
   }
+});
+
+// POST /api/auth/rider/session — verify whether a client-cached rider session is still valid
+router.post('/rider/session', (req, res) => {
+  const { rider_id, token, event_id, session_version } = req.body || {};
+  const riderId = Number(rider_id);
+  const eventId = Number(event_id);
+  if (!Number.isInteger(riderId) || riderId <= 0 || !Number.isInteger(eventId) || eventId <= 0) {
+    return res.status(401).json({ ok: false, reason: 'INVALID_SESSION' });
+  }
+
+  const rider = db.getRiderById.get(riderId);
+  if (!rider || Number(rider.event_id) !== eventId) {
+    return res.status(401).json({ ok: false, reason: 'RIDER_NOT_FOUND' });
+  }
+
+  if (rider.token) {
+    const cleanToken = String(token || '').trim();
+    if (!cleanToken || !safeStringCompare(cleanToken, String(rider.token).trim())) {
+      return res.status(401).json({ ok: false, reason: 'INVALID_TOKEN' });
+    }
+  }
+
+  const event = db.getEventById.get(eventId);
+  if (!event) {
+    return res.status(401).json({ ok: false, reason: 'EVENT_NOT_FOUND' });
+  }
+
+  const activeVersion = Number(event.rider_session_version || 1);
+  const clientVersion = Number(session_version != null ? session_version : 1);
+  if (!Number.isFinite(clientVersion) || clientVersion !== activeVersion) {
+    return res.status(401).json({ ok: false, reason: 'SESSION_REVOKED' });
+  }
+
+  return res.json({ ok: true, rider_session_version: activeVersion });
 });
 
 // POST /api/auth/admin/login — authenticate admin (local fallback + Traccar proxy)

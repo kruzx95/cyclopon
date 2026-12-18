@@ -774,6 +774,7 @@ async function renderRegisterPage(params) {
         sessionStorage.setItem('event_pin_' + eventId, eventPin);
       }
       try {
+        sessionStorage.removeItem('posterRiderToken');
         sessionStorage.setItem('riderConfig', JSON.stringify(data));
         localStorage.setItem('riderConfig', JSON.stringify(data));
       } catch {}
@@ -871,14 +872,26 @@ async function renderRegisterPage(params) {
     if (saved && saved.rider && saved.event) {
       descEl.textContent = `Anda sudah login sebagai #${saved.rider.bib || '-'} ${saved.rider.name || ''} (${saved.event.name || 'Event'}).`;
       banner.style.display = 'flex';
+      if (typeof verifyStoredRiderSession === 'function') {
+        verifyStoredRiderSession().then((check) => {
+          if (check && !check.ok && banner.isConnected) {
+            banner.style.display = 'none';
+          }
+        });
+      }
     } else {
       banner.style.display = 'none';
     }
   }
 
   document.getElementById('btnRegClearSession')?.addEventListener('click', () => {
-    sessionStorage.removeItem('riderConfig');
-    localStorage.removeItem('riderConfig');
+    if (typeof clearLocalRiderSession === 'function') {
+      clearLocalRiderSession();
+    } else {
+      sessionStorage.removeItem('riderConfig');
+      localStorage.removeItem('riderConfig');
+      sessionStorage.removeItem('posterRiderToken');
+    }
     syncActiveRiderSessionBanner();
     showToast('Sesi sebelumnya ditutup. Silakan daftar akun rider baru.', 'info');
   });

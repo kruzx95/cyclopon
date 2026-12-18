@@ -1222,12 +1222,15 @@ async function renderAdminDashboard() {
           </div>
         </div>
 
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <span style="font-family:var(--font-mono);font-size:11px;font-weight:900;color:#6B7280">// EVENT LIST</span>
             <h2 style="font-size:16px;font-weight:900;color:#0D1117;margin:0;text-transform:uppercase">Daftar Event Balapan</h2>
             <span id="activeRidersIndicator" style="display:none;font-family:var(--font-mono);font-size:11px;font-weight:700;padding:2px 8px;border-radius:12px"></span>
           </div>
+          <button type="button" class="btn btn-outline" id="btnLogoutAllGlobalRiders" style="font-size:12px;padding:7px 12px;color:#B91C1C;border-color:#FCA5A5" title="Keluarkan semua sesi rider dari event sebelumnya agar tidak nyangkut saat mendaftar di event baru">
+            Logout Semua Rider
+          </button>
         </div>
 
         <div class="events-grid" id="eventsGrid">
@@ -1238,6 +1241,36 @@ async function renderAdminDashboard() {
   `;
 
   document.getElementById('btnNewEvent').addEventListener('click', () => Router.navigate('/winata/events/new'));
+
+  const btnLogoutAllGlobalRiders = document.getElementById('btnLogoutAllGlobalRiders');
+  if (btnLogoutAllGlobalRiders) {
+    btnLogoutAllGlobalRiders.addEventListener('click', async () => {
+      if (!confirm('Logout semua sesi rider di seluruh event?\nSemua perangkat peserta akan otomatis keluar dari sesi lama sehingga tidak nyangkut di event sebelumnya (Magic Link QR dan login ulang tetap berfungsi).')) {
+        return;
+      }
+      btnLogoutAllGlobalRiders.disabled = true;
+      btnLogoutAllGlobalRiders.textContent = 'Memproses...';
+      try {
+        const res = await fetch('/api/admin/riders/logout-all', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scope: 'all' }),
+          credentials: 'include'
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          showToast(`Semua sesi rider di ${data.updated_events} event berhasil di-logout.`, 'success');
+        } else {
+          showToast(data.error || 'Gagal melogoutkan semua rider.', 'error');
+        }
+      } catch {
+        showToast('Koneksi terputus saat melogoutkan rider.', 'error');
+      } finally {
+        btnLogoutAllGlobalRiders.disabled = false;
+        btnLogoutAllGlobalRiders.textContent = 'Logout Semua Rider';
+      }
+    });
+  }
 
   // ── Mobile Hamburger Drawer ──
   setupAdminDrawer();

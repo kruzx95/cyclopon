@@ -16,6 +16,16 @@ function renderRiderLogin() {
       const savedConfig = JSON.parse(savedConfigStr);
       if (savedConfig && savedConfig.rider && savedConfig.event) {
         renderExistingSession(savedConfig);
+        if (typeof verifyStoredRiderSession === 'function') {
+          verifyStoredRiderSession().then((check) => {
+            if (check && !check.ok && window.location.pathname === '/rider') {
+              if (typeof showToast === 'function') {
+                showToast('Sesi rider sebelumnya telah diakhiri oleh panitia.', 'info');
+              }
+              renderLoginForm();
+            }
+          });
+        }
         return;
       }
     } catch {
@@ -364,6 +374,7 @@ async function renderLoginForm() {
       const data = await res.json();
 
       if (res.ok) {
+        sessionStorage.removeItem('posterRiderToken');
         sessionStorage.setItem('riderConfig', JSON.stringify(data));
         localStorage.setItem('riderConfig', JSON.stringify(data));
         if (eventPin) sessionStorage.setItem('event_pin_' + eventId, eventPin);

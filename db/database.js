@@ -332,8 +332,9 @@ try { db.exec("ALTER TABLE riders ADD COLUMN token TEXT;"); } catch (e) {}
 try { db.exec("ALTER TABLE riders ADD COLUMN role TEXT DEFAULT 'rider';"); } catch (e) {}
 try { db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_riders_token ON riders(token);"); } catch (e) {}
 
-// ── Migrations for events table (access PIN) ──
+// ── Migrations for events table (access PIN & rider session version) ──
 try { db.exec("ALTER TABLE events ADD COLUMN access_pin TEXT;"); } catch (e) {}
+try { db.exec("ALTER TABLE events ADD COLUMN rider_session_version INTEGER NOT NULL DEFAULT 1;"); } catch (e) {}
 
 // ── Migrations for events table (Virtual COT) ──
 try { db.exec("ALTER TABLE events ADD COLUMN cot_start_time TEXT;"); } catch (e) {}
@@ -443,6 +444,9 @@ module.exports = {
   createEvent:    db.prepare('INSERT INTO events (name, date) VALUES (@name, @date)'),
   updateEvent:    db.prepare('UPDATE events SET name=@name, date=@date, active=@active, sponsor_strip_bg=@sponsor_strip_bg, sponsor_strip_label=@sponsor_strip_label, sponsor_strip_label_color=@sponsor_strip_label_color WHERE id=@id'),
   updateEventAccessPin: db.prepare('UPDATE events SET access_pin=? WHERE id=?'),
+  bumpEventRiderSessionVersion: db.prepare('UPDATE events SET rider_session_version = COALESCE(rider_session_version, 1) + 1 WHERE id = ?'),
+  bumpAllEventsRiderSessionVersion: db.prepare('UPDATE events SET rider_session_version = COALESCE(rider_session_version, 1) + 1'),
+  bumpArchivedEventsRiderSessionVersion: db.prepare('UPDATE events SET rider_session_version = COALESCE(rider_session_version, 1) + 1 WHERE active = 0'),
   updateEventCot: db.prepare('UPDATE events SET cot_start_time=@cot_start_time, cot_start_ms=@cot_start_ms, cot_pace=@cot_pace, cot_mode=@cot_mode WHERE id=@id'),
   updateEventGpx: db.prepare('UPDATE events SET gpx_path=? WHERE id=?'),
   deleteEvent:    db.prepare('DELETE FROM events WHERE id = ?'),

@@ -2,7 +2,8 @@ const express = require('express');
 const router  = express.Router();
 const db      = require('../db/database');
 const crypto  = require('crypto');
-const { requireAdminAuth } = require('../lib/admin-auth');
+const { requireAdminAuth, recordAdminAudit } = require('../lib/admin-auth');
+const { getClientIp } = require('../lib/event-access');
 const { determineColorForRole } = require('../lib/constants');
 
 // Protect all rider management routes with admin auth
@@ -204,6 +205,56 @@ router.post('/events/:id/import', (req, res) => {
     imported: inserted.length,
     skipped: skipped.length,
     details: { inserted, skipped }
+  });
+});
+
+// POST /api/admin/riders/events/:id/logout-all — invalidate all active browser rider sessions for one event
+router.post('/events/:id/logout-all', (req, res) => {
+  const eventId = Number(req.params.id);
+  const event = db.getEventById.get(eventId);
+  if (!event) {
+    return res.status(404).json({ error: 'Event tidak ditemukan' });
+  }
+
+  db.bumpEventRiderSessionVersion.run(eventId);
+  const updatedEvent = db.getEventById.get(eventId);
+  const riders = db.getRidersByEvent.all(eventId);
+  const nextVersion = Number(updatedEvent?.rider_session_version || 1);
+
+  recordAdminAudit(
+    'RIDERS_LOGOUT_EVENT',
+    'admin',
+    getClientIp(req),
+    `event_id=${eventId} version=${nextVersion} riders=${riders.length}`
+  );
+
+  res.json({
+    success: true,
+    event_id: eventId,
+    event_name: event.name,
+    rider_session_version: nextVersion,
+    affected_riders: riders.length
+  });
+});
+
+// POST /api/admin/riders/logout-all — invalidate active browser rider sessions across events
+router.post('/logout-all', (req, res) => {
+  const scope = req.body && req.body.scope === 'archived' ? 'archived' : 'all';
+  const info = scope === 'archived'
+    ? db.bumpArchivedEventsRiderSessionVersion.run()
+    : db.bumpAllEventsRiderSessionVersion.run();
+
+  recordAdminAudit(
+    'RIDERS_LOGOUT_ALL',
+    'admin',
+    getClientIp(req),
+    `scope=${scope} updated_events=${Number(info.changes || 0)}`
+  );
+
+  res.json({
+    success: true,
+    scope,
+    updated_events: Number(info.changes || 0)
   });
 });
 

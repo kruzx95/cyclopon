@@ -18,6 +18,16 @@ function renderRiderSetup() {
   }
 
   const { rider, event, traccar } = config;
+  if (typeof verifyStoredRiderSession === 'function') {
+    verifyStoredRiderSession().then((check) => {
+      if (check && !check.ok && check.reason === 'SESSION_REVOKED' && window.location.pathname.startsWith('/rider/setup')) {
+        if (typeof showToast === 'function') {
+          showToast('Sesi rider Anda telah diakhiri oleh panitia. Silakan login kembali.', 'info');
+        }
+        Router.navigate('/rider');
+      }
+    });
+  }
   if (event && event.access_pin && !sessionStorage.getItem('event_pin_' + event.id)) {
     sessionStorage.setItem('event_pin_' + event.id, event.access_pin);
   }

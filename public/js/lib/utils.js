@@ -719,6 +719,63 @@ function formatCheckpointHeaderLabel(checkpoints, idx = 0) {
   return `${code} · ${rawName}`;
 }
 
+function clearLocalRiderSession() {
+  try {
+    sessionStorage.removeItem('riderConfig');
+    localStorage.removeItem('riderConfig');
+    sessionStorage.removeItem('posterRiderToken');
+  } catch {}
+}
+
+async function verifyStoredRiderSession() {
+  let raw = null;
+  try {
+    raw = sessionStorage.getItem('riderConfig') || localStorage.getItem('riderConfig');
+  } catch {}
+  if (!raw) return { ok: false, reason: 'NO_SESSION' };
+
+  let config;
+  try {
+    config = JSON.parse(raw);
+  } catch {
+    clearLocalRiderSession();
+    return { ok: false, reason: 'INVALID_JSON' };
+  }
+
+  if (!config || !config.rider || !config.event || !config.rider.id || !config.event.id) {
+    clearLocalRiderSession();
+    return { ok: false, reason: 'INCOMPLETE_SESSION' };
+  }
+
+  try {
+    const res = await fetch('/api/auth/rider/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        rider_id: config.rider.id,
+        token: config.rider.token || '',
+        event_id: config.event.id,
+        session_version: config.event.rider_session_version ?? 1
+      })
+    });
+    if (res.status === 401 || res.status === 404) {
+      clearLocalRiderSession();
+      return { ok: false, reason: 'SESSION_REVOKED' };
+    }
+    if (!res.ok) {
+      return { ok: true, offline: true, config };
+    }
+    const data = await res.json();
+    if (data && data.ok === false) {
+      clearLocalRiderSession();
+      return { ok: false, reason: data.reason || 'SESSION_REVOKED' };
+    }
+    return { ok: true, config };
+  } catch {
+    return { ok: true, offline: true, config };
+  }
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     showToast,
@@ -740,7 +797,9 @@ if (typeof module !== 'undefined' && module.exports) {
     classifyCheckpointGate,
     formatCheckpointCode,
     formatCheckpointChipLabel,
-    formatCheckpointHeaderLabel
+    formatCheckpointHeaderLabel,
+    clearLocalRiderSession,
+    verifyStoredRiderSession
   };
 }
 

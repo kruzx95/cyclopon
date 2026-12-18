@@ -254,6 +254,137 @@ test('Auth API & Flow Validation', async (t) => {
     assert.equal(blocked, true, 'Spoofed X-Forwarded-For headers must still hit 429 lockout');
   });
 
+  await t.test('Admin can force-logout all riders of an event without breaking Magic Links or other events', async () => {
+    const { eventId1, eventId2 } = t.context;
+
+    // 1. Unauthenticated strict call must fail with 401
+    const unauthRes = await fetch(`${baseUrl}/api/admin/riders/events/${eventId1}/logout-all`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-enforce-auth': '1' }
+    });
+    assert.equal(unauthRes.status, 401);
+
+    const unauthGlobalRes = await fetch(`${baseUrl}/api/admin/riders/logout-all`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-enforce-auth': '1' },
+      body: JSON.stringify({ scope: 'all' })
+    });
+    assert.equal(unauthGlobalRes.status, 401);
+
+    // 2. Rider logs into Event 1 and Event 2
+    const loginEv1 = await fetch(`${baseUrl}/api/auth/rider`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event_id: eventId1, bib: '777', pin: '1234' })
+    });
+    assert.equal(loginEv1.status, 200);
+    const ev1Data = await loginEv1.json();
+    assert.equal(ev1Data.event.rider_session_version, 1);
+
+    const loginEv2 = await fetch(`${baseUrl}/api/auth/rider`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event_id: eventId2, bib: '777', pin: '5678' })
+    });
+    assert.equal(loginEv2.status, 200);
+    const ev2Data = await loginEv2.json();
+    assert.equal(ev2Data.event.rider_session_version, 1);
+
+    // Both sessions verify valid initially
+    const check1Before = await fetch(`${baseUrl}/api/auth/rider/session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        rider_id: ev1Data.rider.id,
+        token: ev1Data.rider.token,
+        event_id: eventId1,
+        session_version: ev1Data.event.rider_session_version
+      })
+    });
+    assert.equal(check1Before.status, 200);
+    assert.equal((await check1Before.json()).ok, true);
+
+    // 3. Admin logs out all riders of Event 1
+    const logoutEv1Res = await fetch(`${baseUrl}/api/admin/riders/events/${eventId1}/logout-all`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    assert.equal(logoutEv1Res.status, 200);
+    const logoutEv1Json = await logoutEv1Res.json();
+    assert.equal(logoutEv1Json.success, true);
+    assert.equal(logoutEv1Json.rider_session_version, 2);
+
+    // Event 1 old session must now be rejected (401 SESSION_REVOKED)
+    const check1After = await fetch(`${baseUrl}/api/auth/rider/session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        rider_id: ev1Data.rider.id,
+        token: ev1Data.rider.token,
+        event_id: eventId1,
+        session_version: ev1Data.event.rider_session_version
+      })
+    });
+    assert.equal(check1After.status, 401);
+    assert.equal((await check1After.json()).reason, 'SESSION_REVOKED');
+
+    // Event 2 session remains completely unaffected
+    const check2After = await fetch(`${baseUrl}/api/auth/rider/session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        rider_id: ev2Data.rider.id,
+        token: ev2Data.rider.token,
+        event_id: eventId2,
+        session_version: ev2Data.event.rider_session_version
+      })
+    });
+    assert.equal(check2After.status, 200);
+    assert.equal((await check2After.json()).ok, true);
+
+    // Re-login via Magic Link still works and gets the new session version
+    const magicRelogin = await fetch(`${baseUrl}/api/auth/token/${ev1Data.rider.token}`);
+    assert.equal(magicRelogin.status, 200);
+    const magicData = await magicRelogin.json();
+    assert.equal(magicData.event.rider_session_version, 2);
+
+    const check1Relogin = await fetch(`${baseUrl}/api/auth/rider/session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        rider_id: magicData.rider.id,
+        token: magicData.rider.token,
+        event_id: eventId1,
+        session_version: magicData.event.rider_session_version
+      })
+    });
+    assert.equal(check1Relogin.status, 200);
+    assert.equal((await check1Relogin.json()).ok, true);
+
+    // 4. Global logout-all bumps all events including Event 2
+    const globalLogoutRes = await fetch(`${baseUrl}/api/admin/riders/logout-all`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scope: 'all' })
+    });
+    assert.equal(globalLogoutRes.status, 200);
+    const globalJson = await globalLogoutRes.json();
+    assert.equal(globalJson.success, true);
+    assert.ok(globalJson.updated_events >= 2);
+
+    const check2AfterGlobal = await fetch(`${baseUrl}/api/auth/rider/session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        rider_id: ev2Data.rider.id,
+        token: ev2Data.rider.token,
+        event_id: eventId2,
+        session_version: ev2Data.event.rider_session_version
+      })
+    });
+    assert.equal(check2AfterGlobal.status, 401);
+  });
+
   await t.test('teardown', async () => {
     const { eventId1, eventId2 } = t.context;
     db.db.prepare('DELETE FROM events WHERE id IN (?, ?)').run(eventId1, eventId2);
