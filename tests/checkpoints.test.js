@@ -672,6 +672,64 @@ test('Checkpoints & Split Times API & Database', async (t) => {
     );
   });
 
+  await t.test('sweeper flagged check-in appears in event splits and can be approved', async () => {
+    const { eventId } = t.context;
+
+    const cpInsert = db.createCheckpoint.run({
+      event_id: eventId,
+      name: 'START',
+      km_distance: 0,
+      open_time: '05:00',
+      close_time: null,
+      latitude: -6.9,
+      longitude: 107.6,
+      radius_meters: 150
+    });
+    const cp = db.getCheckpointById.get(Number(cpInsert.lastInsertRowid));
+
+    const sweeperResult = db.createRider.run({
+      event_id: eventId,
+      bib: 'SWP-001',
+      name: 'Sweeper One',
+      pin: '1234',
+      role: 'sweeper',
+      traccar_device_id: 10199,
+      color: '#F97316'
+    });
+    const sweeperId = Number(sweeperResult.lastInsertRowid);
+    const sweeper = db.getRiderById.get(sweeperId);
+
+    const checkinRes = await fetch(`${baseUrl}/api/checkpoints/checkin`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-rider-token': sweeper.token
+      },
+      body: JSON.stringify({
+        qr_token: cp.qr_token,
+        allow_flagged: true
+      })
+    });
+    assert.equal(checkinRes.status, 201);
+    const checkinData = await checkinRes.json();
+    assert.equal(checkinData.flagged, true);
+    assert.equal(checkinData.split.verification_status, 'PENDING_VERIFY');
+
+    const splitsRes = await fetch(`${baseUrl}/api/events/${eventId}/splits`);
+    assert.equal(splitsRes.status, 200);
+    const allSplits = await splitsRes.json();
+    const sweeperSplit = allSplits.find(s => s.rider_id === sweeperId && s.checkpoint_id === cp.id);
+    assert.ok(sweeperSplit);
+    assert.equal(sweeperSplit.verification_status, 'PENDING_VERIFY');
+
+    const approveRes = await fetch(`${baseUrl}/api/events/${eventId}/splits/${sweeperSplit.id}/approve`, {
+      method: 'PUT'
+    });
+    assert.equal(approveRes.status, 200);
+    const approveData = await approveRes.json();
+    assert.equal(approveData.split.verification_status, 'VERIFIED');
+  });
+
   await t.test('teardown', async () => {
     const { eventId } = t.context;
     db.db.prepare('DELETE FROM events WHERE id = ?').run(eventId);

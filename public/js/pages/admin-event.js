@@ -1246,8 +1246,8 @@ async function renderAdminEvent(params) {
       verifyFilterBtn.style.color = pendingVerifyTotal > 0 && !verifyFilterBtn.classList.contains('active') ? '#78350F' : '';
     }
 
-    const participantRiders = riders.filter(r => !r.role || r.role === 'rider');
-    const totalParticipants = participantRiders.length;
+    const monitorRiders = riders;
+    const totalParticipants = monitorRiders.length;
 
     summaryEl.innerHTML = checkpoints.map((cp, idx) => {
       const scannedCount = countByCp.get(Number(cp.id)) || 0;
@@ -1262,7 +1262,7 @@ async function renderAdminEvent(params) {
     }).join('');
 
     const q = splitSearchQuery.trim().toLowerCase();
-    const filteredRiders = participantRiders.filter(r => {
+    const filteredRiders = monitorRiders.filter(r => {
       if (q) {
         const bibMatch = String(r.bib || '').toLowerCase().includes(q);
         const nameMatch = String(r.name || '').toLowerCase().includes(q);
@@ -1277,7 +1277,7 @@ async function renderAdminEvent(params) {
       return true;
     });
 
-    if (!participantRiders.length) {
+    if (!monitorRiders.length) {
       matrixEl.innerHTML = '<div style="text-align:center;color:#4B5563;padding:20px;font-size:13px">Belum ada peserta terdaftar di event ini.</div>';
       return;
     }
@@ -1347,10 +1347,17 @@ async function renderAdminEvent(params) {
               `;
             }).join('');
 
+            const isSupportRole = r.role && r.role !== 'rider';
+
             return `
               <tr>
                 <td><span style="font-family:var(--font-mono);font-weight:900">#${escapeHtml(r.bib)}</span></td>
-                <td><strong>${escapeHtml(r.name)}</strong></td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                    <strong>${escapeHtml(r.name)}</strong>
+                    ${isSupportRole ? renderRoleBadge(r.role) : ''}
+                  </div>
+                </td>
                 ${cells}
                 <td><span style="font-family:var(--font-mono);font-weight:800;color:${cleared === checkpoints.length ? '#047857' : '#0D1117'}">${cleared}/${checkpoints.length}</span></td>
               </tr>
@@ -2383,6 +2390,21 @@ async function deleteCheckpoint(cpId, name) {
   }
 }
 
+const ROLE_BADGES = {
+  sweeper: { cls: 'badge-sweeper', label: 'SWEEPER' },
+  marshall: { cls: 'badge-marshall', label: 'MARSHALL' },
+  medic: { cls: 'badge-medic', label: 'MEDIS' }
+};
+
+/**
+ * Render badge HTML untuk peran peserta/kru event.
+ */
+function renderRoleBadge(role) {
+  const normalized = String(role || 'rider').toLowerCase();
+  const meta = ROLE_BADGES[normalized] || { cls: 'badge-rider', label: 'RIDER' };
+  return `<span class="badge ${meta.cls}">${meta.label}</span>`;
+}
+
 function renderRiderTableRows(riders, eventName) {
   if (!riders.length) {
     return '<tr><td colspan="9" style="text-align:center;color:#6B7280;padding:28px;font-weight:600">Belum ada peserta atau panitia terdaftar. Tambahkan manual atau impor file CSV!</td></tr>';
@@ -2391,14 +2413,7 @@ function renderRiderTableRows(riders, eventName) {
   const safeEventName = eventName || 'Event CycloPon';
 
   return riders.map(r => {
-    let roleBadge = '<span class="badge badge-rider">RIDER</span>';
-    if (r.role === 'sweeper') {
-      roleBadge = '<span class="badge badge-sweeper">SWEEPER</span>';
-    } else if (r.role === 'marshall') {
-      roleBadge = '<span class="badge badge-marshall">MARSHALL</span>';
-    } else if (r.role === 'medic') {
-      roleBadge = '<span class="badge badge-medic">MEDIS</span>';
-    }
+    const roleBadge = renderRoleBadge(r.role);
 
     const safeName = r.name || '';
     const safeBib = r.bib || '';
