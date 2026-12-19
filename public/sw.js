@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cyclopon-v231';
+const CACHE_NAME = 'cyclopon-v233';
 
 // Core shell assets to cache on install
 const SHELL_ASSETS = [
@@ -8,6 +8,8 @@ const SHELL_ASSETS = [
   '/icons/cyclopon-mark-dark.svg',
   '/icons/app-icon-192.png',
   '/icons/app-icon-512.png',
+  '/icons/app-icon-maskable-192.png',
+  '/icons/app-icon-maskable-512.png',
   '/icons/apple-touch-icon.png',
   '/css/global.css',
   '/css/admin.css',
