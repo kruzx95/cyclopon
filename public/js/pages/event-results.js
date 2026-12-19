@@ -618,11 +618,15 @@ async function renderEventResults(params) {
                       const cpCode = typeof formatCheckpointCode === 'function'
                         ? formatCheckpointCode(r.splits, sIdx, { padded: false })
                         : `CP ${sIdx + 1}`;
+                      const cpName = String(s.checkpoint_name || 'Pos Kontrol').trim();
+                      const stampLabel = cpCode.toLowerCase() === cpName.toLowerCase()
+                        ? cpName
+                        : `${cpCode} · ${cpName}`;
                       return `
                         <div class="cert-stamp-badge ${s.status === 'OVER_COT' ? 'over-cot' : ''}">
                           <div class="stamp-check">${s.status === 'OVER_COT' ? '!' : '&#10003;'}</div>
                           <div class="stamp-info">
-                            <div class="stamp-name">${escapeHtml(cpCode)} · ${escapeHtml(s.checkpoint_name || 'Pos Kontrol')}</div>
+                            <div class="stamp-name">${escapeHtml(stampLabel)}</div>
                             <div class="stamp-time">${escapeHtml(s.checkpoint_km ? s.checkpoint_km + ' KM · ' : '')}${escapeHtml(formatSplitArrivalWib(s.arrival_time))}</div>
                           </div>
                         </div>
