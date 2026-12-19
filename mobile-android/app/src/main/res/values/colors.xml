@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cp_bg_dark">#0B0F14</color>
+    <color name="cp_surface_card">#131A22</color>
+    <color name="cp_surface_subtle">#1E2936</color>
+    <color name="cp_surface_border">#26323E</color>
+    <color name="cp_surface_border_strong">#475569</color>
+
+    <color name="cp_forest">#1C3E24</color>
+    <color name="cp_forest_dark">#142D1A</color>
+    <color name="cp_emerald">#10B981</color>
+    <color name="cp_danger">#B91C1C</color>
+    <color name="cp_danger_dark">#991B1B</color>
+
+    <color name="cp_ripple_light">#33FFFFFF</color>
+
+    <color name="cp_text_primary">#F8FAFC</color>
+    <color name="cp_text_muted">#CBD5E1</color>
+
+    <color name="cp_status_active">#10B981</color>
+    <color name="cp_status_idle">#94A3B8</color>
+</resources>
