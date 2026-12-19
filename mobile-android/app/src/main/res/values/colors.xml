@@ -1,22 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="cp_bg_dark">#0B0F14</color>
-    <color name="cp_surface_card">#131A22</color>
-    <color name="cp_surface_subtle">#1E2936</color>
-    <color name="cp_surface_border">#26323E</color>
-    <color name="cp_surface_border_strong">#475569</color>
+    <!-- Material 3 light scheme — CycloPon brand green -->
+    <color name="cp_primary">#047857</color>
+    <color name="cp_on_primary">#FFFFFF</color>
+    <color name="cp_primary_container">#D1FAE5</color>
+    <color name="cp_on_primary_container">#064E3B</color>
 
-    <color name="cp_forest">#1C3E24</color>
-    <color name="cp_forest_dark">#142D1A</color>
-    <color name="cp_emerald">#10B981</color>
+    <color name="cp_secondary">#475569</color>
+    <color name="cp_on_secondary">#FFFFFF</color>
+    <color name="cp_secondary_container">#E2E8F0</color>
+    <color name="cp_on_secondary_container">#0F172A</color>
+
+    <color name="cp_surface">#F1F5F9</color>
+    <color name="cp_surface_container_low">#FFFFFF</color>
+    <color name="cp_surface_container">#F8FAFC</color>
+    <color name="cp_surface_container_high">#E2E8F0</color>
+    <color name="cp_on_surface">#0F172A</color>
+    <color name="cp_on_surface_variant">#475569</color>
+    <color name="cp_outline">#CBD5E1</color>
+    <color name="cp_outline_variant">#E2E8F0</color>
+
+    <color name="cp_error">#B91C1C</color>
+    <color name="cp_on_error">#FFFFFF</color>
+    <color name="cp_error_container">#FEE2E2</color>
+    <color name="cp_on_error_container">#7F1D1D</color>
+
+    <color name="cp_status_active">#059669</color>
+    <color name="cp_status_idle">#64748B</color>
+    <color name="cp_warning">#B45309</color>
+
+    <!-- Legacy token aliases kept so older unused drawables still link -->
+    <color name="cp_bg_dark">#F1F5F9</color>
+    <color name="cp_surface_card">#FFFFFF</color>
+    <color name="cp_surface_subtle">#E2E8F0</color>
+    <color name="cp_surface_border">#E2E8F0</color>
+    <color name="cp_surface_border_strong">#94A3B8</color>
+    <color name="cp_forest">#047857</color>
+    <color name="cp_forest_dark">#065F46</color>
+    <color name="cp_emerald">#047857</color>
     <color name="cp_danger">#B91C1C</color>
     <color name="cp_danger_dark">#991B1B</color>
-
-    <color name="cp_ripple_light">#33FFFFFF</color>
-
-    <color name="cp_text_primary">#F8FAFC</color>
-    <color name="cp_text_muted">#CBD5E1</color>
-
-    <color name="cp_status_active">#10B981</color>
-    <color name="cp_status_idle">#94A3B8</color>
+    <color name="cp_ripple_light">#1F000000</color>
+    <color name="cp_text_primary">#0F172A</color>
+    <color name="cp_text_muted">#475569</color>
 </resources>

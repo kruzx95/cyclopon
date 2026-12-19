@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_cockpit"
+        android:icon="@drawable/ic_compass"
+        android:title="Cockpit" />
+    <item
+        android:id="@+id/nav_rider"
+        android:icon="@drawable/ic_directions_bike"
+        android:title="Rider" />
+    <item
+        android:id="@+id/nav_live_map"
+        android:icon="@drawable/ic_map"
+        android:title="Live Map" />
+</menu>

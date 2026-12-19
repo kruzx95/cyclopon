@@ -1,268 +1,273 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/cp_bg_dark"
-    android:fitsSystemWindows="true">
+    android:background="@color/cp_surface">
 
-    <!-- Persistent Minimal Brand & GPS Status Header -->
-    <LinearLayout
-        android:id="@+id/gpsControlBar"
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/appBarLayout"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:background="@color/cp_surface_card">
+        android:layout_height="wrap_content"
+        android:background="@color/cp_surface"
+        app:elevation="0dp"
+        app:liftOnScroll="false">
 
-        <ImageView
-            android:id="@+id/ivBrandMark"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:src="@drawable/ic_cyclopon_mark_dark"
-            android:contentDescription="@null"
-            android:importantForAccessibility="no" />
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/topAppBar"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:background="@color/cp_surface"
+            app:contentInsetStart="16dp"
+            app:contentInsetEnd="12dp"
+            app:logo="@drawable/ic_cyclopon_mark_light"
+            app:title="CYCLOPON"
+            app:titleTextAppearance="@style/TextAppearance.CycloPon.Wordmark"
+            app:titleTextColor="@color/cp_on_surface">
 
-        <TextView
-            android:id="@+id/tvBrandWordmark"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="CYCLOPON"
-            android:textColor="@color/cp_text_primary"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.06"
-            android:maxLines="1" />
-
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-        <ImageButton
-            android:id="@+id/btnRefreshWeb"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginEnd="4dp"
-            android:background="@drawable/bg_ripple_item"
-            android:src="@drawable/ic_refresh"
-            android:scaleType="center"
-            android:visibility="gone"
-            android:contentDescription="Muat ulang halaman aktif" />
-
-        <LinearLayout
-            android:id="@+id/statusPill"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:background="@drawable/bg_card_surface"
-            android:clickable="true"
-            android:focusable="true"
-            android:contentDescription="Status GPS saat ini. Ketuk untuk membuka Cockpit GPS.">
-
-            <ImageView
-                android:id="@+id/ivStatusDot"
-                android:layout_width="8dp"
-                android:layout_height="8dp"
-                android:src="@drawable/ic_status_dot"
-                android:contentDescription="@null"
-                android:importantForAccessibility="no" />
-
-            <TextView
-                android:id="@+id/tvStatusBadge"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:text="SIAGA"
-                android:textColor="@color/cp_status_idle"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:maxLines="1" />
-        </LinearLayout>
-    </LinearLayout>
+                android:layout_gravity="end|center_vertical"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/cp_surface_border" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnRefreshWeb"
+                    style="@style/Widget.Material3.Button.IconButton"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:visibility="gone"
+                    android:contentDescription="Muat ulang halaman aktif"
+                    app:backgroundTint="@android:color/transparent"
+                    app:icon="@drawable/ic_refresh"
+                    app:iconSize="24dp"
+                    app:iconPadding="0dp"
+                    app:iconTint="@color/cp_on_surface_variant" />
 
-    <!-- Main Content Area: Native Cockpit OR WebView -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/statusPill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="4dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="Status GPS saat ini. Ketuk untuk membuka Cockpit GPS."
+                    app:cardBackgroundColor="@color/cp_secondary_container"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp">
+
+                        <ImageView
+                            android:id="@+id/ivStatusDot"
+                            android:layout_width="8dp"
+                            android:layout_height="8dp"
+                            android:src="@drawable/ic_status_dot"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:id="@+id/tvStatusBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:text="SIAGA"
+                            android:textColor="@color/cp_on_secondary_container"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:maxLines="1" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+        </com.google.android.material.appbar.MaterialToolbar>
+    </com.google.android.material.appbar.AppBarLayout>
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
 
         <!-- Tab 1: Native Rider Cockpit -->
-        <ScrollView
+        <androidx.core.widget.NestedScrollView
             android:id="@+id/cockpitContainer"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:fillViewport="true"
-            android:background="@color/cp_bg_dark">
+            android:clipToPadding="false"
+            android:background="@color/cp_surface">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="24dp">
 
                 <!-- Rider Identity Card -->
-                <LinearLayout
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.CycloPon.Card"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp"
-                    android:background="@drawable/bg_card_surface">
+                    android:layout_height="wrap_content">
 
-                    <TextView
-                        android:id="@+id/tvRiderStatus"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Belum Login Rider"
-                        android:textColor="@color/cp_text_primary"
-                        android:textSize="20sp"
-                        android:textStyle="bold"
-                        android:maxLines="2"
-                        android:ellipsize="end" />
+                        android:orientation="vertical"
+                        android:padding="16dp">
 
-                    <TextView
-                        android:id="@+id/tvGpsMeta"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Masuk menggunakan BIB &amp; PIN untuk mengaktifkan pelacakan GPS."
-                        android:textColor="@color/cp_text_muted"
-                        android:textSize="13sp"
-                        android:lineSpacingExtra="2dp" />
+                        <TextView
+                            android:id="@+id/tvRiderStatus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Belum Login Rider"
+                            android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
+                            android:textColor="@color/cp_on_surface"
+                            android:maxLines="2"
+                            android:ellipsize="end" />
 
-                    <Button
-                        android:id="@+id/btnOpenRiderLogin"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_btn_subtle"
-                        android:text="Masuk sebagai Rider"
-                        android:textAllCaps="false"
-                        android:textColor="@color/cp_text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                        <TextView
+                            android:id="@+id/tvGpsMeta"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="Masuk menggunakan BIB &amp; PIN untuk mengaktifkan pelacakan GPS."
+                            android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                            android:textColor="@color/cp_on_surface_variant"
+                            android:lineSpacingExtra="2dp" />
 
-                <!-- Hero GPS Control Button (centered icon + label) -->
-                <LinearLayout
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnOpenRiderLogin"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="16dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:text="Masuk sebagai Rider"
+                            android:textAllCaps="false"
+                            android:textSize="14sp"
+                            app:cornerRadius="12dp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Primary GPS Action -->
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnToggleGps"
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
                     android:layout_marginTop="16dp"
-                    android:orientation="horizontal"
-                    android:gravity="center"
-                    android:paddingStart="24dp"
-                    android:paddingEnd="24dp"
-                    android:background="@drawable/bg_btn_start"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:contentDescription="Mulai atau hentikan pelacakan GPS latar belakang">
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="Mulai GPS"
+                    android:textAllCaps="false"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cp_on_primary"
+                    android:contentDescription="Mulai atau hentikan pelacakan GPS latar belakang"
+                    app:backgroundTint="@color/cp_primary"
+                    app:cornerRadius="16dp"
+                    app:icon="@drawable/ic_play"
+                    app:iconGravity="textStart"
+                    app:iconPadding="10dp"
+                    app:iconSize="24dp"
+                    app:iconTint="@color/cp_on_primary" />
 
-                    <ImageView
-                        android:id="@+id/ivGpsAction"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_play"
-                        android:contentDescription="@null"
-                        android:importantForAccessibility="no" />
-
-                    <TextView
-                        android:id="@+id/tvGpsAction"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:text="Mulai GPS"
-                        android:textColor="@color/cp_text_primary"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <!-- Error Banner (Visible only when an error exists) -->
+                <!-- Error Banner -->
                 <TextView
                     android:id="@+id/tvErrorBanner"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:padding="12dp"
-                    android:background="@drawable/bg_card_surface"
-                    android:textColor="@color/cp_text_primary"
-                    android:textSize="13sp"
+                    android:background="@drawable/bg_banner_error"
+                    android:drawableStart="@drawable/ic_error_outline"
+                    android:drawablePadding="8dp"
+                    android:drawableTint="@color/cp_on_error_container"
+                    android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                    android:textColor="@color/cp_on_error_container"
+                    android:lineSpacingExtra="2dp"
                     android:visibility="gone" />
 
-                <!-- 2x2 Real-Time Telemetry Metrics -->
+                <!-- 2x2 Telemetry Metrics -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:orientation="horizontal">
 
-                    <LinearLayout
+                    <com.google.android.material.card.MaterialCardView
+                        style="@style/Widget.CycloPon.StatCard"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginEnd="8dp"
-                        android:orientation="vertical"
-                        android:padding="14dp"
-                        android:background="@drawable/bg_card_surface">
+                        android:layout_marginEnd="6dp">
 
-                        <TextView
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="TERKIRIM"
-                            android:textColor="@color/cp_text_muted"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
+                            android:orientation="vertical"
+                            android:padding="14dp">
 
-                        <TextView
-                            android:id="@+id/tvMetricSent"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="0"
-                            android:textColor="@color/cp_text_primary"
-                            android:textSize="22sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="TERKIRIM"
+                                android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
+                                android:textColor="@color/cp_on_surface_variant" />
 
-                    <LinearLayout
+                            <TextView
+                                android:id="@+id/tvMetricSent"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:text="0"
+                                android:textAppearance="@style/TextAppearance.CycloPon.MetricValue"
+                                android:textColor="@color/cp_on_surface" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        style="@style/Widget.CycloPon.StatCard"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginStart="8dp"
-                        android:orientation="vertical"
-                        android:padding="14dp"
-                        android:background="@drawable/bg_card_surface">
+                        android:layout_marginStart="6dp">
 
-                        <TextView
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="ANTRE OFFLINE"
-                            android:textColor="@color/cp_text_muted"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
+                            android:orientation="vertical"
+                            android:padding="14dp">
 
-                        <TextView
-                            android:id="@+id/tvMetricQueued"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="0"
-                            android:textColor="@color/cp_text_primary"
-                            android:textSize="22sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="ANTRE OFFLINE"
+                                android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
+                                android:textColor="@color/cp_on_surface_variant" />
+
+                            <TextView
+                                android:id="@+id/tvMetricQueued"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:text="0"
+                                android:textAppearance="@style/TextAppearance.CycloPon.MetricValue"
+                                android:textColor="@color/cp_on_surface" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
 
                 <LinearLayout
@@ -271,115 +276,143 @@
                     android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
-                    <LinearLayout
+                    <com.google.android.material.card.MaterialCardView
+                        style="@style/Widget.CycloPon.StatCard"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginEnd="8dp"
-                        android:orientation="vertical"
-                        android:padding="14dp"
-                        android:background="@drawable/bg_card_surface">
+                        android:layout_marginEnd="6dp">
 
-                        <TextView
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="FIX TERAKHIR"
-                            android:textColor="@color/cp_text_muted"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
+                            android:orientation="vertical"
+                            android:padding="14dp">
 
-                        <TextView
-                            android:id="@+id/tvMetricLastFix"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="-"
-                            android:textColor="@color/cp_text_primary"
-                            android:textSize="16sp"
-                            android:textStyle="bold"
-                            android:maxLines="1"
-                            android:ellipsize="end" />
-                    </LinearLayout>
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="FIX TERAKHIR"
+                                android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
+                                android:textColor="@color/cp_on_surface_variant" />
 
-                    <LinearLayout
+                            <TextView
+                                android:id="@+id/tvMetricLastFix"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:text="-"
+                                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                                android:fontFeatureSettings="tnum"
+                                android:textColor="@color/cp_on_surface"
+                                android:maxLines="1"
+                                android:ellipsize="end" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        style="@style/Widget.CycloPon.StatCard"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginStart="8dp"
-                        android:orientation="vertical"
-                        android:padding="14dp"
-                        android:background="@drawable/bg_card_surface">
+                        android:layout_marginStart="6dp">
 
-                        <TextView
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="MODE GPS"
-                            android:textColor="@color/cp_text_muted"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
+                            android:orientation="vertical"
+                            android:padding="14dp">
 
-                        <TextView
-                            android:id="@+id/tvMetricMode"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Siaga"
-                            android:textColor="@color/cp_text_primary"
-                            android:textSize="16sp"
-                            android:textStyle="bold"
-                            android:maxLines="1"
-                            android:ellipsize="end" />
-                    </LinearLayout>
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="MODE GPS"
+                                android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
+                                android:textColor="@color/cp_on_surface_variant" />
+
+                            <TextView
+                                android:id="@+id/tvMetricMode"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:text="Siaga"
+                                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                                android:fontFeatureSettings="tnum"
+                                android:textColor="@color/cp_on_surface"
+                                android:maxLines="1"
+                                android:ellipsize="end" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
 
-                <!-- Device & Permissions Card -->
-                <LinearLayout
+                <!-- Device & Permissions -->
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.CycloPon.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:orientation="vertical"
-                    android:background="@drawable/bg_card_surface">
+                    android:layout_marginTop="16dp">
 
-                    <Button
-                        android:id="@+id/btnBattery"
+                    <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="56dp"
-                        android:background="@drawable/bg_ripple_item"
-                        android:drawableStart="@drawable/ic_battery_charging"
-                        android:drawablePadding="12dp"
-                        android:gravity="center_vertical|start"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp"
-                        android:contentDescription="Atur optimasi baterai untuk pelacakan GPS latar belakang"
-                        android:text="Optimasi Baterai: Cek Status"
-                        android:textAllCaps="false"
-                        android:textColor="@color/cp_text_primary"
-                        android:textSize="14sp" />
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
 
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="@color/cp_surface_border" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnBattery"
+                            style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="56dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:gravity="start|center_vertical"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="12dp"
+                            android:text="Optimasi Baterai: Cek Status"
+                            android:textAllCaps="false"
+                            android:textColor="@color/cp_on_surface"
+                            android:textSize="14sp"
+                            android:contentDescription="Atur optimasi baterai untuk pelacakan GPS latar belakang"
+                            app:backgroundTint="@android:color/transparent"
+                            app:cornerRadius="0dp"
+                            app:icon="@drawable/ic_battery_charging"
+                            app:iconGravity="textStart"
+                            app:iconPadding="16dp"
+                            app:iconSize="24dp"
+                            app:iconTint="@color/cp_on_surface_variant" />
 
-                    <Button
-                        android:id="@+id/btnLocationPermission"
-                        android:layout_width="match_parent"
-                        android:layout_height="56dp"
-                        android:background="@drawable/bg_ripple_item"
-                        android:drawableStart="@drawable/ic_shield_check"
-                        android:drawablePadding="12dp"
-                        android:gravity="center_vertical|start"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp"
-                        android:contentDescription="Buka pengaturan izin lokasi aplikasi"
-                        android:text="Izin Lokasi: Cek Status"
-                        android:textAllCaps="false"
-                        android:textColor="@color/cp_text_primary"
-                        android:textSize="14sp" />
-                </LinearLayout>
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginStart="16dp"
+                            android:layout_marginEnd="16dp"
+                            android:background="@color/cp_outline_variant" />
 
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnLocationPermission"
+                            style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="56dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:gravity="start|center_vertical"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="12dp"
+                            android:text="Izin Lokasi: Cek Status"
+                            android:textAllCaps="false"
+                            android:textColor="@color/cp_on_surface"
+                            android:textSize="14sp"
+                            android:contentDescription="Buka pengaturan izin lokasi aplikasi"
+                            app:backgroundTint="@android:color/transparent"
+                            app:cornerRadius="0dp"
+                            app:icon="@drawable/ic_shield_check"
+                            app:iconGravity="textStart"
+                            app:iconPadding="16dp"
+                            app:iconSize="24dp"
+                            app:iconTint="@color/cp_on_surface_variant" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
-        </ScrollView>
+        </androidx.core.widget.NestedScrollView>
 
         <!-- Tab 2: Rider Hub WebView (kept alive for instant switching) -->
         <WebView
@@ -395,19 +428,19 @@
             android:layout_height="match_parent"
             android:visibility="gone" />
 
-        <!-- WebView Loading Progress Bar -->
-        <ProgressBar
+        <!-- WebView Loading Progress -->
+        <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/webProgressBar"
-            style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
-            android:layout_height="3dp"
+            android:layout_height="wrap_content"
             android:layout_gravity="top"
             android:max="100"
-            android:progressTint="@color/cp_emerald"
-            android:progressBackgroundTint="@color/cp_surface_border"
-            android:visibility="gone" />
+            android:visibility="gone"
+            app:indicatorColor="@color/cp_primary"
+            app:trackColor="@color/cp_primary_container"
+            app:trackThickness="3dp" />
 
-        <!-- Native Offline / Error Fallback for WebView -->
+        <!-- Native Offline / Error Fallback -->
         <LinearLayout
             android:id="@+id/webErrorContainer"
             android:layout_width="match_parent"
@@ -415,13 +448,14 @@
             android:orientation="vertical"
             android:gravity="center"
             android:padding="24dp"
-            android:background="@color/cp_bg_dark"
+            android:background="@color/cp_surface"
             android:visibility="gone">
 
             <ImageView
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:src="@drawable/ic_wifi_off"
+                app:tint="@color/cp_on_surface_variant"
                 android:contentDescription="@null"
                 android:importantForAccessibility="no" />
 
@@ -429,155 +463,57 @@
                 android:id="@+id/tvWebErrorTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="16dp"
                 android:text="Halaman Tidak Dapat Dimuat"
-                android:textColor="@color/cp_text_primary"
-                android:textSize="18sp"
-                android:textStyle="bold"
+                android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
+                android:textColor="@color/cp_on_surface"
                 android:gravity="center" />
 
             <TextView
                 android:id="@+id/tvWebErrorMessage"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="8dp"
                 android:text="Periksa koneksi internet Anda. Pelacakan GPS lokal tetap aktif dan data antrean aman tersimpan."
-                android:textColor="@color/cp_text_muted"
-                android:textSize="13sp"
+                android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                android:textColor="@color/cp_on_surface_variant"
                 android:lineSpacingExtra="2dp"
                 android:gravity="center" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnWebRetry"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
-                android:layout_marginTop="20dp"
-                android:background="@drawable/bg_btn_start"
+                android:layout_marginTop="24dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:text="Coba Lagi"
                 android:textAllCaps="false"
-                android:textColor="@color/cp_text_primary"
                 android:textSize="14sp"
-                android:textStyle="bold" />
+                app:cornerRadius="12dp" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnBackToCockpit"
+                style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_btn_subtle"
+                android:layout_marginTop="8dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:text="Kembali ke Cockpit"
                 android:textAllCaps="false"
-                android:textColor="@color/cp_text_primary"
                 android:textSize="14sp"
-                android:textStyle="bold" />
+                app:cornerRadius="12dp" />
         </LinearLayout>
     </FrameLayout>
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/cp_surface_border" />
-
-    <!-- Native Bottom Navigation Bar (3 Real Destinations) -->
-    <LinearLayout
+    <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNav"
+        style="@style/Widget.Material3.BottomNavigationView"
         android:layout_width="match_parent"
-        android:layout_height="64dp"
-        android:orientation="horizontal"
-        android:background="@color/cp_surface_card"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp">
-
-        <LinearLayout
-            android:id="@+id/navCockpit"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:background="@drawable/bg_ripple_item"
-            android:clickable="true"
-            android:focusable="true"
-            android:contentDescription="Tab Cockpit GPS">
-
-            <ImageView
-                android:id="@+id/ivNavCockpit"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:src="@drawable/ic_compass"
-                android:contentDescription="@null"
-                android:importantForAccessibility="no" />
-
-            <TextView
-                android:id="@+id/tvNavCockpit"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Cockpit"
-                android:textColor="@color/cp_emerald"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/navRider"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:background="@drawable/bg_ripple_item"
-            android:clickable="true"
-            android:focusable="true"
-            android:contentDescription="Tab Rider Hub">
-
-            <ImageView
-                android:id="@+id/ivNavRider"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:src="@drawable/ic_user"
-                android:contentDescription="@null"
-                android:importantForAccessibility="no" />
-
-            <TextView
-                android:id="@+id/tvNavRider"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Rider"
-                android:textColor="@color/cp_status_idle"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/navLiveMap"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:background="@drawable/bg_ripple_item"
-            android:clickable="true"
-            android:focusable="true"
-            android:contentDescription="Tab Live Map">
-
-            <ImageView
-                android:id="@+id/ivNavLiveMap"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:src="@drawable/ic_map"
-                android:contentDescription="@null"
-                android:importantForAccessibility="no" />
-
-            <TextView
-                android:id="@+id/tvNavLiveMap"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Live Map"
-                android:textColor="@color/cp_status_idle"
-                android:textSize="12sp" />
-        </LinearLayout>
-    </LinearLayout>
+        android:layout_height="wrap_content"
+        android:background="@color/cp_surface_container"
+        app:menu="@menu/bottom_nav_menu"
+        app:labelVisibilityMode="labeled" />
 
 </LinearLayout>

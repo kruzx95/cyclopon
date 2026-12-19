@@ -26,14 +26,11 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.content.res.ColorStateList
-import android.graphics.Typeface
 import android.view.View
 import android.widget.Button
-import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -41,6 +38,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
 import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
@@ -53,8 +57,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webErrorContainer: LinearLayout
     private lateinit var btnWebRetry: Button
     private lateinit var btnBackToCockpit: Button
-    private lateinit var cockpitContainer: ScrollView
-    private lateinit var statusPill: LinearLayout
+    private lateinit var cockpitContainer: View
+    private lateinit var statusPill: MaterialCardView
     private lateinit var tvRiderStatus: TextView
     private lateinit var tvGpsMeta: TextView
     private lateinit var tvStatusBadge: TextView
@@ -65,22 +69,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvMetricLastFix: TextView
     private lateinit var tvMetricMode: TextView
     private lateinit var btnOpenRiderLogin: Button
-    private lateinit var btnRefreshWeb: ImageButton
-    private lateinit var btnToggleGps: LinearLayout
-    private lateinit var ivGpsAction: ImageView
-    private lateinit var tvGpsAction: TextView
+    private lateinit var btnRefreshWeb: View
+    private lateinit var btnToggleGps: MaterialButton
     private lateinit var btnBattery: Button
     private lateinit var btnLocationPermission: Button
-
-    private lateinit var navCockpit: LinearLayout
-    private lateinit var navRider: LinearLayout
-    private lateinit var navLiveMap: LinearLayout
-    private lateinit var ivNavCockpit: ImageView
-    private lateinit var ivNavRider: ImageView
-    private lateinit var ivNavLiveMap: ImageView
-    private lateinit var tvNavCockpit: TextView
-    private lateinit var tvNavRider: TextView
-    private lateinit var tvNavLiveMap: TextView
+    private lateinit var bottomNav: BottomNavigationView
+    private var syncingBottomNav: Boolean = false
 
     private lateinit var queueDb: LocationQueueDb
     private var currentTab: Tab = Tab.COCKPIT
@@ -173,7 +167,16 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            window.navigationBarColor = ContextCompat.getColor(this, R.color.cp_on_surface)
+        }
+        setupWindowInsets()
 
         queueDb = LocationQueueDb(this)
         riderWebView = findViewById(R.id.riderWebView)
@@ -196,20 +199,9 @@ class MainActivity : AppCompatActivity() {
         btnOpenRiderLogin = findViewById(R.id.btnOpenRiderLogin)
         btnRefreshWeb = findViewById(R.id.btnRefreshWeb)
         btnToggleGps = findViewById(R.id.btnToggleGps)
-        ivGpsAction = findViewById(R.id.ivGpsAction)
-        tvGpsAction = findViewById(R.id.tvGpsAction)
         btnBattery = findViewById(R.id.btnBattery)
         btnLocationPermission = findViewById(R.id.btnLocationPermission)
-
-        navCockpit = findViewById(R.id.navCockpit)
-        navRider = findViewById(R.id.navRider)
-        navLiveMap = findViewById(R.id.navLiveMap)
-        ivNavCockpit = findViewById(R.id.ivNavCockpit)
-        ivNavRider = findViewById(R.id.ivNavRider)
-        ivNavLiveMap = findViewById(R.id.ivNavLiveMap)
-        tvNavCockpit = findViewById(R.id.tvNavCockpit)
-        tvNavRider = findViewById(R.id.tvNavRider)
-        tvNavLiveMap = findViewById(R.id.tvNavLiveMap)
+        bottomNav = findViewById(R.id.bottomNav)
 
         setupWebView(riderWebView, Tab.RIDER)
         setupWebView(liveMapWebView, Tab.LIVE_MAP)
@@ -309,7 +301,7 @@ class MainActivity : AppCompatActivity() {
                     webProgressBar.visibility = View.GONE
                 }
                 if (!getTabError(ownerTab)) {
-                    injectApkCleanupCss(targetView)
+                    injectApkTheme(targetView)
                     if (ownerTab == Tab.RIDER) {
                         syncRiderConfigFromWebView()
                     }
@@ -461,10 +453,39 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupWindowInsets() {
+        val root = findViewById<View>(R.id.rootContainer)
+        val appBar = findViewById<View>(R.id.appBarLayout)
+        val navBar = findViewById<BottomNavigationView>(R.id.bottomNav)
+        ViewCompat.setOnApplyWindowInsetsListener(appBar) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.updatePadding(top = bars.top)
+            insets
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(navBar) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.updatePadding(left = bars.left, right = bars.right, bottom = bars.bottom)
+            insets
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
+            val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            navBar.visibility = if (imeVisible) View.GONE else View.VISIBLE
+            view.updatePadding(bottom = if (imeVisible) imeBottom else 0)
+            insets
+        }
+    }
+
     private fun setupBottomNav() {
-        navCockpit.setOnClickListener { selectTab(Tab.COCKPIT) }
-        navRider.setOnClickListener { selectTab(Tab.RIDER) }
-        navLiveMap.setOnClickListener { selectTab(Tab.LIVE_MAP) }
+        bottomNav.setOnItemSelectedListener { item ->
+            if (syncingBottomNav) return@setOnItemSelectedListener true
+            when (item.itemId) {
+                R.id.nav_cockpit -> selectTab(Tab.COCKPIT)
+                R.id.nav_rider -> selectTab(Tab.RIDER)
+                R.id.nav_live_map -> selectTab(Tab.LIVE_MAP)
+            }
+            true
+        }
     }
 
     private fun activeWebView(): WebView? = when (currentTab) {
@@ -489,20 +510,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun selectTab(tab: Tab) {
         currentTab = tab
-        val activeColor = ContextCompat.getColor(this, R.color.cp_emerald)
-        val idleColor = ContextCompat.getColor(this, R.color.cp_status_idle)
-
-        val navItems = listOf(
-            Triple(Tab.COCKPIT, ivNavCockpit, tvNavCockpit),
-            Triple(Tab.RIDER, ivNavRider, tvNavRider),
-            Triple(Tab.LIVE_MAP, ivNavLiveMap, tvNavLiveMap)
-        )
-        for ((itemTab, icon, label) in navItems) {
-            val selected = itemTab == tab
-            val color = if (selected) activeColor else idleColor
-            icon.imageTintList = ColorStateList.valueOf(color)
-            label.setTextColor(color)
-            label.setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
+        val menuId = when (tab) {
+            Tab.COCKPIT -> R.id.nav_cockpit
+            Tab.RIDER -> R.id.nav_rider
+            Tab.LIVE_MAP -> R.id.nav_live_map
+        }
+        if (bottomNav.selectedItemId != menuId) {
+            syncingBottomNav = true
+            bottomNav.selectedItemId = menuId
+            syncingBottomNav = false
         }
 
         if (tab == Tab.COCKPIT) {
@@ -677,15 +693,43 @@ class MainActivity : AppCompatActivity() {
         return fine == PackageManager.PERMISSION_GRANTED || coarse == PackageManager.PERMISSION_GRANTED
     }
 
-    private fun injectApkCleanupCss(targetView: WebView) {
+    private val apkNativeCss: String by lazy {
+        assets.open("apk-native.css").bufferedReader().use { it.readText() }
+    }
+
+    private fun injectApkTheme(targetView: WebView) {
+        val cssLiteral = JSONObject.quote(apkNativeCss)
         val script = """
             (function() {
                 try {
-                    if (document.getElementById('cp-apk-cleanup-style')) return;
-                    var style = document.createElement('style');
-                    style.id = 'cp-apk-cleanup-style';
-                    style.textContent = '.landing-nav, .login-nav-bar { display: none !important; }';
-                    document.head.appendChild(style);
+                    var root = document.documentElement;
+                    if (!root) return;
+                    root.classList.add('cp-apk');
+                    var style = document.getElementById('cp-apk-native-style');
+                    if (!style) {
+                        style = document.createElement('style');
+                        style.id = 'cp-apk-native-style';
+                        (document.head || root).appendChild(style);
+                    }
+                    style.textContent = $cssLiteral;
+                    try { localStorage.setItem('cyclopon_cockpit_night', 'false'); } catch (e) {}
+                    var stripNight = function() {
+                        document.body.classList.remove('night-mode');
+                        var c = document.querySelector('.cockpit-container');
+                        if (c) c.classList.remove('night-mode');
+                        var b = document.querySelector('.cockpit-bottom-bar');
+                        if (b) b.classList.remove('night-mode');
+                    };
+                    stripNight();
+                    setTimeout(stripNight, 200);
+                    setTimeout(stripNight, 700);
+                    var kick = function() {
+                        stripNight();
+                        window.dispatchEvent(new Event('resize'));
+                    };
+                    kick();
+                    setTimeout(kick, 120);
+                    setTimeout(kick, 400);
                 } catch (e) {}
             })();
         """.trimIndent()
@@ -787,9 +831,10 @@ class MainActivity : AppCompatActivity() {
         if (active) {
             val activeColor = ContextCompat.getColor(this, R.color.cp_status_active)
             ivStatusDot.imageTintList = ColorStateList.valueOf(activeColor)
-            tvStatusBadge.setTextColor(activeColor)
+            tvStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.cp_on_primary_container))
+            statusPill.setCardBackgroundColor(ContextCompat.getColor(this, R.color.cp_primary_container))
             tvStatusBadge.text = "AKTIF"
-            tvRiderStatus.setTextColor(activeColor)
+            tvRiderStatus.setTextColor(ContextCompat.getColor(this, R.color.cp_on_surface))
             tvRiderStatus.text = if (bib.isNotBlank()) {
                 "BIB #$bib" + (if (riderName.isNotBlank()) " · $riderName" else "")
             } else {
@@ -801,16 +846,19 @@ class MainActivity : AppCompatActivity() {
                 "GPS latar belakang berjalan hemat baterai."
             }
             btnOpenRiderLogin.visibility = View.GONE
-            tvGpsAction.text = "Stop GPS"
-            ivGpsAction.setImageResource(R.drawable.ic_square)
+            btnToggleGps.text = "Stop GPS"
+            btnToggleGps.setIconResource(R.drawable.ic_square)
+            btnToggleGps.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.cp_error))
+            btnToggleGps.setTextColor(ContextCompat.getColor(this, R.color.cp_on_error))
+            btnToggleGps.setIconTint(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.cp_on_error)))
             btnToggleGps.contentDescription = "Hentikan pelacakan GPS latar belakang"
-            btnToggleGps.setBackgroundResource(R.drawable.bg_btn_stop)
         } else {
             val idleColor = ContextCompat.getColor(this, R.color.cp_status_idle)
             ivStatusDot.imageTintList = ColorStateList.valueOf(idleColor)
-            tvStatusBadge.setTextColor(idleColor)
+            tvStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.cp_on_secondary_container))
+            statusPill.setCardBackgroundColor(ContextCompat.getColor(this, R.color.cp_secondary_container))
             tvStatusBadge.text = "SIAGA"
-            tvRiderStatus.setTextColor(ContextCompat.getColor(this, R.color.cp_text_primary))
+            tvRiderStatus.setTextColor(ContextCompat.getColor(this, R.color.cp_on_surface))
             if (bib.isNotBlank()) {
                 tvRiderStatus.text = "BIB #$bib" + (if (riderName.isNotBlank()) " · $riderName" else "")
                 tvGpsMeta.text = if (eventName.isNotBlank()) {
@@ -826,10 +874,12 @@ class MainActivity : AppCompatActivity() {
                 btnOpenRiderLogin.text = "Masuk sebagai Rider"
                 btnOpenRiderLogin.visibility = View.VISIBLE
             }
-            tvGpsAction.text = "Mulai GPS"
-            ivGpsAction.setImageResource(R.drawable.ic_play)
+            btnToggleGps.text = "Mulai GPS"
+            btnToggleGps.setIconResource(R.drawable.ic_play)
+            btnToggleGps.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.cp_primary))
+            btnToggleGps.setTextColor(ContextCompat.getColor(this, R.color.cp_on_primary))
+            btnToggleGps.setIconTint(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.cp_on_primary)))
             btnToggleGps.contentDescription = "Mulai pelacakan GPS latar belakang"
-            btnToggleGps.setBackgroundResource(R.drawable.bg_btn_start)
         }
     }
 }

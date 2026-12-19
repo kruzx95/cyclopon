@@ -1,11 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.CycloPonRider" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:statusBarColor">@color/cp_bg_dark</item>
-        <item name="android:navigationBarColor">@color/cp_bg_dark</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowBackground">@color/cp_bg_dark</item>
-        <item name="colorPrimary">@color/cp_forest</item>
-        <item name="colorAccent">@color/cp_emerald</item>
+    <style name="Theme.CycloPonRider" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/cp_primary</item>
+        <item name="colorOnPrimary">@color/cp_on_primary</item>
+        <item name="colorPrimaryContainer">@color/cp_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/cp_on_primary_container</item>
+        <item name="colorSecondary">@color/cp_secondary</item>
+        <item name="colorOnSecondary">@color/cp_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/cp_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/cp_on_secondary_container</item>
+        <item name="colorSurface">@color/cp_surface</item>
+        <item name="colorOnSurface">@color/cp_on_surface</item>
+        <item name="colorSurfaceVariant">@color/cp_surface_container_high</item>
+        <item name="colorOnSurfaceVariant">@color/cp_on_surface_variant</item>
+        <item name="colorSurfaceContainerLow">@color/cp_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/cp_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/cp_surface_container_high</item>
+        <item name="colorOutline">@color/cp_outline</item>
+        <item name="colorOutlineVariant">@color/cp_outline_variant</item>
+        <item name="colorError">@color/cp_error</item>
+        <item name="colorOnError">@color/cp_on_error</item>
+        <item name="colorErrorContainer">@color/cp_error_container</item>
+        <item name="colorOnErrorContainer">@color/cp_on_error_container</item>
+        <item name="android:colorBackground">@color/cp_surface</item>
+        <item name="android:windowBackground">@color/cp_surface</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

@@ -1,0 +1,2080 @@
+/*
+ * CycloPon Rider APK — Material 3 light bridge stylesheet.
+ * Injected only inside the Android WebView (html.cp-apk), never on desktop web.
+ * Tokens mirror mobile-android/app/src/main/res/values/colors.xml.
+ */
+
+html.cp-apk {
+  --cp-primary: #047857;
+  --cp-on-primary: #FFFFFF;
+  --cp-primary-container: #D1FAE5;
+  --cp-on-primary-container: #064E3B;
+  --cp-secondary: #475569;
+  --cp-secondary-container: #E2E8F0;
+  --cp-on-secondary-container: #0F172A;
+  --cp-surface: #F1F5F9;
+  --cp-surface-low: #FFFFFF;
+  --cp-surface-container: #F8FAFC;
+  --cp-surface-high: #E2E8F0;
+  --cp-on-surface: #0F172A;
+  --cp-on-surface-variant: #475569;
+  --cp-outline: #CBD5E1;
+  --cp-outline-variant: #E2E8F0;
+  --cp-error: #B91C1C;
+  --cp-on-error: #FFFFFF;
+  --cp-error-container: #FEE2E2;
+  --cp-on-error-container: #7F1D1D;
+  --cp-warning: #B45309;
+  --cp-success: #047857;
+
+  /* Web design tokens remapped to the Material 3 palette. */
+  --font-sans: Roboto, 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: Roboto, 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: Roboto, 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --bg-primary: var(--cp-surface);
+  --bg-surface: var(--cp-surface-low);
+  --bg-card: var(--cp-surface-low);
+  --bg-card-hover: var(--cp-surface-container);
+  --border: var(--cp-outline);
+  --border-subtle: var(--cp-outline-variant);
+  --text-primary: var(--cp-on-surface);
+  --text-secondary: var(--cp-on-surface-variant);
+  --color-primary: var(--cp-primary);
+  --color-green: var(--cp-primary);
+  --color-red: var(--cp-error);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06);
+
+  /* Rider cockpit tokens. */
+  --cockpit-bg: var(--cp-surface);
+  --cockpit-card: var(--cp-surface-low);
+  --cockpit-card-sub: var(--cp-surface-container);
+  --cockpit-card-border: var(--cp-outline-variant);
+  --cockpit-border-subtle: var(--cp-outline);
+  --cockpit-text: var(--cp-on-surface);
+  --cockpit-muted: var(--cp-on-surface-variant);
+  --cockpit-green: var(--cp-primary);
+  --cockpit-red: var(--cp-error);
+  --cockpit-yellow: var(--cp-warning);
+  --cockpit-cyan: var(--cp-primary);
+  --cockpit-orange: var(--cp-warning);
+}
+
+html.cp-apk body,
+html.cp-apk button,
+html.cp-apk input,
+html.cp-apk textarea,
+html.cp-apk select {
+  font-family: var(--font-sans) !important;
+}
+
+html.cp-apk body,
+html.cp-apk body.cockpit-active {
+  background: var(--cp-surface) !important;
+  color: var(--cp-on-surface) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============================================================
+ * Rider cockpit (/rider/cockpit)
+ * ============================================================ */
+
+html.cp-apk .cockpit-container {
+  background: var(--cp-surface) !important;
+  color: var(--cp-on-surface) !important;
+  padding: 12px 16px calc(104px + env(safe-area-inset-bottom, 0px)) 16px !important;
+  gap: 12px !important;
+  max-width: 680px;
+}
+
+html.cp-apk .cockpit-topbar {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+  padding: 12px !important;
+  gap: 10px !important;
+}
+
+html.cp-apk .cockpit-hub-link {
+  background: var(--cp-secondary-container) !important;
+  color: var(--cp-on-secondary-container) !important;
+  border: none !important;
+  border-radius: 8px !important;
+  min-height: 40px !important;
+  padding: 8px 14px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .cockpit-hub-link:hover {
+  background: var(--cp-surface-high) !important;
+  color: var(--cp-on-secondary-container) !important;
+}
+
+html.cp-apk .cockpit-bib-badge {
+  background: var(--cp-primary-container) !important;
+  color: var(--cp-on-primary-container) !important;
+  border: none !important;
+  border-radius: 8px !important;
+  min-height: 40px !important;
+  padding: 8px 14px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .cockpit-pill-btn {
+  background: var(--cp-surface-low) !important;
+  color: var(--cp-on-surface) !important;
+  border: 1px solid var(--cp-outline) !important;
+  border-radius: 10px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  min-height: 44px !important;
+  padding: 8px 12px !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .cockpit-pill-btn svg {
+  width: 16px !important;
+  height: 16px !important;
+  flex-shrink: 0;
+}
+
+html.cp-apk .cockpit-pill-btn:hover {
+  background: var(--cp-surface-container) !important;
+}
+
+html.cp-apk .cockpit-pill-btn.active,
+html.cp-apk .cockpit-pill-btn.wake-active,
+html.cp-apk .cockpit-container.night-mode .cockpit-pill-btn.active,
+html.cp-apk .cockpit-container.night-mode .cockpit-pill-btn.wake-active {
+  background: var(--cp-primary-container) !important;
+  border-color: transparent !important;
+  color: var(--cp-on-primary-container) !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .cockpit-pill-btn.danger,
+html.cp-apk .cockpit-pill-btn.danger:hover {
+  background: var(--cp-surface-low) !important;
+  border-color: #FCA5A5 !important;
+  color: var(--cp-error) !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .cockpit-wake-row .wake-lock-btn {
+  height: 44px !important;
+  min-height: 44px !important;
+}
+
+html.cp-apk .cockpit-tools-row {
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 8px !important;
+}
+
+/* The APK is light-only; the web dark toggle would fight the native theme. */
+html.cp-apk #btnToggleTheme {
+  display: none !important;
+}
+
+/* Neutralise the web night-mode palette if the site enables it by hour. */
+html.cp-apk .cockpit-container.night-mode,
+html.cp-apk .cockpit-container.night-mode .cockpit-topbar,
+html.cp-apk .cockpit-container.night-mode .cockpit-stat-box,
+html.cp-apk .cockpit-container.night-mode .cockpit-cp-card,
+html.cp-apk .cockpit-container.night-mode .cockpit-cp-detail-box,
+html.cp-apk .cockpit-container.night-mode .cockpit-climb-canvas-container,
+html.cp-apk .cockpit-container.night-mode .cockpit-climb-stats,
+html.cp-apk .cockpit-bottom-bar.night-mode,
+html.cp-apk body.cockpit-active.night-mode .cockpit-bottom-bar {
+  background: var(--cp-surface-low) !important;
+  border-color: var(--cp-outline-variant) !important;
+  color: var(--cp-on-surface) !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .cockpit-container.night-mode .cockpit-hub-link,
+html.cp-apk .cockpit-container.night-mode .cockpit-pill-btn {
+  background: var(--cp-surface-low) !important;
+  border-color: var(--cp-outline) !important;
+  color: var(--cp-on-surface) !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .cockpit-container.night-mode .cockpit-bib-badge {
+  background: var(--cp-primary-container) !important;
+  border-color: transparent !important;
+  color: var(--cp-on-primary-container) !important;
+}
+
+html.cp-apk .cockpit-container.night-mode .cockpit-cp-detail-lbl {
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .cockpit-container.night-mode .cockpit-cp-detail-val {
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .cockpit-container.night-mode .cockpit-cp-progress-bar {
+  background: var(--cp-outline-variant) !important;
+}
+
+html.cp-apk .cockpit-container.night-mode .cockpit-cp-progress-fill {
+  background: var(--cp-primary) !important;
+}
+
+html.cp-apk body.cockpit-active.night-mode .cockpit-nav-btn,
+html.cp-apk .cockpit-bottom-bar.night-mode .cockpit-nav-btn {
+  background: var(--cp-surface-low) !important;
+  border-color: var(--cp-outline) !important;
+  color: var(--cp-on-surface) !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk body.cockpit-active.night-mode .cockpit-sos-btn,
+html.cp-apk .cockpit-bottom-bar.night-mode .cockpit-sos-btn {
+  background: var(--cp-error) !important;
+  color: var(--cp-on-error) !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .cockpit-container.night-mode .cockpit-cp-chip.is-pending {
+  background: var(--cp-secondary-container) !important;
+  color: var(--cp-on-secondary-container) !important;
+}
+
+/* Alerts */
+html.cp-apk .cockpit-offroute-banner {
+  background: var(--cp-error-container) !important;
+  color: var(--cp-on-error-container) !important;
+  border: none !important;
+  border-radius: 12px !important;
+  font-weight: 600 !important;
+}
+
+html.cp-apk .cockpit-offroute-mute-btn,
+html.cp-apk .cockpit-offroute-mute-btn.muted {
+  background: var(--cp-error) !important;
+  border: none !important;
+  color: var(--cp-on-error) !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+}
+
+html.cp-apk .cockpit-proximity-banner {
+  background: var(--cp-primary-container) !important;
+  color: var(--cp-on-primary-container) !important;
+  border: none !important;
+  border-radius: 12px !important;
+  font-weight: 600 !important;
+}
+
+html.cp-apk #btnDismissProximityAlert {
+  background: var(--cp-primary) !important;
+  color: var(--cp-on-primary) !important;
+  border: none !important;
+  border-radius: 8px !important;
+  padding: 6px 12px !important;
+  font-weight: 600 !important;
+}
+
+html.cp-apk .cockpit-pocket-banner {
+  background: var(--cp-primary-container) !important;
+  border: none !important;
+  color: var(--cp-on-primary-container) !important;
+  border-radius: 12px !important;
+}
+
+/* Metric cards */
+html.cp-apk .cockpit-grid {
+  gap: 10px !important;
+}
+
+html.cp-apk .cockpit-stat-box,
+html.cp-apk .cockpit-container.night-mode .cockpit-stat-box,
+html.cp-apk .cockpit-container.night-mode .cockpit-stat-box:hover {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 14px !important;
+  padding: 14px 16px !important;
+  box-shadow: none !important;
+  min-height: 96px;
+}
+
+html.cp-apk .cockpit-stat-label {
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.03em !important;
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .cockpit-stat-value {
+  font-family: var(--font-sans) !important;
+  font-weight: 700 !important;
+  color: var(--cp-on-surface) !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.15 !important;
+  margin-top: 6px !important;
+}
+
+html.cp-apk .cockpit-stat-unit {
+  font-family: var(--font-sans) !important;
+  color: var(--cp-on-surface-variant) !important;
+  font-weight: 500 !important;
+}
+
+html.cp-apk .cockpit-stat-sub {
+  font-family: var(--font-sans) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--cp-on-surface-variant) !important;
+  margin-top: 6px !important;
+}
+
+/* Virtual COT / checkpoint cards */
+html.cp-apk .cockpit-cp-card,
+html.cp-apk .cockpit-container.night-mode .cockpit-cp-card {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .cockpit-cp-title,
+html.cp-apk .cockpit-climb-title {
+  font-family: var(--font-sans) !important;
+  font-weight: 700 !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .cockpit-cp-detail-box,
+html.cp-apk .cockpit-container.night-mode .cockpit-cp-detail-box {
+  background: var(--cp-surface) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 12px !important;
+}
+
+html.cp-apk .cockpit-cp-detail-lbl {
+  font-family: var(--font-sans) !important;
+  font-weight: 500 !important;
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .cockpit-cp-detail-val {
+  font-family: var(--font-sans) !important;
+  font-weight: 700 !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .cockpit-cp-status-pill {
+  font-family: var(--font-sans) !important;
+  font-weight: 700 !important;
+  border-radius: 8px !important;
+  border: none !important;
+  padding: 4px 10px !important;
+}
+
+html.cp-apk .cockpit-cp-status-pill.safe {
+  background: var(--cp-primary-container) !important;
+  color: var(--cp-on-primary-container) !important;
+}
+
+html.cp-apk .cockpit-cp-status-pill.warning {
+  background: #FEF3C7 !important;
+  color: #92400E !important;
+}
+
+html.cp-apk .cockpit-cp-status-pill.late {
+  background: var(--cp-error-container) !important;
+  color: var(--cp-on-error-container) !important;
+}
+
+html.cp-apk .cockpit-cp-progress-bar {
+  background: var(--cp-outline-variant) !important;
+  border-radius: 999px !important;
+}
+
+html.cp-apk .cockpit-cp-progress-fill {
+  background: var(--cp-primary) !important;
+  border-radius: 999px !important;
+}
+
+html.cp-apk .cockpit-cp-chip {
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+  border-radius: 8px !important;
+}
+
+html.cp-apk .cockpit-cp-chip.is-done {
+  background: var(--cp-primary-container) !important;
+  color: var(--cp-on-primary-container) !important;
+}
+
+html.cp-apk .cockpit-cp-chip.is-warn {
+  background: #FEF3C7 !important;
+  color: #92400E !important;
+}
+
+html.cp-apk .cockpit-cp-chip.is-pending {
+  background: var(--cp-secondary-container) !important;
+  color: var(--cp-on-secondary-container) !important;
+}
+
+/* Sticky SOS / Live Map bar */
+html.cp-apk .cockpit-bottom-bar,
+html.cp-apk .cockpit-bottom-bar.night-mode {
+  background: var(--cp-surface-low) !important;
+  border-top: 1px solid var(--cp-outline-variant) !important;
+  box-shadow: none !important;
+  padding: 12px 16px 12px 16px !important;
+  gap: 10px !important;
+}
+
+html.cp-apk .cockpit-sos-btn {
+  height: 52px !important;
+  min-height: 52px !important;
+  background: var(--cp-error) !important;
+  color: var(--cp-on-error) !important;
+  border: none !important;
+  border-radius: 16px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .cockpit-sos-btn:hover,
+html.cp-apk .cockpit-sos-btn:active {
+  filter: none !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .cockpit-nav-btn {
+  height: 52px !important;
+  min-height: 52px !important;
+  background: var(--cp-surface-low) !important;
+  color: var(--cp-on-surface) !important;
+  border: 1px solid var(--cp-outline) !important;
+  border-radius: 16px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .cockpit-nav-btn:hover {
+  background: var(--cp-surface-container) !important;
+  color: var(--cp-on-surface) !important;
+}
+
+/* SOS modal */
+html.cp-apk .sos-modal-overlay {
+  background: rgba(15, 23, 42, 0.45) !important;
+}
+
+html.cp-apk .sos-modal-content h3 {
+  color: var(--cp-error) !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 700 !important;
+}
+
+html.cp-apk .sos-modal-content,
+html.cp-apk body.cockpit-active.night-mode .sos-modal-content {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 20px !important;
+  color: var(--cp-on-surface) !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22) !important;
+}
+
+html.cp-apk .sos-type-btn {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline) !important;
+  border-radius: 12px !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .sos-type-btn strong {
+  font-weight: 600 !important;
+}
+
+html.cp-apk .sos-type-btn small {
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .sos-type-btn.active,
+html.cp-apk .sos-type-btn:hover {
+  background: var(--cp-error-container) !important;
+  border-color: var(--cp-error) !important;
+  color: var(--cp-on-error-container) !important;
+}
+
+html.cp-apk .sos-reason-chip {
+  background: var(--cp-surface) !important;
+  border: 1px solid var(--cp-outline) !important;
+  border-radius: 999px !important;
+  color: var(--cp-on-surface) !important;
+  font-weight: 500 !important;
+  min-height: 40px !important;
+}
+
+html.cp-apk .sos-reason-chip.active {
+  background: var(--cp-primary-container) !important;
+  border-color: transparent !important;
+  color: var(--cp-on-primary-container) !important;
+}
+
+html.cp-apk #cockpitSosMsgInput {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline) !important;
+  border-radius: 12px !important;
+  color: var(--cp-on-surface) !important;
+  min-height: 48px !important;
+  font-size: 14px !important;
+}
+
+html.cp-apk #cockpitSosMsgInput:focus {
+  border-color: var(--cp-primary) !important;
+  box-shadow: 0 0 0 1px var(--cp-primary) !important;
+  outline: none !important;
+}
+
+html.cp-apk #btnCancelCockpitSos {
+  background: var(--cp-secondary-container) !important;
+  border: none !important;
+  border-radius: 12px !important;
+  color: var(--cp-on-secondary-container) !important;
+  font-weight: 600 !important;
+  min-height: 48px !important;
+}
+
+html.cp-apk #btnConfirmCockpitSos {
+  background: var(--cp-error) !important;
+  border: none !important;
+  border-radius: 12px !important;
+  color: var(--cp-on-error) !important;
+  font-weight: 700 !important;
+  min-height: 48px !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk #btnCloseCockpitSos {
+  color: var(--cp-on-surface-variant) !important;
+}
+
+/* ============================================================
+ * Live map (/watch/:eventId)
+ * ============================================================ */
+
+html.cp-apk .live-map-wrapper {
+  background: var(--cp-surface) !important;
+}
+
+html.cp-apk .live-map-header {
+  background: var(--cp-surface-low) !important;
+  border-bottom: 1px solid var(--cp-outline-variant) !important;
+  box-shadow: none !important;
+  padding: 6px 16px !important;
+  min-height: 52px !important;
+}
+
+html.cp-apk .header-back-btn,
+html.cp-apk .header-logo {
+  display: none !important;
+}
+
+html.cp-apk .header-title-stack {
+  gap: 0 !important;
+}
+
+html.cp-apk .header-event-title {
+  font-family: var(--font-sans) !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .header-event-stats {
+  font-family: var(--font-sans) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .header-action-btn {
+  border-radius: 10px !important;
+  border: 1px solid var(--cp-outline) !important;
+  background: var(--cp-surface-low) !important;
+  color: var(--cp-on-surface) !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+  min-height: 40px !important;
+}
+
+html.cp-apk .header-action-btn.active {
+  background: var(--cp-primary-container) !important;
+  border-color: transparent !important;
+  color: var(--cp-on-primary-container) !important;
+}
+
+/* Floating map controls — Material 3 squircle FABs */
+html.cp-apk .map-fab-btn {
+  background: var(--cp-surface-low) !important;
+  color: var(--cp-on-surface) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12), 0 1px 2px rgba(15, 23, 42, 0.06) !important;
+}
+
+html.cp-apk .map-fab-btn:hover {
+  background: var(--cp-surface-container) !important;
+}
+
+html.cp-apk .map-fab-btn.active {
+  background: var(--cp-primary-container) !important;
+  border-color: transparent !important;
+  color: var(--cp-on-primary-container) !important;
+}
+
+html.cp-apk .map-zoom-group {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12), 0 1px 2px rgba(15, 23, 42, 0.06) !important;
+}
+
+html.cp-apk .map-zoom-group .zoom-divider {
+  background: var(--cp-outline-variant) !important;
+}
+
+html.cp-apk .map-zoom-group .map-fab-btn.zoom-btn:hover {
+  background: var(--cp-surface-container) !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .map-zoom-group .map-fab-btn.zoom-btn:hover .fab-svg-icon {
+  stroke: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .fab-layer-popover {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14) !important;
+}
+
+html.cp-apk .layer-popover-title {
+  font-family: var(--font-sans) !important;
+  font-weight: 700 !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .layer-opt-btn {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 12px !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .layer-opt-btn.active {
+  background: var(--cp-primary-container) !important;
+  color: var(--cp-on-primary-container) !important;
+}
+
+html.cp-apk .layer-opt-name {
+  font-weight: 600 !important;
+}
+
+html.cp-apk .layer-opt-desc {
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .leaflet-popup-content-wrapper {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.16) !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .leaflet-popup-tip {
+  background: var(--cp-surface-low) !important;
+}
+
+html.cp-apk .leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: var(--cp-on-surface-variant) !important;
+  border-radius: 8px !important;
+}
+
+html.cp-apk .popup-rider-name {
+  color: var(--cp-on-surface) !important;
+  font-family: var(--font-sans) !important;
+}
+
+html.cp-apk .popup-metric-box,
+html.cp-apk .sheet-metric-box {
+  background: var(--cp-surface) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 12px !important;
+}
+
+html.cp-apk .popup-metric-label,
+html.cp-apk .popup-metric-sub,
+html.cp-apk .sheet-meta-row,
+html.cp-apk .sheet-update-age {
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .popup-metric-value {
+  color: var(--cp-on-surface) !important;
+  font-family: var(--font-sans) !important;
+}
+
+html.cp-apk .popup-metric-value.highlight {
+  color: var(--cp-primary) !important;
+}
+
+/* Sidebar / mobile leaderboard sheet */
+html.cp-apk .map-sidebar {
+  background: var(--cp-surface-low) !important;
+  border-left: 1px solid var(--cp-outline-variant) !important;
+}
+
+@media (max-width: 768px) {
+  html.cp-apk .map-sidebar {
+    border-left: none !important;
+    border-top: 1px solid var(--cp-outline-variant) !important;
+    border-radius: 20px 20px 0 0 !important;
+    box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.12) !important;
+  }
+}
+
+html.cp-apk .map-sidebar-header {
+  background: var(--cp-surface-low) !important;
+  border-bottom: 1px solid var(--cp-outline-variant) !important;
+}
+
+html.cp-apk .sidebar-title-row h2 {
+  color: var(--cp-on-surface) !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 700 !important;
+}
+
+html.cp-apk .sidebar-search-input {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline) !important;
+  border-radius: 12px !important;
+  color: var(--cp-on-surface) !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 400 !important;
+  min-height: 44px !important;
+  padding: 10px 32px 10px 12px !important;
+}
+
+html.cp-apk .sidebar-search-input:focus {
+  border-color: var(--cp-primary) !important;
+  box-shadow: 0 0 0 1px var(--cp-primary) !important;
+}
+
+html.cp-apk .sidebar-search-input::placeholder {
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .status-filter-pill {
+  border: 1px solid var(--cp-outline) !important;
+  border-radius: 8px !important;
+  background: var(--cp-surface-low) !important;
+  color: var(--cp-on-surface-variant) !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+  min-height: 36px !important;
+}
+
+html.cp-apk .status-filter-pill.active {
+  background: var(--cp-primary-container) !important;
+  border-color: transparent !important;
+  color: var(--cp-on-primary-container) !important;
+}
+
+html.cp-apk .sidebar-sort-group {
+  background: var(--cp-surface-container) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 10px !important;
+  padding: 3px !important;
+  gap: 3px !important;
+}
+
+html.cp-apk .sort-tab-btn {
+  border-radius: 8px !important;
+  min-height: 36px !important;
+  color: var(--cp-on-surface-variant) !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+}
+
+html.cp-apk .sort-tab-btn.active {
+  background: var(--cp-primary-container) !important;
+  color: var(--cp-on-primary-container) !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .badge-yellow {
+  background: var(--cp-secondary-container) !important;
+  border: none !important;
+  border-radius: 8px !important;
+  color: var(--cp-on-secondary-container) !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+}
+
+html.cp-apk .leaderboard-item {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+  padding: 10px 12px !important;
+  font-family: var(--font-sans) !important;
+}
+
+html.cp-apk .leaderboard-item:hover {
+  background: var(--cp-surface-low) !important;
+  border-color: var(--cp-outline) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .leaderboard-item.focused-rider {
+  background: var(--cp-primary-container) !important;
+  border-color: var(--cp-primary) !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .leaderboard-rank {
+  font-family: var(--font-sans) !important;
+  font-weight: 700 !important;
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .leaderboard-rank.top {
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .rider-avatar {
+  border: 1px solid rgba(15, 23, 42, 0.14) !important;
+  border-radius: 10px !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 700 !important;
+}
+
+html.cp-apk .btn-compare-rider {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline) !important;
+  border-radius: 8px !important;
+  color: var(--cp-on-surface) !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+}
+
+html.cp-apk .btn-compare-rider:hover,
+html.cp-apk .btn-compare-rider.active {
+  background: var(--cp-primary-container) !important;
+  border-color: transparent !important;
+  color: var(--cp-on-primary-container) !important;
+}
+
+html.cp-apk .telemetry-pill,
+html.cp-apk .cp-pill {
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+  border-radius: 6px !important;
+}
+
+html.cp-apk .leaderboard-pct,
+html.cp-apk .leaderboard-gap,
+html.cp-apk .km-unit {
+  font-family: var(--font-sans) !important;
+}
+
+html.cp-apk .leaderboard-name {
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .leaderboard-km {
+  color: var(--cp-on-surface) !important;
+  font-family: var(--font-sans) !important;
+}
+
+html.cp-apk .leaderboard-bib-tag {
+  background: var(--cp-secondary-container) !important;
+  color: var(--cp-on-secondary-container) !important;
+  border: none !important;
+  border-radius: 6px !important;
+  font-family: var(--font-sans) !important;
+}
+
+html.cp-apk .leaderboard-progress-bar-wrap {
+  background: var(--cp-outline-variant) !important;
+  border-radius: 999px !important;
+}
+
+html.cp-apk .leaderboard-progress-bar-fill {
+  background: var(--cp-primary) !important;
+  border-radius: 999px !important;
+}
+
+html.cp-apk .leaderboard-gap.is-leader {
+  color: var(--cp-primary) !important;
+}
+
+html.cp-apk .btn-mobile-sidebar-close {
+  border: 1px solid var(--cp-outline) !important;
+  border-radius: 12px !important;
+  background: var(--cp-surface-low) !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .btn-mobile-sidebar-float {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 16px !important;
+  color: var(--cp-on-surface) !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14) !important;
+  min-height: 48px !important;
+  padding: 10px 20px !important;
+}
+
+/* Mobile rider sheet */
+html.cp-apk .mobile-rider-sheet {
+  background: var(--cp-surface-low) !important;
+  border-top: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 20px 20px 0 0 !important;
+  box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.14) !important;
+}
+
+html.cp-apk .sheet-grab-bar {
+  background: var(--cp-outline) !important;
+}
+
+html.cp-apk .sheet-rider-name {
+  color: var(--cp-on-surface) !important;
+  font-family: var(--font-sans) !important;
+}
+
+html.cp-apk .sheet-bib-badge {
+  background: var(--cp-primary-container) !important;
+  color: var(--cp-on-primary-container) !important;
+  border: none !important;
+  border-radius: 8px !important;
+}
+
+html.cp-apk .sheet-role-badge {
+  border-radius: 8px !important;
+  border: 1px solid var(--cp-outline) !important;
+  background: var(--cp-surface) !important;
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .sheet-close-btn {
+  border: 1px solid var(--cp-outline) !important;
+  border-radius: 12px !important;
+  background: var(--cp-surface-low) !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .sheet-offroute-banner {
+  background: var(--cp-error-container) !important;
+  border: none !important;
+  border-radius: 12px !important;
+  color: var(--cp-on-error-container) !important;
+}
+
+/* Elevation drawer */
+html.cp-apk .elev-header {
+  background: var(--cp-surface-low) !important;
+  border-bottom: 1px solid var(--cp-outline-variant) !important;
+}
+
+html.cp-apk .elev-badge-pill {
+  background: var(--cp-surface) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 8px !important;
+  color: var(--cp-on-surface-variant) !important;
+  font-family: var(--font-sans) !important;
+}
+
+html.cp-apk .elev-tab-btn {
+  border-radius: 8px !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+}
+
+html.cp-apk .elev-tab-btn.active {
+  background: var(--cp-primary-container) !important;
+  color: var(--cp-on-primary-container) !important;
+}
+
+/* Replay controls */
+html.cp-apk .replay-control-bar {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.cp-apk .replay-btn {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline) !important;
+  border-radius: 10px !important;
+  color: var(--cp-on-surface) !important;
+  font-family: var(--font-sans) !important;
+  min-height: 44px !important;
+}
+
+html.cp-apk .replay-play-btn {
+  background: var(--cp-primary) !important;
+  color: var(--cp-on-primary) !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .replay-badge {
+  color: var(--cp-primary) !important;
+  font-family: var(--font-sans) !important;
+}
+
+html.cp-apk .replay-clock {
+  color: var(--cp-on-surface) !important;
+  font-family: var(--font-sans) !important;
+}
+
+html.cp-apk .replay-time-bound {
+  color: var(--cp-on-surface-variant) !important;
+  font-family: var(--font-sans) !important;
+}
+
+html.cp-apk .replay-slider {
+  background: var(--cp-outline-variant) !important;
+}
+
+html.cp-apk .replay-slider::-webkit-slider-thumb {
+  background: var(--cp-primary) !important;
+  border: 2px solid var(--cp-surface-low) !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25) !important;
+}
+
+/* Emergency banner */
+html.cp-apk .live-emergency-bar {
+  background: var(--cp-error-container) !important;
+  color: var(--cp-on-error-container) !important;
+  box-shadow: none !important;
+  border-bottom: 1px solid #FCA5A5 !important;
+  animation: none !important;
+  font-family: var(--font-sans) !important;
+}
+
+html.cp-apk .emergency-badge {
+  background: var(--cp-error) !important;
+  color: var(--cp-on-error) !important;
+  border-radius: 8px !important;
+  font-family: var(--font-sans) !important;
+}
+
+html.cp-apk .btn-emergency-focus,
+html.cp-apk .btn-emergency-resolve {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-error) !important;
+  border-radius: 10px !important;
+  color: var(--cp-error) !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+  min-height: 40px !important;
+}
+
+/* Route START / FINISH map flag markers */
+html.cp-apk .route-flag-btn {
+  border: 1px solid var(--cp-primary) !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2) !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  background: var(--cp-surface-low) !important;
+  color: var(--cp-primary) !important;
+}
+
+html.cp-apk .route-flag-btn.btn-finish {
+  color: #B45309 !important;
+  border-color: #B45309 !important;
+}
+
+html.cp-apk .route-flag-btn.btn-loop {
+  color: var(--cp-primary) !important;
+  border-color: var(--cp-primary) !important;
+}
+
+html.cp-apk .route-flag-btn.btn-start .route-flag-chip,
+html.cp-apk .route-flag-chip.chip-start {
+  background: var(--cp-primary) !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .route-flag-btn.btn-finish .route-flag-chip,
+html.cp-apk .route-flag-chip.chip-finish {
+  background: #B45309 !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .route-flag-btn:hover {
+  transform: none !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2) !important;
+}
+
+/* Popups & modals */
+html.cp-apk .modal-backdrop,
+html.cp-apk .h2h-modal-backdrop {
+  background: rgba(15, 23, 42, 0.45) !important;
+}
+
+html.cp-apk .modal-card,
+html.cp-apk .h2h-modal {
+  background: var(--cp-surface-low) !important;
+  color: var(--cp-on-surface) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22) !important;
+}
+
+html.cp-apk .modal-card .modal-header,
+html.cp-apk .modal-card .modal-footer {
+  background: var(--cp-surface-low) !important;
+  border-color: var(--cp-outline-variant) !important;
+}
+
+html.cp-apk .modal-card button.btn {
+  border-radius: 10px !important;
+  min-height: 44px !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+}
+
+html.cp-apk .export-mode-card {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline) !important;
+  border-radius: 14px !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .export-mode-card.active {
+  background: var(--cp-primary-container) !important;
+  border-color: var(--cp-primary) !important;
+  color: var(--cp-on-primary-container) !important;
+}
+
+html.cp-apk .export-speed-pill {
+  background: var(--cp-surface) !important;
+  border: 1px solid var(--cp-outline) !important;
+  border-radius: 999px !important;
+  color: var(--cp-on-surface) !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 500 !important;
+}
+
+html.cp-apk .export-speed-pill.active {
+  background: var(--cp-primary-container) !important;
+  border-color: transparent !important;
+  color: var(--cp-on-primary-container) !important;
+  font-weight: 600 !important;
+}
+
+/* Supporter strip */
+html.cp-apk .supporter-strip {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1) !important;
+  backdrop-filter: none !important;
+}
+
+html.cp-apk .supporter-strip-label {
+  color: var(--cp-on-surface-variant) !important;
+  font-family: var(--font-sans) !important;
+}
+
+/* ============================================================
+ * Rider login (/rider) and rider hub (/rider/setup)
+ * ============================================================ */
+
+html.cp-apk .rider-login-wrapper {
+  align-items: flex-start !important;
+  min-height: 100vh;
+  padding: 12px 16px 24px !important;
+  background: var(--cp-surface) !important;
+  background-image: none !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .rider-login-card {
+  max-width: 480px !important;
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 24px !important;
+  padding: 20px 18px 18px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+  text-align: left;
+}
+
+/* The native toolbar already carries the brand, so drop the in-page duplicate row. */
+html.cp-apk .rider-login-card div:has(> img[src*="cyclopon-mark"]) {
+  display: none !important;
+}
+
+html.cp-apk .login-header-center {
+  text-align: left !important;
+  margin-bottom: 16px !important;
+}
+
+html.cp-apk .login-title {
+  font-family: var(--font-sans) !important;
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.25 !important;
+  color: var(--cp-on-surface) !important;
+  text-transform: none !important;
+}
+
+html.cp-apk .login-subtitle {
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  color: var(--cp-on-surface-variant) !important;
+  margin-top: 4px !important;
+}
+
+/* QR fast-pass hint box (inline styled in the page). */
+html.cp-apk .rider-login-card div[style*="background:#F0FDF4"] {
+  background: var(--cp-primary-container) !important;
+  border: none !important;
+  border-radius: 14px !important;
+  padding: 12px 14px !important;
+  margin-bottom: 18px !important;
+}
+
+html.cp-apk .rider-login-card div[style*="background:#F0FDF4"] > div {
+  color: var(--cp-on-primary-container) !important;
+  font-size: 12.5px !important;
+  line-height: 1.5 !important;
+}
+
+html.cp-apk .form-group-modern {
+  margin-bottom: 16px !important;
+}
+
+html.cp-apk .field-label-row,
+html.cp-apk .pin-label-row {
+  margin-bottom: 6px !important;
+}
+
+html.cp-apk .modern-field-label {
+  font-family: var(--font-sans) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em !important;
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .label-status-tag {
+  font-family: var(--font-sans) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: var(--cp-on-primary-container) !important;
+  background: var(--cp-primary-container) !important;
+  padding: 2px 8px !important;
+  border-radius: 6px !important;
+}
+
+html.cp-apk .field-helper-tag {
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 400 !important;
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .modern-select {
+  padding: 0 40px 0 14px !important;
+  min-height: 52px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--cp-outline) !important;
+  background: var(--cp-surface-low) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .modern-select:focus {
+  border-color: var(--cp-primary) !important;
+  box-shadow: inset 0 0 0 1px var(--cp-primary) !important;
+  outline: none !important;
+}
+
+html.cp-apk .select-chevron-icon {
+  color: var(--cp-on-surface-variant) !important;
+  right: 14px !important;
+}
+
+html.cp-apk .modern-bib-box {
+  min-height: 52px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--cp-outline) !important;
+  background: var(--cp-surface-low) !important;
+}
+
+html.cp-apk .modern-bib-box:focus-within {
+  border-color: var(--cp-primary) !important;
+  box-shadow: inset 0 0 0 1px var(--cp-primary) !important;
+}
+
+html.cp-apk .bib-hash-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  padding: 0 12px !important;
+  background: var(--cp-surface-container) !important;
+  border-right: 1px solid var(--cp-outline-variant) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em !important;
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .modern-bib-input {
+  padding: 0 12px !important;
+  min-height: 50px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .modern-bib-input::placeholder {
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .pin-display-section {
+  margin-top: 16px !important;
+  margin-bottom: 12px !important;
+}
+
+html.cp-apk .pin-counter-badge {
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: var(--cp-on-surface-variant) !important;
+  background: var(--cp-secondary-container) !important;
+  padding: 2px 8px !important;
+  border-radius: 6px !important;
+}
+
+html.cp-apk .pin-slots-grid {
+  gap: 10px !important;
+  margin: 6px 0 14px !important;
+}
+
+html.cp-apk .pin-slot {
+  width: 48px !important;
+  height: 54px !important;
+  border-radius: 14px !important;
+  background: var(--cp-surface-container) !important;
+  border: 1px solid var(--cp-outline) !important;
+}
+
+html.cp-apk .pin-slot.active {
+  border: 2px solid var(--cp-primary) !important;
+  background: var(--cp-surface-low) !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .pin-slot.filled {
+  background: var(--cp-primary-container) !important;
+  border-color: transparent !important;
+}
+
+html.cp-apk .pin-slot.active:not(.filled) .pin-pip {
+  background: var(--cp-primary) !important;
+}
+
+html.cp-apk .pin-slot.filled .pin-pip {
+  background: var(--cp-primary) !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .modern-keypad {
+  gap: 8px !important;
+}
+
+html.cp-apk .pin-key.modern-key {
+  height: 56px !important;
+  border-radius: 16px !important;
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  color: var(--cp-on-surface) !important;
+  transition: background 0.12s ease, border-color 0.12s ease !important;
+}
+
+html.cp-apk .pin-key.modern-key:hover {
+  background: var(--cp-surface-container) !important;
+  border-color: var(--cp-outline) !important;
+  transform: none !important;
+}
+
+html.cp-apk .pin-key.modern-key:active {
+  transform: none !important;
+  background: var(--cp-primary-container) !important;
+  border-color: transparent !important;
+}
+
+html.cp-apk .pin-key.modern-key:active .key-digit,
+html.cp-apk .pin-key.modern-key:active .key-letters {
+  color: var(--cp-on-primary-container) !important;
+}
+
+html.cp-apk .key-digit {
+  font-family: var(--font-sans) !important;
+  font-size: 22px !important;
+  font-weight: 500 !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .key-letters {
+  font-family: var(--font-sans) !important;
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.06em !important;
+  color: var(--cp-on-surface-variant) !important;
+  margin-top: 1px !important;
+}
+
+html.cp-apk .key-delete {
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .key-delete:hover {
+  color: var(--cp-error) !important;
+  border-color: #FCA5A5 !important;
+  background: var(--cp-error-container) !important;
+}
+
+html.cp-apk .key-ok {
+  font-family: var(--font-sans) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: var(--cp-on-surface-variant) !important;
+  background: var(--cp-surface-container) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .key-ok.ready {
+  background: var(--cp-primary) !important;
+  color: var(--cp-on-primary) !important;
+  border-color: var(--cp-primary) !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .key-ok.ready:hover {
+  background: var(--cp-on-primary-container) !important;
+  border-color: var(--cp-on-primary-container) !important;
+}
+
+html.cp-apk .modern-pin-hint {
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
+  background: var(--cp-surface-container) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  color: var(--cp-on-surface-variant) !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+  margin-top: 14px !important;
+}
+
+html.cp-apk .modern-pin-hint strong {
+  color: var(--cp-on-surface) !important;
+  font-weight: 600 !important;
+}
+
+html.cp-apk .modern-login-error {
+  color: var(--cp-on-error-container) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  text-align: center !important;
+  margin-top: 10px !important;
+  min-height: 20px !important;
+}
+
+html.cp-apk .modern-login-error:not(:empty) {
+  background: var(--cp-error-container) !important;
+  border-radius: 10px !important;
+  padding: 10px 12px !important;
+}
+
+/* Existing session card (renderExistingSession). */
+html.cp-apk .rider-login-card > div[style*="border:1.5px solid #0D1117"] {
+  background: var(--cp-surface-container) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 16px !important;
+  padding: 14px 16px !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .rider-login-card span[style*="font-family:ui-monospace"] {
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em !important;
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .rider-login-card strong[style*="font-family:ui-monospace"] {
+  font-family: var(--font-sans) !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .rider-login-card > div[style*="border:1.5px solid #0D1117"] strong {
+  color: var(--cp-on-surface) !important;
+  font-weight: 600 !important;
+}
+
+html.cp-apk .rider-login-card > div[style*="border:1.5px solid #0D1117"] .badge {
+  background: var(--cp-primary-container) !important;
+  border: none !important;
+  border-radius: 6px !important;
+  color: var(--cp-on-primary-container) !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+  padding: 3px 8px !important;
+}
+
+html.cp-apk #btnContinueHub {
+  min-height: 48px !important;
+  padding: 12px 16px !important;
+  border-radius: 14px !important;
+  background: var(--cp-primary) !important;
+  border: none !important;
+  color: var(--cp-on-primary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk #btnSwitchAccount {
+  min-height: 48px !important;
+  padding: 10px 16px !important;
+  border-radius: 14px !important;
+  background: var(--cp-surface-low) !important;
+  border: 1px solid #FCA5A5 !important;
+  color: var(--cp-error) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+/* Rider hub (/rider/setup). */
+html.cp-apk #app > div[style*="max-width:780px"] {
+  max-width: 680px !important;
+  padding: 12px 16px 24px !important;
+  min-height: 0 !important;
+  background: var(--cp-surface) !important;
+}
+
+html.cp-apk .rider-hub-header {
+  justify-content: flex-end !important;
+  margin-bottom: 14px !important;
+  padding-bottom: 0 !important;
+  border-bottom: none !important;
+  gap: 8px !important;
+}
+
+html.cp-apk .hub-header-left,
+html.cp-apk .hub-back-btn {
+  display: none !important;
+}
+
+html.cp-apk .hub-bib-badge {
+  min-height: 36px !important;
+  background: var(--cp-primary-container) !important;
+  color: var(--cp-on-primary-container) !important;
+  border-radius: 8px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  padding: 6px 12px !important;
+}
+
+html.cp-apk .hub-role-badge {
+  min-height: 36px !important;
+  border-radius: 8px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+}
+
+html.cp-apk .hub-role-badge.sweeper {
+  background: #FEF3C7 !important;
+  border: none !important;
+  color: #92400E !important;
+}
+
+html.cp-apk .hub-role-badge.marshall {
+  background: #DBEAFE !important;
+  border: none !important;
+  color: #1D4ED8 !important;
+}
+
+html.cp-apk .hub-role-badge.medic {
+  background: var(--cp-error-container) !important;
+  border: none !important;
+  color: var(--cp-on-error-container) !important;
+}
+
+html.cp-apk .hub-logout-btn {
+  min-height: 40px !important;
+  padding: 8px 12px !important;
+  border-radius: 10px !important;
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline) !important;
+  color: var(--cp-error) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+}
+
+html.cp-apk .rider-welcome-card {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 20px !important;
+  padding: 16px !important;
+  margin-bottom: 18px !important;
+  box-shadow: none !important;
+  gap: 14px !important;
+}
+
+html.cp-apk .rider-avatar-halo {
+  width: 52px !important;
+  height: 52px !important;
+  border-radius: 16px !important;
+  background: var(--cp-primary-container) !important;
+}
+
+html.cp-apk .rider-avatar-inner {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 12px !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 700 !important;
+}
+
+html.cp-apk .rider-welcome-name {
+  font-family: var(--font-sans) !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--cp-on-surface) !important;
+  text-transform: none !important;
+}
+
+html.cp-apk .rider-event-tag {
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: var(--cp-on-primary-container) !important;
+  background: var(--cp-primary-container) !important;
+  padding: 3px 8px !important;
+  border-radius: 6px !important;
+}
+
+html.cp-apk .rider-welcome-meta {
+  font-family: var(--font-sans) !important;
+  font-size: 12.5px !important;
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .rider-device-pill {
+  background: var(--cp-surface-container) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 12px !important;
+  padding: 8px 12px !important;
+}
+
+html.cp-apk .rider-device-pill .device-label {
+  font-family: var(--font-sans) !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .rider-device-pill .device-val {
+  font-family: var(--font-sans) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .device-copy-btn {
+  border-radius: 8px !important;
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline) !important;
+  color: var(--cp-on-surface) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  padding: 5px 9px !important;
+}
+
+html.cp-apk .device-copy-btn:hover {
+  background: var(--cp-primary) !important;
+  border-color: var(--cp-primary) !important;
+  color: var(--cp-on-primary) !important;
+}
+
+html.cp-apk .hub-actions-grid {
+  gap: 12px !important;
+  margin-bottom: 18px !important;
+  grid-template-columns: 1fr !important;
+}
+
+html.cp-apk .hub-action-card {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 18px !important;
+  padding: 16px !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .hub-action-card:hover {
+  border-color: var(--cp-outline-variant) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .hub-action-top {
+  margin-bottom: 12px !important;
+}
+
+html.cp-apk .hub-action-badge,
+html.cp-apk .hub-card-icon-badge {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 12px !important;
+  background: var(--cp-primary-container) !important;
+  border: none !important;
+  color: var(--cp-on-primary-container) !important;
+}
+
+html.cp-apk .hub-action-tag {
+  font-family: var(--font-sans) !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  border-radius: 6px !important;
+  padding: 3px 8px !important;
+  border: none !important;
+  letter-spacing: 0.02em !important;
+}
+
+html.cp-apk .hub-action-tag.emerald,
+html.cp-apk .hub-action-tag.sage {
+  background: var(--cp-primary-container) !important;
+  color: var(--cp-on-primary-container) !important;
+}
+
+html.cp-apk .hub-action-tag.sky {
+  background: #DBEAFE !important;
+  color: #1D4ED8 !important;
+}
+
+html.cp-apk .hub-action-tag.sand {
+  background: #FEF3C7 !important;
+  color: #92400E !important;
+}
+
+html.cp-apk .hub-action-tag.earth {
+  background: var(--cp-secondary-container) !important;
+  color: var(--cp-on-secondary-container) !important;
+}
+
+html.cp-apk .hub-action-title,
+html.cp-apk .hub-card-title {
+  font-family: var(--font-sans) !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--cp-on-surface) !important;
+  text-transform: none !important;
+}
+
+html.cp-apk .hub-action-desc,
+html.cp-apk .hub-card-desc {
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .hub-action-card div[style*="background:#F8FAFC"] {
+  background: var(--cp-surface-container) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 12px !important;
+  font-size: 12px !important;
+}
+
+html.cp-apk .hub-action-card div[style*="background:#F8FAFC"] span {
+  color: var(--cp-on-surface-variant) !important;
+  font-weight: 600 !important;
+}
+
+html.cp-apk .hub-action-card div[style*="background:#F8FAFC"] code {
+  font-family: var(--font-sans) !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .btn-hub-primary,
+html.cp-apk .hub-card-btn {
+  min-height: 44px !important;
+  padding: 10px 14px !important;
+  border-radius: 12px !important;
+  background: var(--cp-primary) !important;
+  border: none !important;
+  color: var(--cp-on-primary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .btn-hub-primary:hover,
+html.cp-apk .hub-card-btn:hover {
+  background: var(--cp-on-primary-container) !important;
+}
+
+html.cp-apk .btn-hub-secondary {
+  min-height: 44px !important;
+  padding: 10px 14px !important;
+  border-radius: 12px !important;
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline) !important;
+  color: var(--cp-on-surface) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-align: center !important;
+}
+
+html.cp-apk .btn-hub-secondary:hover {
+  background: var(--cp-surface-container) !important;
+}
+
+html.cp-apk .setup-config-card,
+html.cp-apk .setup-steps-container-card {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 18px !important;
+  padding: 16px !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .setup-config-header,
+html.cp-apk .steps-card-header {
+  border-bottom: 1px solid var(--cp-outline-variant) !important;
+}
+
+html.cp-apk .setup-config-title,
+html.cp-apk .steps-card-title {
+  font-family: var(--font-sans) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  color: var(--cp-on-surface) !important;
+  text-transform: none !important;
+}
+
+html.cp-apk .steps-mono-tag,
+html.cp-apk .sos-mono-tag {
+  font-family: var(--font-sans) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em !important;
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .config-label {
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .config-value,
+html.cp-apk .steps-protocol-badge {
+  font-family: var(--font-sans) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--cp-on-surface) !important;
+  background: var(--cp-surface-container) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 8px !important;
+}
+
+html.cp-apk .step-badge-num {
+  border-radius: 10px !important;
+  background: var(--cp-surface-container) !important;
+  border: 1px solid var(--cp-outline) !important;
+  font-family: var(--font-sans) !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .step-badge-done {
+  background: var(--cp-primary) !important;
+  border-color: var(--cp-primary) !important;
+  color: var(--cp-on-primary) !important;
+}
+
+html.cp-apk .step-completed-row {
+  background: var(--cp-primary-container) !important;
+  border: none !important;
+  border-radius: 12px !important;
+}
+
+html.cp-apk .step-item-title {
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .step-item-desc {
+  color: var(--cp-on-surface-variant) !important;
+}
+
+html.cp-apk .btn-store-chip {
+  border-radius: 999px !important;
+  border: 1px solid var(--cp-outline) !important;
+  background: var(--cp-surface-low) !important;
+  color: var(--cp-on-surface) !important;
+  font-weight: 600 !important;
+}
+
+html.cp-apk .rider-sos-container-card {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid #FCA5A5 !important;
+  border-radius: 18px !important;
+  padding: 16px !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .sos-card-title {
+  font-family: var(--font-sans) !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: var(--cp-error) !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html.cp-apk .sos-priority-badge {
+  background: var(--cp-error-container) !important;
+  border: none !important;
+  border-radius: 6px !important;
+  color: var(--cp-on-error-container) !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+}
+
+html.cp-apk .btn-sos-emergency-trigger {
+  min-height: 52px !important;
+  border-radius: 14px !important;
+  background: var(--cp-error) !important;
+  border: none !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  box-shadow: none !important;
+}
+
+html.cp-apk .modal-backdrop-modern {
+  background: rgba(15, 23, 42, 0.45) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.cp-apk .modal-card-modern {
+  background: var(--cp-surface-low) !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22) !important;
+}
+
+html.cp-apk .modal-header-modern {
+  border-bottom-color: var(--cp-outline-variant) !important;
+}
+
+html.cp-apk .modal-title-modern {
+  font-family: var(--font-sans) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  color: var(--cp-on-surface) !important;
+  text-transform: none !important;
+}
+
+html.cp-apk .btn-modal-close {
+  color: var(--cp-on-surface-variant) !important;
+}
+
+/* Generic shared web components on login/setup pages inside the Rider tab */
+html.cp-apk .btn-primary {
+  background: var(--cp-primary) !important;
+  border-color: var(--cp-primary) !important;
+  color: var(--cp-on-primary) !important;
+  border-radius: 12px !important;
+}
+
+html.cp-apk .btn-outline {
+  border-radius: 12px !important;
+  border-color: var(--cp-outline) !important;
+  color: var(--cp-on-surface) !important;
+  background: var(--cp-surface-low) !important;
+}
+
+html.cp-apk .card {
+  border-radius: 16px !important;
+  border: 1px solid var(--cp-outline-variant) !important;
+  box-shadow: none !important;
+  background: var(--cp-surface-low) !important;
+}
+
+html.cp-apk .landing-nav,
+html.cp-apk .login-nav-bar {
+  display: none !important;
+}
