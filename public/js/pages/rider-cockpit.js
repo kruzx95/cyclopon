@@ -229,6 +229,9 @@ async function renderRiderCockpit() {
         </div>
       </div>
 
+      <!-- Check-In QR Checkpoint Status Strip -->
+      <div id="cockpitCpStatusStrip" class="cockpit-cp-status-strip" style="display:none" aria-label="Status check-in pos"></div>
+
       <!-- Off-Route Warning Alert Banner -->
       <div id="cockpitOffRouteAlert" class="cockpit-offroute-banner">
         <div style="display:flex;align-items:center;gap:10px">
@@ -541,9 +544,9 @@ async function renderRiderCockpit() {
     const cockpitEventPin = sessionStorage.getItem('event_pin_' + event.id) || '';
     const cockpitEventHeaders = cockpitEventPin ? { 'x-event-pin': cockpitEventPin } : {};
     const [eventRes, cpRes, splitRes] = await Promise.all([
-      fetch(`/api/events/${event.id}`).then(r => r.json()).catch(() => null),
-      fetch(`/api/events/${event.id}/checkpoints`, { headers: cockpitEventHeaders }).then(r => r.json()).catch(() => []),
-      fetch(`/api/riders/${rider.id}/splits`, { headers: cockpitEventHeaders }).then(r => r.json()).catch(() => [])
+      fetch(`/api/events/${event.id}`, { cache: 'no-store' }).then(r => r.json()).catch(() => null),
+      fetch(`/api/events/${event.id}/checkpoints`, { headers: cockpitEventHeaders, cache: 'no-store' }).then(r => r.json()).catch(() => []),
+      fetch(`/api/riders/${rider.id}/splits`, { headers: cockpitEventHeaders, cache: 'no-store' }).then(r => r.json()).catch(() => [])
     ]);
 
     if (cpRes && Array.isArray(cpRes)) {
@@ -552,10 +555,7 @@ async function renderRiderCockpit() {
     if (splitRes && Array.isArray(splitRes)) {
       riderSplits = splitRes;
     }
-    const scanLabel = document.getElementById('cockpitCpScanLabel');
-    if (scanLabel && checkpoints.length) {
-      scanLabel.textContent = `Scan CP (${riderSplits.length}/${checkpoints.length})`;
-    }
+    renderCockpitCpStatus();
 
     if (eventRes && eventRes.gpx_path) {
       try {
@@ -1050,6 +1050,74 @@ async function renderRiderCockpit() {
     document.getElementById('cockpitCpProximityAlert')?.classList.remove('active');
   });
 
+  // ── Scan QR Checkpoint Status Strip & Sync ──
+  const cockpitCheckIconSvg = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
+  function fmtCockpitWibTime(isoStr) {
+    if (!isoStr) return '';
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return String(isoStr);
+    return d.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false });
+  }
+
+  function renderCockpitCpStatus() {
+    const scanLabel = document.getElementById('cockpitCpScanLabel');
+    if (scanLabel && checkpoints.length) {
+      scanLabel.textContent = `Scan CP (${riderSplits.length}/${checkpoints.length})`;
+    }
+    const stripEl = document.getElementById('cockpitCpStatusStrip');
+    if (!stripEl) return;
+    if (!checkpoints.length) {
+      stripEl.style.display = 'none';
+      stripEl.innerHTML = '';
+      return;
+    }
+    const sorted = [...checkpoints].sort((a, b) => Number(a.km_distance) - Number(b.km_distance));
+    const splitMap = new Map(riderSplits.map(s => [Number(s.checkpoint_id), s]));
+    stripEl.style.display = 'flex';
+    stripEl.innerHTML = sorted.map((cp, idx) => {
+      const label = typeof formatCheckpointCode === 'function'
+        ? formatCheckpointCode(sorted, idx)
+        : (cp.name || `CP ${idx + 1}`);
+      const sp = splitMap.get(Number(cp.id));
+      if (sp) {
+        const isPending = sp.verification_status === 'PENDING_VERIFY';
+        const isOver = sp.status === 'OVER_COT';
+        const cls = isPending || isOver ? 'is-warn' : 'is-done';
+        const timeTxt = fmtCockpitWibTime(sp.arrival_time);
+        const suffix = isPending ? 'Pending' : (isOver ? 'COT' : '');
+        return `<span class="cockpit-cp-chip ${cls}" title="${escapeHtml(cp.name)}">${cockpitCheckIconSvg}<span>${escapeHtml(label)} · ${escapeHtml(timeTxt)}${suffix ? ' ' + suffix : ''}</span></span>`;
+      }
+      return `<span class="cockpit-cp-chip is-pending" title="${escapeHtml(cp.name)}">${escapeHtml(label)} · Belum</span>`;
+    }).join('');
+  }
+
+  async function refreshCockpitSplits() {
+    if (!cockpitActive) return;
+    try {
+      const pin = sessionStorage.getItem('event_pin_' + event.id) || '';
+      const headers = pin ? { 'x-event-pin': pin } : {};
+      const res = await fetch(`/api/riders/${rider.id}/splits`, { headers, cache: 'no-store' });
+      if (!res.ok) return;
+      const fresh = await res.json();
+      if (Array.isArray(fresh) && cockpitActive) {
+        riderSplits = fresh;
+        renderCockpitCpStatus();
+      }
+    } catch {}
+  }
+
+  const onCockpitVisibilityChange = () => {
+    if (!cockpitActive) {
+      document.removeEventListener('visibilitychange', onCockpitVisibilityChange);
+      return;
+    }
+    if (document.visibilityState === 'visible') {
+      refreshCockpitSplits();
+    }
+  };
+  document.addEventListener('visibilitychange', onCockpitVisibilityChange);
+
   // ── Scan QR Checkpoint from Cockpit ──
   document.getElementById('btnCockpitCpScan')?.addEventListener('click', () => {
     if (typeof window.openCpQrScanner !== 'function') {
@@ -1060,13 +1128,19 @@ async function renderRiderCockpit() {
       riderConfig: config,
       checkpoints,
       existingSplits: riderSplits,
+      onSplitsSynced: (freshSplits, freshCps) => {
+        if (Array.isArray(freshCps) && freshCps.length && !checkpoints.length) {
+          checkpoints = [...freshCps].sort((a, b) => Number(a.km_distance) - Number(b.km_distance));
+        }
+        if (Array.isArray(freshSplits)) {
+          riderSplits = freshSplits;
+        }
+        renderCockpitCpStatus();
+      },
       onCheckInSuccess: (data) => {
         if (data && data.split && !riderSplits.some(s => Number(s.checkpoint_id) === Number(data.split.checkpoint_id))) {
           riderSplits.push(data.split);
-          const scanLabel = document.getElementById('cockpitCpScanLabel');
-          if (scanLabel && checkpoints.length) {
-            scanLabel.textContent = `Scan CP (${riderSplits.length}/${checkpoints.length})`;
-          }
+          renderCockpitCpStatus();
         }
       }
     });

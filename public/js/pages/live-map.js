@@ -5191,8 +5191,29 @@ async function renderLiveMap(params) {
           const isPendingVerify = sp.verification_status === 'PENDING_VERIFY';
           const statusMsg = isPendingVerify ? 'Menunggu Verifikasi' : (sp.status === 'OVER_COT' ? 'Melebihi COT' : 'Lolos COT');
           showToast(`Check-In QR: #${sp.rider_bib || ''} ${sp.rider_name || ''} di ${sp.checkpoint_name || 'CP'} (${wibStr}, ${statusMsg})`, isPendingVerify || sp.status === 'OVER_COT' ? 'warning' : 'success');
+          updateLeaderboard();
+          const m = markerById[sp.rider_id];
+          if (m && m.isPopupOpen()) {
+            const cpGrid = m.getPopup()?.getElement()?.querySelector('.popup-cp-grid');
+            if (cpGrid && checkpoints && checkpoints.length) {
+              cpGrid.innerHTML = checkpoints.map((cp, idx) => {
+                const cpChipLabel = formatCheckpointChipLabel(checkpoints, idx);
+                const s = splitsCache[`${sp.rider_id}_${cp.id}`];
+                if (s) {
+                  const sd = new Date(s.arrival_time);
+                  const tStr = !isNaN(sd.getTime()) ? sd.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }) : s.arrival_time;
+                  const pend = s.verification_status === 'PENDING_VERIFY';
+                  const pass = !pend && s.status === 'IN_TIME';
+                  const qrMark = s.source === 'qr_scan' ? ' · QR' : '';
+                  return `<div class="cp-split-chip ${pass ? 'split-pass' : 'split-fail'}" title="${escapeHtml(cp.name)}"><span>${escapeHtml(cpChipLabel)}: <strong>${escapeHtml(tStr)}</strong>${qrMark}</span><span>${pend ? 'Pending' : (pass ? '✓' : 'COT')}</span></div>`;
+                }
+                return `<div class="cp-split-chip split-pending" title="${escapeHtml(cp.name)}"><span>${escapeHtml(cpChipLabel)}: ${cp.km_distance}km</span></div>`;
+              }).join('');
+            }
+          }
         } else if (data.type === 'checkpoint_split_removed' && Number(data.event_id) === Number(eventId)) {
           delete splitsCache[`${data.rider_id}_${data.checkpoint_id}`];
+          updateLeaderboard();
         }
 
         // 1. Auto-Mapping Traccar Devices to Riders by BIB Number!

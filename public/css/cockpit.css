@@ -1217,3 +1217,42 @@ body.cockpit-active.night-mode #cockpitSosMsgInput {
   border-color: #38BDF8;
 }
 
+.cockpit-cp-status-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.cockpit-cp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.cockpit-cp-chip.is-done {
+  background: #047857;
+  color: #FFFFFF;
+}
+
+.cockpit-cp-chip.is-warn {
+  background: #92400E;
+  color: #FFFFFF;
+}
+
+.cockpit-cp-chip.is-pending {
+  background: #E2E8F0;
+  color: #0F172A;
+}
+
+.cockpit-container.night-mode .cockpit-cp-chip.is-pending {
+  background: #1F2937;
+  color: #E5E7EB;
+}
+

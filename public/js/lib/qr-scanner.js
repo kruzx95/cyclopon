@@ -64,7 +64,8 @@
       riderConfig,
       checkpoints = [],
       existingSplits = [],
-      onCheckInSuccess
+      onCheckInSuccess,
+      onSplitsSynced
     } = options || {};
 
     if (!riderConfig || !riderConfig.rider || !riderConfig.event) {
@@ -82,6 +83,9 @@
     });
 
     const sortedCps = [...checkpoints].sort((a, b) => Number(a.km_distance) - Number(b.km_distance));
+    const eventPin = (function () {
+      try { return sessionStorage.getItem('event_pin_' + event.id) || ''; } catch { return ''; }
+    })();
 
     const modal = document.createElement('div');
     modal.id = 'cpQrScannerModal';
@@ -236,6 +240,51 @@
 
     renderChecklist();
 
+    // Always refresh splits (and checkpoints if empty) from server when modal opens
+    // so scans completed in another tab, camera app, or earlier session never show as "BELUM".
+    async function syncLatestSplitsFromServer() {
+      try {
+        const headers = eventPin ? { 'x-event-pin': eventPin } : {};
+        const reqs = [
+          fetch(`/api/riders/${encodeURIComponent(rider.id)}/splits`, { headers, cache: 'no-store' })
+            .then(r => (r.ok ? r.json() : null))
+            .catch(() => null)
+        ];
+        if (!sortedCps.length) {
+          reqs.push(
+            fetch(`/api/events/${encodeURIComponent(event.id)}/checkpoints`, { headers, cache: 'no-store' })
+              .then(r => (r.ok ? r.json() : null))
+              .catch(() => null)
+          );
+        }
+        const [freshSplits, freshCps] = await Promise.all(reqs);
+        if (isClosed) return;
+
+        let changed = false;
+        if (Array.isArray(freshCps) && freshCps.length && !sortedCps.length) {
+          const ordered = [...freshCps].sort((a, b) => Number(a.km_distance) - Number(b.km_distance));
+          ordered.forEach(c => sortedCps.push(c));
+          changed = true;
+        }
+        if (Array.isArray(freshSplits)) {
+          freshSplits.forEach(sp => {
+            if (sp && sp.checkpoint_id != null) {
+              splitsByCpId.set(Number(sp.checkpoint_id), sp);
+              changed = true;
+            }
+          });
+        }
+        if (changed) {
+          renderChecklist();
+          if (typeof onSplitsSynced === 'function') {
+            onSplitsSynced(Array.from(splitsByCpId.values()), sortedCps);
+          }
+        }
+      } catch {}
+    }
+
+    syncLatestSplitsFromServer();
+
     function showFeedback(type, title, detail) {
       feedbackEl.style.display = 'block';
       feedbackEl.className = `cp-scanner-feedback ${type}`;
@@ -328,6 +377,51 @@
         if (data.split && data.checkpoint) {
           splitsByCpId.set(Number(data.checkpoint.id), data.split);
           renderChecklist();
+
+    // Always refresh splits (and checkpoints if empty) from server when modal opens
+    // so scans completed in another tab, camera app, or earlier session never show as "BELUM".
+    async function syncLatestSplitsFromServer() {
+      try {
+        const headers = eventPin ? { 'x-event-pin': eventPin } : {};
+        const reqs = [
+          fetch(`/api/riders/${encodeURIComponent(rider.id)}/splits`, { headers, cache: 'no-store' })
+            .then(r => (r.ok ? r.json() : null))
+            .catch(() => null)
+        ];
+        if (!sortedCps.length) {
+          reqs.push(
+            fetch(`/api/events/${encodeURIComponent(event.id)}/checkpoints`, { headers, cache: 'no-store' })
+              .then(r => (r.ok ? r.json() : null))
+              .catch(() => null)
+          );
+        }
+        const [freshSplits, freshCps] = await Promise.all(reqs);
+        if (isClosed) return;
+
+        let changed = false;
+        if (Array.isArray(freshCps) && freshCps.length && !sortedCps.length) {
+          const ordered = [...freshCps].sort((a, b) => Number(a.km_distance) - Number(b.km_distance));
+          ordered.forEach(c => sortedCps.push(c));
+          changed = true;
+        }
+        if (Array.isArray(freshSplits)) {
+          freshSplits.forEach(sp => {
+            if (sp && sp.checkpoint_id != null) {
+              splitsByCpId.set(Number(sp.checkpoint_id), sp);
+              changed = true;
+            }
+          });
+        }
+        if (changed) {
+          renderChecklist();
+          if (typeof onSplitsSynced === 'function') {
+            onSplitsSynced(Array.from(splitsByCpId.values()), sortedCps);
+          }
+        }
+      } catch {}
+    }
+
+    syncLatestSplitsFromServer();
           if (typeof onCheckInSuccess === 'function') {
             onCheckInSuccess(data);
           }

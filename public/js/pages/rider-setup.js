@@ -1,5 +1,5 @@
 function renderRiderSetup() {
-  loadCss('/css/rider.css');
+  loadCss('/css/rider.css?v=98');
 
   const configStr = sessionStorage.getItem('riderConfig') || localStorage.getItem('riderConfig');
   if (!configStr) {
@@ -280,6 +280,7 @@ function renderRiderSetup() {
               <p class="hub-action-desc">
                 Pindai poster QR di setiap pos kontrol (CP) untuk mencatat waktu tiba dan status Cut-Off Time secara mandiri.
               </p>
+              <div class="hub-cp-status-strip" id="hubCpStatusStrip" style="display:none" aria-label="Status check-in pos"></div>
             </div>
             <button type="button" id="btnOpenHubCpScanner" class="btn-hub-primary" style="min-height:44px;cursor:pointer">
               Buka Pemindai QR CP
@@ -403,29 +404,75 @@ function renderRiderSetup() {
   let hubCheckpoints = [];
   let hubSplits = [];
   const cpTagEl = document.getElementById('hubCpProgressTag');
+  const cpStripEl = document.getElementById('hubCpStatusStrip');
   const btnOpenCpScan = document.getElementById('btnOpenHubCpScanner');
+  const checkIconSvg = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
 
-  function updateHubCpTag() {
-    if (!cpTagEl) return;
-    if (hubCheckpoints.length > 0) {
-      cpTagEl.textContent = `${hubSplits.length} / ${hubCheckpoints.length} POS SELESAI`;
-    } else {
-      cpTagEl.textContent = 'SELF CHECK-IN';
-    }
+  function fmtHubWibTime(isoStr) {
+    if (!isoStr) return '';
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return String(isoStr);
+    return d.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false });
   }
 
-  (async () => {
+  function updateHubCpTag() {
+    if (cpTagEl) {
+      if (hubCheckpoints.length > 0) {
+        cpTagEl.textContent = `${hubSplits.length} / ${hubCheckpoints.length} POS SELESAI`;
+      } else {
+        cpTagEl.textContent = 'SELF CHECK-IN';
+      }
+    }
+    if (!cpStripEl) return;
+    if (!hubCheckpoints.length) {
+      cpStripEl.style.display = 'none';
+      cpStripEl.innerHTML = '';
+      return;
+    }
+    const sorted = [...hubCheckpoints].sort((a, b) => Number(a.km_distance) - Number(b.km_distance));
+    const splitMap = new Map(hubSplits.map(s => [Number(s.checkpoint_id), s]));
+    cpStripEl.style.display = 'flex';
+    cpStripEl.innerHTML = sorted.map((cp, idx) => {
+      const label = typeof formatCheckpointCode === 'function'
+        ? formatCheckpointCode(sorted, idx)
+        : (cp.name || `CP ${idx + 1}`);
+      const sp = splitMap.get(Number(cp.id));
+      if (sp) {
+        const isPending = sp.verification_status === 'PENDING_VERIFY';
+        const isOver = sp.status === 'OVER_COT';
+        const cls = isPending || isOver ? 'is-warn' : 'is-done';
+        const timeTxt = fmtHubWibTime(sp.arrival_time);
+        const suffix = isPending ? 'Pending' : (isOver ? 'COT' : '');
+        return `<span class="hub-cp-chip ${cls}" title="${escapeHtml(cp.name)}">${checkIconSvg}<span>${escapeHtml(label)} · ${escapeHtml(timeTxt)}${suffix ? ' ' + suffix : ''}</span></span>`;
+      }
+      return `<span class="hub-cp-chip is-pending" title="${escapeHtml(cp.name)}">${escapeHtml(label)} · Belum</span>`;
+    }).join('');
+  }
+
+  async function refreshHubCpStatus() {
     try {
       const headers = setupPin ? { 'x-event-pin': setupPin } : {};
       const [cpRes, spRes] = await Promise.all([
-        fetch(`/api/events/${event.id}/checkpoints`, { headers }).then(r => r.ok ? r.json() : []).catch(() => []),
-        fetch(`/api/riders/${rider.id}/splits`, { headers }).then(r => r.ok ? r.json() : []).catch(() => [])
+        fetch(`/api/events/${event.id}/checkpoints`, { headers, cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
+        fetch(`/api/riders/${rider.id}/splits`, { headers, cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)
       ]);
-      hubCheckpoints = Array.isArray(cpRes) ? cpRes : [];
-      hubSplits = Array.isArray(spRes) ? spRes : [];
+      if (Array.isArray(cpRes)) hubCheckpoints = cpRes;
+      if (Array.isArray(spRes)) hubSplits = spRes;
       updateHubCpTag();
     } catch {}
-  })();
+  }
+
+  refreshHubCpStatus();
+  const onHubVisibilityChange = () => {
+    if (!document.getElementById('hubCpStatusStrip')) {
+      document.removeEventListener('visibilitychange', onHubVisibilityChange);
+      return;
+    }
+    if (document.visibilityState === 'visible') {
+      refreshHubCpStatus();
+    }
+  };
+  document.addEventListener('visibilitychange', onHubVisibilityChange);
 
   if (btnOpenCpScan) {
     btnOpenCpScan.addEventListener('click', () => {
@@ -437,6 +484,11 @@ function renderRiderSetup() {
         riderConfig: config,
         checkpoints: hubCheckpoints,
         existingSplits: hubSplits,
+        onSplitsSynced: (freshSplits, freshCps) => {
+          if (Array.isArray(freshCps) && freshCps.length) hubCheckpoints = freshCps;
+          if (Array.isArray(freshSplits)) hubSplits = freshSplits;
+          updateHubCpTag();
+        },
         onCheckInSuccess: (data) => {
           if (data && data.split && !hubSplits.some(s => Number(s.checkpoint_id) === Number(data.split.checkpoint_id))) {
             hubSplits.push(data.split);

@@ -133,30 +133,30 @@ document.addEventListener('DOMContentLoaded', () => {
   Router.register('/login', () => Router.navigate('/rider'));
 
   Router.register('/rider', async () => {
-    await loadPageDeps(['/js/pages/rider-login.js?v=92'], ['/css/rider.css?v=97']);
+    await loadPageDeps(['/js/pages/rider-login.js?v=92'], ['/css/rider.css?v=98']);
     renderRiderLogin();
   });
 
   Router.register('/rider/setup', async () => {
     await loadPageDeps(
-      ['/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=6', '/js/pages/rider-setup.js?v=103'],
-      ['/css/rider.css?v=97']
+      ['/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=7', '/js/pages/rider-setup.js?v=104'],
+      ['/css/rider.css?v=98']
     );
     renderRiderSetup();
   });
 
   Router.register('/rider/cockpit', async () => {
     await loadPageDeps(
-      ['/js/lib/gpx-utils.js?v=6', '/js/lib/utils.js', '/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=6', '/js/pages/rider-cockpit.js?v=107'],
-      ['/css/cockpit.css?v=103', '/css/rider.css?v=97']
+      ['/js/lib/gpx-utils.js?v=6', '/js/lib/utils.js', '/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=7', '/js/pages/rider-cockpit.js?v=108'],
+      ['/css/cockpit.css?v=104', '/css/rider.css?v=98']
     );
     renderRiderCockpit();
   });
 
   Router.register('/cp/:token', async (params) => {
     await loadPageDeps(
-      ['/js/lib/qr-scanner.js?v=6', '/js/pages/cp-checkin.js?v=4'],
-      ['/css/rider.css?v=97']
+      ['/js/lib/qr-scanner.js?v=7', '/js/pages/cp-checkin.js?v=4'],
+      ['/css/rider.css?v=98']
     );
     renderCpCheckinPage(params);
   });
@@ -166,7 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Live map (public) ──
   Router.register('/watch/:eventId', async (params) => {
     await loadPageDeps(
-      ['/js/lib/gpx-utils.js?v=6', '/js/lib/utils.js', '/js/pages/live-map.js?v=115'],
+      ['/js/lib/gpx-utils.js?v=6', '/js/lib/utils.js', '/js/pages/live-map.js?v=116'],
       ['/css/map.css?v=97']
     );
     renderLiveMap(params);
