@@ -1659,7 +1659,7 @@ async function renderLiveMap(params) {
   }
 
   async function refreshVirtualCot() {
-    if (!isLiveMapMounted) return;
+    if (!isLiveMapMounted || (typeof document !== 'undefined' && document.hidden)) return;
     try {
       const res = await eventFetch(`/api/events/${eventId}/virtual-cot`);
       if (!isLiveMapMounted || !res.ok) return;
@@ -1719,7 +1719,7 @@ async function renderLiveMap(params) {
   }
 
   refreshVirtualCot();
-  cotTimer = setInterval(refreshVirtualCot, 20000);
+  cotTimer = setInterval(refreshVirtualCot, 20000 + Math.floor(Math.random() * 10000));
   window.addEventListener('beforeunload', stopCotTimer);
 
   // ── Checkpoint Markers & Cut-Off Time (COT) Engine ──
@@ -4260,7 +4260,7 @@ async function renderLiveMap(params) {
     // Restore live Virtual COT timer & marker
     refreshVirtualCot();
     if (!cotTimer) {
-      cotTimer = setInterval(refreshVirtualCot, 20000);
+      cotTimer = setInterval(refreshVirtualCot, 20000 + Math.floor(Math.random() * 10000));
     }
     const btnMobileSidebar = document.getElementById('btnMobileOpenSidebar');
     if (isMobileViewport() && btnMobileSidebar) btnMobileSidebar.style.display = 'inline-flex';
@@ -5274,13 +5274,15 @@ async function renderLiveMap(params) {
       if (!isLiveMapMounted || isReplayActive) return;
       if (dot) { dot.className = 'live-dot offline'; }
       if (statusText) { statusText.textContent = 'Menghubungkan kembali...'; }
-      console.log(`[LiveMap] WebSocket disconnected. Reconnecting in ${liveWsBackoffMs / 1000}s...`);
+      const jitterFactor = 0.7 + (Math.random() * 0.6); // 0.7x - 1.3x to avoid thundering herd
+      const delayMs = Math.round(liveWsBackoffMs * jitterFactor);
+      console.log(`[LiveMap] WebSocket disconnected. Reconnecting in ${(delayMs / 1000).toFixed(1)}s...`);
 
       liveWsReconnectTimer = setTimeout(() => {
         if (isLiveMapMounted && !isReplayActive) connectWs();
-      }, liveWsBackoffMs);
+      }, delayMs);
 
-      liveWsBackoffMs = Math.min(Math.round(liveWsBackoffMs * 1.5), 15000);
+      liveWsBackoffMs = Math.min(Math.round(liveWsBackoffMs * 1.5), 20000);
     };
 
     ws.onerror = err => console.error('[LiveMap] WS error:', err);

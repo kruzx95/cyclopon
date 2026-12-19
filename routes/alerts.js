@@ -2,9 +2,18 @@ const express = require('express');
 const router  = express.Router();
 const db      = require('../db/database');
 const { requireAdminAuth } = require('../lib/admin-auth');
-const { requireEventAccess, getClientIp } = require('../lib/event-access');
+const { requireEventAccess, isAccessPinRequired, getClientIp } = require('../lib/event-access');
 
 const requireEventAccessForAlerts = requireEventAccess();
+
+// Micro-cache for spectator polling (?active=1); invalidated immediately on SOS create/resolve
+const activeAlertsCache = new Map(); // eventId -> { timestamp: number, data: Array }
+const ACTIVE_ALERTS_TTL_MS = 3000;
+
+function invalidateAlertsCache(eventId) {
+  if (eventId != null) activeAlertsCache.delete(Number(eventId));
+  else activeAlertsCache.clear();
+}
 
 let wsBroadcastFn = null;
 try {
@@ -116,6 +125,7 @@ router.post('/events/:id/alerts', sosRateLimiter, requireEventAccessForAlerts, (
     });
 
     const created = db.getAlertById.get(result.lastInsertRowid);
+    invalidateAlertsCache(event_id);
     res.status(201).json({ success: true, alert: created });
 
     // Immediate real-time WebSocket broadcast to connected Live Map spectators & panitia
@@ -146,10 +156,24 @@ router.get('/events/:id/alerts', requireEventAccessForAlerts, (req, res) => {
   const event_id = Number(req.params.id);
   const activeOnly = req.query.active === '1' || req.query.active === 'true';
 
-  const alerts = activeOnly
-    ? db.getActiveAlertsByEvent.all(event_id)
-    : db.getAlertsByEvent.all(event_id);
+  if (activeOnly) {
+    const now = Date.now();
+    const cached = activeAlertsCache.get(event_id);
+    if (cached && (now - cached.timestamp < ACTIVE_ALERTS_TTL_MS)) {
+      if (!isAccessPinRequired(req.event)) {
+        res.set('Cache-Control', 'public, max-age=3, stale-while-revalidate=10');
+      }
+      return res.json(cached.data);
+    }
+    const alerts = db.getActiveAlertsByEvent.all(event_id);
+    activeAlertsCache.set(event_id, { timestamp: now, data: alerts });
+    if (!isAccessPinRequired(req.event)) {
+      res.set('Cache-Control', 'public, max-age=3, stale-while-revalidate=10');
+    }
+    return res.json(alerts);
+  }
 
+  const alerts = db.getAlertsByEvent.all(event_id);
   res.json(alerts);
 });
 
@@ -180,6 +204,8 @@ router.put('/alerts/:id/resolve', requireAdminAuth, (req, res) => {
   const id = Number(req.params.id);
   db.resolveAlert.run(id);
   const updated = db.getAlertById.get(id);
+  if (updated && updated.event_id != null) invalidateAlertsCache(updated.event_id);
+  else invalidateAlertsCache();
   res.json({ success: true, alert: updated });
 
   if (typeof wsBroadcastFn === 'function' && updated && updated.event_id != null) {

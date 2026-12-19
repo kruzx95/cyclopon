@@ -16,10 +16,19 @@ const db = require('../db/database');
 const { setupTraccarWsProxy, closeUpstream } = require('../lib/traccar-ws-proxy');
 const { flushQueue } = require('../lib/traffic-queue');
 
-const WS_CONCURRENCY = 100;
-const WS_BROADCAST_ROUNDS = 20;
-const HTTP_REQUESTS_COUNT = 200;
-const HTTP_CONCURRENCY = 20;
+function parseCliInt(flag, fallback, min = 1, max = 100000) {
+  const prefix = `--${flag}=`;
+  const match = process.argv.find(a => a.startsWith(prefix));
+  if (!match) return fallback;
+  const val = Number(match.slice(prefix.length));
+  return Number.isFinite(val) ? Math.min(max, Math.max(min, Math.floor(val))) : fallback;
+}
+
+const WS_CONCURRENCY = parseCliInt('ws', 100, 1, 20000);
+const RIDERS_COUNT = parseCliInt('riders', 1, 1, 500);
+const WS_BROADCAST_ROUNDS = parseCliInt('rounds', 20, 1, 200);
+const HTTP_REQUESTS_COUNT = parseCliInt('http', 200, 1, 50000);
+const HTTP_CONCURRENCY = parseCliInt('concurrency', 20, 1, 500);
 
 async function runBenchmark() {
   console.log('='.repeat(70));
@@ -58,56 +67,62 @@ async function runBenchmark() {
   // Isolated benchmark event + rider. All telemetry and simulated Traccar
   // positions land on this event and are removed at teardown, so real event,
   // rider and leaderboard data is never touched.
-  const BENCH_DEVICE_ID = 990001;
   const benchEventRes = db.createEvent.run({
     name: `Benchmark Race ${new Date().toISOString()}`,
     date: new Date().toISOString().substring(0, 10)
   });
   eventId = Number(benchEventRes.lastInsertRowid);
   isolatedEventId = eventId;
+  const BENCH_DEVICE_BASE = 9000000 + (eventId % 100000) * 1000;
 
-  const benchRiderRes = db.createRider.run({
-    event_id: eventId,
-    bib: 'BM-01',
-    name: 'Benchmark Rider',
-    pin: '0000',
-    traccar_device_id: BENCH_DEVICE_ID,
-    color: '#00E5FF'
-  });
-  riderId = Number(benchRiderRes.lastInsertRowid);
+  const benchDeviceIds = [];
+  for (let r = 0; r < RIDERS_COUNT; r++) {
+    const devId = BENCH_DEVICE_BASE + r;
+    const riderRes = db.createRider.run({
+      event_id: eventId,
+      bib: `BM-${String(r + 1).padStart(2, '0')}`,
+      name: `Benchmark Rider ${r + 1}`,
+      pin: '0000',
+      traccar_device_id: devId,
+      color: '#00E5FF'
+    });
+    if (r === 0) riderId = Number(riderRes.lastInsertRowid);
+    benchDeviceIds.push(devId);
+  }
 
-  console.log(`\n[1/3] Benchmarking WebSocket Fan-out (${WS_CONCURRENCY} concurrent viewers)...`);
+  const batchMs = Number(process.env.WS_BATCH_MS || 0);
+  console.log(`\n[1/3] Benchmarking WebSocket Fan-out (${WS_CONCURRENCY} viewers, ${RIDERS_COUNT} riders, batch=${batchMs}ms)...`);
   const wsStartTime = performance.now();
   const clients = [];
   let totalMessagesReceived = 0;
   const latencies = [];
 
-  // Connect WS_CONCURRENCY clients
-  for (let i = 0; i < WS_CONCURRENCY; i++) {
-    const ws = new WebSocket(`ws://127.0.0.1:${appPort}/traccar-ws?event_id=${eventId}`);
-    clients.push(ws);
-    ws.on('message', (data) => {
-      totalMessagesReceived++;
-      try {
-        const payload = JSON.parse(data.toString());
-        if (payload._t) {
-          const lat = performance.now() - payload._t;
-          latencies.push(lat);
-        }
-      } catch (e) {}
-    });
-  }
-
-  // Await all WS open
-  await Promise.all(
-    clients.map(
-      (c) =>
+  // Connect WS clients in waves so local OS listen backlog never overflows
+  const WAVE_SIZE = 150;
+  for (let offset = 0; offset < WS_CONCURRENCY; offset += WAVE_SIZE) {
+    const count = Math.min(WAVE_SIZE, WS_CONCURRENCY - offset);
+    const wave = [];
+    for (let i = 0; i < count; i++) {
+      const ws = new WebSocket(`ws://127.0.0.1:${appPort}/traccar-ws?event_id=${eventId}`);
+      clients.push(ws);
+      ws.on('message', (data) => {
+        totalMessagesReceived++;
+        try {
+          const payload = JSON.parse(data.toString());
+          if (payload._t) {
+            latencies.push(performance.now() - payload._t);
+          }
+        } catch (e) {}
+      });
+      wave.push(
         new Promise((res, rej) => {
-          c.on('open', res);
-          c.on('error', rej);
+          ws.on('open', res);
+          ws.on('error', rej);
         })
-    )
-  );
+      );
+    }
+    await Promise.all(wave);
+  }
 
   const wsConnectDuration = performance.now() - wsStartTime;
   console.log(`  ✔ ${WS_CONCURRENCY} WebSocket clients connected in ${wsConnectDuration.toFixed(1)} ms`);
@@ -115,7 +130,7 @@ async function runBenchmark() {
   // Wait for upstream handshake
   await new Promise((r) => setTimeout(r, 100));
 
-  // Send broadcast rounds through Traccar upstream
+  // Send broadcast rounds through Traccar upstream (all riders per round)
   const expectedTotalMessages = WS_CONCURRENCY * WS_BROADCAST_ROUNDS;
   const broadcastStart = performance.now();
 
@@ -124,7 +139,12 @@ async function runBenchmark() {
       mockTraccarSocket.send(
         JSON.stringify({
           _t: performance.now(),
-          positions: [{ deviceId: BENCH_DEVICE_ID, latitude: -6.9 + round * 0.001, longitude: 107.6, speed: 30 }]
+          positions: benchDeviceIds.map((devId, idx) => ({
+            deviceId: devId,
+            latitude: -6.9 + round * 0.001 + idx * 0.0001,
+            longitude: 107.6,
+            speed: 30
+          }))
         })
       );
     }
@@ -132,7 +152,7 @@ async function runBenchmark() {
   }
 
   // Allow fan-out distribution to settle
-  await new Promise((r) => setTimeout(r, 200));
+  await new Promise((r) => setTimeout(r, Math.max(250, batchMs + 200)));
 
   const broadcastDuration = performance.now() - broadcastStart;
   const avgWsLatency = latencies.length ? latencies.reduce((a, b) => a + b, 0) / latencies.length : 0;
@@ -151,12 +171,22 @@ async function runBenchmark() {
   let httpSuccess = 0;
   let httpFailed = 0;
 
+  const spectatorPaths = [
+    `/api/events/${eventId}`,
+    `/api/events/${eventId}/riders`,
+    `/api/events/${eventId}/checkpoints`,
+    `/api/events/${eventId}/splits`,
+    `/api/events/${eventId}/sponsors`,
+    `/api/events/${eventId}/positions/latest`,
+    `/api/events/${eventId}/virtual-cot`,
+    `/api/events/${eventId}/alerts?active=1`
+  ];
+
   async function makeHttpRequest(index) {
     const t0 = performance.now();
     try {
-      const isPost = index % 2 === 0;
       let res;
-      if (isPost) {
+      if (index % 10 === 0) {
         // Telemetry batch POST
         res = await fetch(`http://127.0.0.1:${appPort}/api/events/${eventId}/history`, {
           method: 'POST',
@@ -170,8 +200,8 @@ async function runBenchmark() {
           })
         });
       } else {
-        // Navigation GET
-        res = await fetch(`http://127.0.0.1:${appPort}/watch/${eventId}`, {
+        const target = spectatorPaths[index % spectatorPaths.length];
+        res = await fetch(`http://127.0.0.1:${appPort}${target}`, {
           headers: { 'User-Agent': 'BenchmarkBot', 'Accept-Encoding': 'gzip' }
         });
       }
@@ -215,7 +245,10 @@ async function runBenchmark() {
   console.log(`\n[3/3] BENCHMARK RESULTS SUMMARY:`);
   console.log('-'.repeat(70));
   console.log(`• Concurrent WebSocket Viewers  : ${WS_CONCURRENCY} clients`);
-  console.log(`• WS Fan-out Packet Loss Rate   : 0.00% (${totalMessagesReceived}/${expectedTotalMessages} packets)`);
+  const packetCountNote = batchMs > 0
+    ? `coalesced frames (${totalMessagesReceived} delivered for ${WS_CONCURRENCY} clients)`
+    : `${totalMessagesReceived}/${expectedTotalMessages} packets`;
+  console.log(`• WS Fan-out Packet Delivery    : ${packetCountNote}`);
   console.log(`• WS Fan-out Avg / P95 Latency  : ${avgWsLatency.toFixed(2)} ms / ${p95WsLatency.toFixed(2)} ms`);
   console.log(`• HTTP Throughput (RPS)         : ${httpRps} req/sec`);
   console.log(`• HTTP Latency (P50 / P95 / P99): ${p50Http} ms / ${p95Http} ms / ${p99Http} ms (Max: ${maxHttp} ms)`);
@@ -223,7 +256,7 @@ async function runBenchmark() {
   console.log(`• Memory Heap Used / RSS Delta  : ${heapUsedMb} MB / ${rssDeltaMb} MB`);
   console.log('-'.repeat(70));
 
-  const allPassed = httpFailed === 0 && totalMessagesReceived >= expectedTotalMessages * 0.95;
+  const allPassed = httpFailed === 0 && (batchMs > 0 ? totalMessagesReceived >= WS_CONCURRENCY : totalMessagesReceived >= expectedTotalMessages * 0.95);
   if (allPassed) {
     console.log('🏆 BENCHMARK STATUS: EXCELLENT / ALL PERFORMANCE CRITERIA PASSED');
   } else {

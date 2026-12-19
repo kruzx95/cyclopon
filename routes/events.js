@@ -311,6 +311,18 @@ router.post('/:id/verify-pin', (req, res) => {
 // In-memory micro-cache for event riders list to protect DB under high concurrent load (TTL: 3s)
 const eventRidersCache = new Map(); // eventId -> { timestamp: number, data: Array }
 const EVENT_RIDERS_TTL_MS = 3000;
+const virtualCotCache = new Map(); // eventId -> { timestamp: number, data: Object }
+const VIRTUAL_COT_TTL_MS = 3000;
+const eventSponsorsCache = new Map(); // eventId -> { timestamp: number, data: Array }
+const EVENT_SPONSORS_TTL_MS = 10000;
+
+function invalidateEventPublicCaches(eventId) {
+  const id = Number(eventId);
+  if (!Number.isFinite(id)) return;
+  eventRidersCache.delete(id);
+  virtualCotCache.delete(id);
+  eventSponsorsCache.delete(id);
+}
 
 // GET /api/events/:id/riders — public rider list (no PIN)
 // Protected by event access PIN if configured
@@ -330,6 +342,9 @@ router.get('/:id/riders', requireEventAccess, (req, res) => {
   }));
 
   eventRidersCache.set(eventId, { timestamp: now, data: riders });
+  if (!isAccessPinRequired(req.event)) {
+    res.set('Cache-Control', 'public, max-age=3, stale-while-revalidate=10');
+  }
   res.json(riders);
 });
 
@@ -338,7 +353,23 @@ router.get('/:id/riders', requireEventAccess, (req, res) => {
 router.get('/:id/virtual-cot', requireEventAccess, (req, res) => {
   const event = req.event || db.getEventById.get(req.params.id);
   if (!event) return res.status(404).json({ error: 'Event tidak ditemukan' });
-  res.json(virtualCot.buildStatus(event));
+
+  const eventId = Number(event.id);
+  const now = Date.now();
+  const cached = virtualCotCache.get(eventId);
+  if (cached && (now - cached.timestamp < VIRTUAL_COT_TTL_MS)) {
+    if (!isAccessPinRequired(event)) {
+      res.set('Cache-Control', 'public, max-age=3, stale-while-revalidate=10');
+    }
+    return res.json(cached.data);
+  }
+
+  const payload = virtualCot.buildStatus(event, now);
+  virtualCotCache.set(eventId, { timestamp: now, data: payload });
+  if (!isAccessPinRequired(event)) {
+    res.set('Cache-Control', 'public, max-age=3, stale-while-revalidate=10');
+  }
+  res.json(payload);
 });
 
 // GET & POST /api/events/:id/virtual-cot/preview — dry-run candidates (admin)
@@ -393,6 +424,7 @@ router.post('/:id/virtual-cot/void/:riderId', requireAdminAuth, (req, res) => {
   const ok = virtualCot.voidDnf(event.id, riderId, reason);
   if (!ok) return res.status(409).json({ error: 'Gagal membatalkan DNF' });
 
+  virtualCotCache.delete(Number(event.id));
   res.json({ success: true, ledger: virtualCot.getDnfLedger(event.id) });
 });
 
@@ -409,6 +441,7 @@ router.post('/:id/virtual-cot/reset', requireAdminAuth, (req, res, next) => {
       startTime: body.start_time,
       mode: body.mode
     });
+    virtualCotCache.delete(Number(event.id));
 
     res.json({
       success: true,
@@ -530,6 +563,7 @@ router.put('/admin/:id', requireAdminAuth, (req, res, next) => {
     db.updateEventCot.run({ id: event.id, ...cot });
     db.updateEventAccessPin.run(accessPin, event.id);
     virtualCot.invalidateEvaluation(event.id);
+    invalidateEventPublicCaches(event.id);
 
     res.json(db.getEventById.get(event.id));
   } catch (err) {
@@ -567,6 +601,7 @@ router.post('/admin/:id/gpx', requireAdminAuth, upload.single('gpx'), (req, res)
     db.updateEventGpx.run(gpxUrl, event.id);
     eventDistanceCache.clear();
     virtualCot.invalidateEvaluation(event.id);
+    virtualCotCache.delete(Number(event.id));
 
     res.json({ success: true, gpx_path: gpxUrl });
   } catch (err) {
@@ -587,6 +622,7 @@ router.delete('/admin/:id', requireAdminAuth, (req, res) => {
 
   db.deleteEvent.run(event.id);
   eventDistanceCache.clear();
+  invalidateEventPublicCaches(event.id);
   res.json({ success: true, message: `Event #${event.id} berhasil dihapus` });
 });
 
@@ -594,11 +630,22 @@ router.delete('/admin/:id', requireAdminAuth, (req, res) => {
 router.get('/:id/sponsors', (req, res) => {
   const event = db.getEventById.get(req.params.id);
   if (!event) return res.status(404).json({ error: 'Event tidak ditemukan' });
-  const sponsors = db.getSponsorsByEvent.all(req.params.id);
-  res.json(sponsors.map(s => ({
+
+  const eventId = Number(event.id);
+  const now = Date.now();
+  const cached = eventSponsorsCache.get(eventId);
+  if (cached && (now - cached.timestamp < EVENT_SPONSORS_TTL_MS)) {
+    res.set('Cache-Control', 'public, max-age=10, stale-while-revalidate=30');
+    return res.json(cached.data);
+  }
+
+  const sponsors = db.getSponsorsByEvent.all(eventId).map(s => ({
     ...s,
     link: sanitizeSponsorLink(s.link)
-  })));
+  }));
+  eventSponsorsCache.set(eventId, { timestamp: now, data: sponsors });
+  res.set('Cache-Control', 'public, max-age=10, stale-while-revalidate=30');
+  res.json(sponsors);
 });
 
 // POST /api/events/admin/:id/sponsors — create sponsor for event
@@ -651,6 +698,7 @@ router.post('/admin/:id/sponsors', requireAdminAuth, (req, res) => {
     });
 
     const newSponsor = db.getSponsorById.get(result.lastInsertRowid);
+    eventSponsorsCache.delete(eventId);
     res.status(201).json({ success: true, sponsor: newSponsor });
   });
 });
@@ -666,6 +714,7 @@ router.patch('/admin/sponsors/:id', requireAdminAuth, (req, res) => {
   }
 
   db.updateSponsorOrder.run(Math.floor(order), sponsor.id);
+  eventSponsorsCache.delete(Number(sponsor.event_id));
   res.json({ success: true, sponsor: db.getSponsorById.get(sponsor.id) });
 });
 
@@ -680,6 +729,7 @@ router.patch('/admin/sponsors/:id/size', requireAdminAuth, (req, res) => {
   }
 
   db.updateSponsorSize.run(Math.round(size), sponsor.id);
+  eventSponsorsCache.delete(Number(sponsor.event_id));
   res.json({ success: true, sponsor: db.getSponsorById.get(sponsor.id) });
 });
 
@@ -698,6 +748,7 @@ router.delete('/admin/sponsors/:id', requireAdminAuth, (req, res) => {
   }
 
   db.deleteSponsor.run(req.params.id);
+  eventSponsorsCache.delete(Number(sponsor.event_id));
   res.json({ success: true, message: 'Sponsor berhasil dihapus' });
 });
 

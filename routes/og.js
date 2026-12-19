@@ -9,9 +9,9 @@ const {
   generateHomeOgPng
 } = require('../lib/og-infograph');
 
-const HOME_OG_CACHE_TTL_MS = 30 * 1000;
-const EVENT_OG_CACHE_TTL_MS = 15 * 1000;
-const OG_CACHE_MAX_ENTRIES = 100;
+const HOME_OG_CACHE_TTL_MS = 120 * 1000;
+const EVENT_OG_CACHE_TTL_MS = 60 * 1000;
+const OG_CACHE_MAX_ENTRIES = 200;
 const ogOutputCache = new Map();
 
 function getCachedOgOutput(key, ttlMs) {
@@ -248,7 +248,7 @@ function handleHomeOgImageRequest(req, res, forceFormat = null) {
 
   const cacheKey = `home:${format}`;
   const cached = getCachedOgOutput(cacheKey, HOME_OG_CACHE_TTL_MS);
-  res.set('Cache-Control', 'public, max-age=30, s-maxage=60');
+  res.set('Cache-Control', 'public, max-age=120, stale-while-revalidate=240');
 
   if (cached) {
     res.set('Content-Type', format === 'svg' ? 'image/svg+xml; charset=utf-8' : 'image/png');
@@ -296,7 +296,7 @@ function handleOgImageRequest(req, res, forceFormat = null) {
   const cacheKey = `event:${Number(eventId)}:${normalizedBib}:${format}`;
   const cached = getCachedOgOutput(cacheKey, EVENT_OG_CACHE_TTL_MS);
   if (cached) {
-    res.set('Cache-Control', 'public, max-age=15, s-maxage=30');
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
     res.set('Content-Type', format === 'svg' ? 'image/svg+xml; charset=utf-8' : 'image/png');
     return res.send(cached);
   }
@@ -307,7 +307,7 @@ function handleOgImageRequest(req, res, forceFormat = null) {
   }
 
   // Cache header: cache for 15s in CDN / browser, allow fresh telemetry
-  res.set('Cache-Control', 'public, max-age=15, s-maxage=30');
+  res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
 
   if (format === 'svg') {
     const svg = generateOgSvg(data);

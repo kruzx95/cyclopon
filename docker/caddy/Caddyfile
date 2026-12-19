@@ -14,9 +14,14 @@
     # High-efficiency compression
     encode gzip zstd
 
-    # Access logging
+    # Immutable long-lived cache header for vendor libraries and icons
+    @immutable path /js/libs/* /icons/*
+    header @immutable Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
+
+    # Keep stdout clean under heavy spectator spikes (log errors only)
     log {
         output stdout
+        level ERROR
         format console
     }
 }

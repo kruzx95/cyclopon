@@ -39,6 +39,22 @@ function cpPublicRateLimiter(req, res, next) {
   next();
 }
 
+// Micro-caches for high-concurrency public Live Map reads (invalidated immediately on writes)
+const publicCheckpointsCache = new Map(); // eventId -> { timestamp: number, data: Array }
+const eventSplitsCache = new Map(); // eventId -> { timestamp: number, data: Array }
+const CHECKPOINTS_CACHE_TTL_MS = 5000;
+const SPLITS_CACHE_TTL_MS = 3000;
+
+function invalidateCheckpointCache(eventId) {
+  if (eventId != null) publicCheckpointsCache.delete(Number(eventId));
+  else publicCheckpointsCache.clear();
+}
+
+function invalidateSplitsCache(eventId) {
+  if (eventId != null) eventSplitsCache.delete(Number(eventId));
+  else eventSplitsCache.clear();
+}
+
 const requireEventAccessForEvent = requireEventAccess();
 // Unknown rider ids resolve to no event; pass through so the handler answers
 // with the real payload (empty splits) instead of a misleading 400.
@@ -221,6 +237,7 @@ router.post('/events/:id/checkpoints', requireAdminAuth, (req, res) => {
   });
 
   const cp = db.getCheckpointById.get(result.lastInsertRowid);
+  invalidateCheckpointCache(event_id);
   res.status(201).json({ success: true, checkpoint: cp });
 });
 
@@ -285,6 +302,7 @@ router.post('/events/:id/checkpoints/start-finish-preset', requireAdminAuth, (re
     skipped.push('FINISH');
   }
 
+  if (created.length) invalidateCheckpointCache(eventId);
   res.status(created.length ? 201 : 200).json({
     success: true,
     created,
@@ -326,17 +344,30 @@ router.put('/events/:id/checkpoints/:cpId', requireAdminAuth, (req, res) => {
   });
 
   const updated = db.getCheckpointById.get(cpId);
+  invalidateCheckpointCache(eventId);
   res.json({ success: true, checkpoint: updated });
 });
 
 // GET /api/events/:id/checkpoints — list all checkpoints for event
 router.get('/events/:id/checkpoints', requireEventAccessForEvent, (req, res) => {
   const event_id = Number(req.params.id);
-  const cps = db.getCheckpointsByEvent.all(event_id);
   if (isAdminRequest(req)) {
-    return res.json(cps);
+    return res.json(db.getCheckpointsByEvent.all(event_id));
   }
+  const now = Date.now();
+  const cached = publicCheckpointsCache.get(event_id);
+  if (cached && (now - cached.timestamp < CHECKPOINTS_CACHE_TTL_MS)) {
+    if (!isAccessPinRequired(req.event)) {
+      res.set('Cache-Control', 'public, max-age=5, stale-while-revalidate=15');
+    }
+    return res.json(cached.data);
+  }
+  const cps = db.getCheckpointsByEvent.all(event_id);
   const publicCps = cps.map(({ qr_token, ...rest }) => rest);
+  publicCheckpointsCache.set(event_id, { timestamp: now, data: publicCps });
+  if (!isAccessPinRequired(req.event)) {
+    res.set('Cache-Control', 'public, max-age=5, stale-while-revalidate=15');
+  }
   res.json(publicCps);
 });
 
@@ -353,13 +384,22 @@ router.post('/events/:id/checkpoints/:cpId/regenerate-qr', requireAdminAuth, (re
   const newToken = crypto.randomBytes(6).toString('hex');
   db.updateCheckpointQrToken.run(newToken, cpId, eventId);
   const updated = db.getCheckpointById.get(cpId);
+  invalidateCheckpointCache(eventId);
   res.json({ success: true, checkpoint: updated });
 });
 
 // DELETE /api/checkpoints/:id — remove checkpoint
 router.delete('/checkpoints/:id', requireAdminAuth, (req, res) => {
   const id = Number(req.params.id);
+  const existing = db.getCheckpointById.get(id);
   db.deleteCheckpoint.run(id);
+  if (existing) {
+    invalidateCheckpointCache(existing.event_id);
+    invalidateSplitsCache(existing.event_id);
+  } else {
+    invalidateCheckpointCache();
+    invalidateSplitsCache();
+  }
   res.json({ success: true });
 });
 
@@ -602,6 +642,7 @@ router.post('/checkpoints/checkin', cpPublicRateLimiter, (req, res) => {
   });
 
   const split = db.getSplitByRiderAndCheckpoint.get(rider.id, cp.id);
+  invalidateSplitsCache(event.id);
 
   // Fan-out split update to Live Map & Admin Monitor spectators
   try {
@@ -639,6 +680,7 @@ router.put('/events/:id/splits/:splitId/approve', requireAdminAuth, (req, res) =
   }
 
   db.approveSplit.run(splitId, eventId);
+  invalidateSplitsCache(eventId);
   const updated = db.getSplitByRiderAndCheckpoint.get(existing.rider_id, existing.checkpoint_id)
     || db.getSplitById.get(splitId);
 
@@ -667,6 +709,7 @@ router.delete('/events/:id/splits/:splitId', requireAdminAuth, (req, res) => {
   }
 
   db.deleteSplitById.run(splitId, eventId);
+  invalidateSplitsCache(eventId);
 
   try {
     const { broadcastToClients } = require('../lib/traccar-ws-proxy');
@@ -711,6 +754,7 @@ router.post('/events/:id/splits', requireAdminAuth, (req, res) => {
 
   const split = db.getSplitByRiderAndCheckpoint.get(Number(rider_id), Number(checkpoint_id))
     || db.getSplitById.get(result.lastInsertRowid);
+  invalidateSplitsCache(event_id);
 
   try {
     const { broadcastToClients } = require('../lib/traccar-ws-proxy');
@@ -729,7 +773,19 @@ router.post('/events/:id/splits', requireAdminAuth, (req, res) => {
 // GET /api/events/:id/splits — list all splits for an event
 router.get('/events/:id/splits', requireEventAccessForEvent, (req, res) => {
   const event_id = Number(req.params.id);
+  const now = Date.now();
+  const cached = eventSplitsCache.get(event_id);
+  if (cached && (now - cached.timestamp < SPLITS_CACHE_TTL_MS)) {
+    if (!isAccessPinRequired(req.event)) {
+      res.set('Cache-Control', 'public, max-age=3, stale-while-revalidate=10');
+    }
+    return res.json(cached.data);
+  }
   const splits = db.getSplitsByEvent.all(event_id);
+  eventSplitsCache.set(event_id, { timestamp: now, data: splits });
+  if (!isAccessPinRequired(req.event)) {
+    res.set('Cache-Control', 'public, max-age=3, stale-while-revalidate=10');
+  }
   res.json(splits);
 });
 

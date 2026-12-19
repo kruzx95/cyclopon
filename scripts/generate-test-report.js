@@ -100,6 +100,7 @@ async function runDiagnosticTrial() {
     mockTraccarSocket = sock;
   });
   process.env.TRACCAR_HOST = `http://127.0.0.1:${mockPort}`;
+  process.env.WS_BATCH_MS = '0';
 
   await new Promise((resolve) => {
     appServer = http.createServer(app);

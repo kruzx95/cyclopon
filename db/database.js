@@ -13,6 +13,7 @@ db.pragma('busy_timeout = 5000');
 db.pragma('foreign_keys = ON');
 db.pragma('synchronous = NORMAL');
 db.pragma('cache_size = -64000');
+db.pragma('mmap_size = 268435456');
 db.pragma('temp_store = MEMORY');
 
 // Create tables
