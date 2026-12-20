@@ -755,6 +755,7 @@ html.cp-apk .map-sidebar {
 
 @media (max-width: 768px) {
   html.cp-apk .map-sidebar {
+    max-height: 58vh !important;
     border-left: none !important;
     border-top: 1px solid var(--cp-outline-variant) !important;
     border-radius: 20px 20px 0 0 !important;
@@ -765,6 +766,8 @@ html.cp-apk .map-sidebar {
 html.cp-apk .map-sidebar-header {
   background: var(--cp-surface-low) !important;
   border-bottom: 1px solid var(--cp-outline-variant) !important;
+  padding: 10px 14px 8px !important;
+  gap: 6px !important;
 }
 
 html.cp-apk .sidebar-title-row h2 {
@@ -776,12 +779,13 @@ html.cp-apk .sidebar-title-row h2 {
 html.cp-apk .sidebar-search-input {
   background: var(--cp-surface-low) !important;
   border: 1px solid var(--cp-outline) !important;
-  border-radius: 12px !important;
+  border-radius: 10px !important;
   color: var(--cp-on-surface) !important;
   font-family: var(--font-sans) !important;
   font-weight: 400 !important;
-  min-height: 44px !important;
-  padding: 10px 32px 10px 12px !important;
+  min-height: 36px !important;
+  padding: 6px 30px 6px 10px !important;
+  font-size: 13px !important;
 }
 
 html.cp-apk .sidebar-search-input:focus {
@@ -800,7 +804,9 @@ html.cp-apk .status-filter-pill {
   color: var(--cp-on-surface-variant) !important;
   font-family: var(--font-sans) !important;
   font-weight: 600 !important;
-  min-height: 36px !important;
+  min-height: 28px !important;
+  padding: 2px 8px !important;
+  font-size: 11px !important;
 }
 
 html.cp-apk .status-filter-pill.active {
@@ -818,8 +824,10 @@ html.cp-apk .sidebar-sort-group {
 }
 
 html.cp-apk .sort-tab-btn {
-  border-radius: 8px !important;
-  min-height: 36px !important;
+  border-radius: 7px !important;
+  min-height: 30px !important;
+  padding: 4px 8px !important;
+  font-size: 12px !important;
   color: var(--cp-on-surface-variant) !important;
   font-family: var(--font-sans) !important;
   font-weight: 600 !important;
@@ -843,9 +851,9 @@ html.cp-apk .badge-yellow {
 html.cp-apk .leaderboard-item {
   background: var(--cp-surface-low) !important;
   border: 1px solid var(--cp-outline-variant) !important;
-  border-radius: 14px !important;
+  border-radius: 12px !important;
   box-shadow: none !important;
-  padding: 10px 12px !important;
+  padding: 8px 10px !important;
   font-family: var(--font-sans) !important;
 }
 
