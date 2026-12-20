@@ -17,6 +17,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
+import android.webkit.JsResult
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -268,6 +269,13 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    private fun isLandingPageUrl(uri: Uri): Boolean {
+        val host = uri.host?.lowercase() ?: return false
+        if (host != "cyclopon.my.id" && !host.endsWith(".cyclopon.my.id")) return false
+        val path = uri.path ?: ""
+        return path.isEmpty() || path == "/"
+    }
+
     private fun destroyWebView(view: WebView) {
         try {
             view.stopLoading()
@@ -301,6 +309,10 @@ class MainActivity : AppCompatActivity() {
                 val uri = request?.url ?: return false
                 val host = uri.host?.lowercase() ?: ""
                 if (host == "cyclopon.my.id" || host.endsWith(".cyclopon.my.id")) {
+                    if (isLandingPageUrl(uri)) {
+                        runOnUiThread { selectTab(Tab.COCKPIT) }
+                        return true
+                    }
                     return false
                 }
                 return try {
@@ -308,6 +320,21 @@ class MainActivity : AppCompatActivity() {
                     true
                 } catch (_: Exception) {
                     false
+                }
+            }
+
+            override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
+                super.doUpdateVisitedHistory(view, url, isReload)
+                if (url.isNullOrBlank()) return
+                val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return
+                if (isLandingPageUrl(uri) && currentTab == ownerTab) {
+                    if (ownerTab == Tab.LIVE_MAP) {
+                        liveMapLoadedUrl = ""
+                        liveMapEventId = -1
+                    } else if (ownerTab == Tab.RIDER) {
+                        riderLoadedUrl = ""
+                    }
+                    runOnUiThread { selectTab(Tab.COCKPIT) }
                 }
             }
 
@@ -353,6 +380,43 @@ class MainActivity : AppCompatActivity() {
         }
 
         targetView.webChromeClient = object : WebChromeClient() {
+            override fun onJsAlert(
+                view: WebView?,
+                url: String?,
+                message: String?,
+                result: JsResult?
+            ): Boolean {
+                if (isFinishing || isDestroyed) {
+                    result?.cancel()
+                    return true
+                }
+                AlertDialog.Builder(this@MainActivity)
+                    .setMessage(message ?: "")
+                    .setPositiveButton("OK") { _, _ -> result?.confirm() }
+                    .setOnCancelListener { result?.cancel() }
+                    .show()
+                return true
+            }
+
+            override fun onJsConfirm(
+                view: WebView?,
+                url: String?,
+                message: String?,
+                result: JsResult?
+            ): Boolean {
+                if (isFinishing || isDestroyed) {
+                    result?.cancel()
+                    return true
+                }
+                AlertDialog.Builder(this@MainActivity)
+                    .setMessage(message ?: "")
+                    .setPositiveButton("Ya") { _, _ -> result?.confirm() }
+                    .setNegativeButton("Batal") { _, _ -> result?.cancel() }
+                    .setOnCancelListener { result?.cancel() }
+                    .show()
+                return true
+            }
+
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 super.onProgressChanged(view, newProgress)
                 if (currentTab != ownerTab) return
@@ -558,13 +622,23 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        val activeEventId = TrackingPrefs.getEventId(this)
+        if (tab == Tab.LIVE_MAP && activeEventId <= 0) {
+            Toast.makeText(
+                this,
+                "Login rider terlebih dahulu untuk membuka Live Map.",
+                Toast.LENGTH_SHORT
+            ).show()
+            selectTab(Tab.RIDER)
+            return
+        }
+
         cockpitContainer.visibility = View.GONE
         btnRefreshWeb.visibility = View.VISIBLE
         val targetView = if (tab == Tab.RIDER) riderWebView else liveMapWebView
         val otherView = if (tab == Tab.RIDER) liveMapWebView else riderWebView
         otherView.visibility = View.GONE
 
-        val activeEventId = TrackingPrefs.getEventId(this)
         val desiredUrl = when (tab) {
             Tab.RIDER -> {
                 if (TrackingPrefs.getDeviceId(this).isNotBlank()) {
@@ -573,9 +647,7 @@ class MainActivity : AppCompatActivity() {
                     TrackingPrefs.DEFAULT_WEB_URL
                 }
             }
-            Tab.LIVE_MAP -> {
-                if (activeEventId > 0) "https://cyclopon.my.id/watch/$activeEventId" else "https://cyclopon.my.id/"
-            }
+            Tab.LIVE_MAP -> "https://cyclopon.my.id/watch/$activeEventId"
             Tab.COCKPIT -> TrackingPrefs.DEFAULT_WEB_URL
         }
 

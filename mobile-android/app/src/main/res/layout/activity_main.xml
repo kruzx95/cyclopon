@@ -22,8 +22,6 @@
             android:background="@color/cp_surface"
             app:contentInsetStart="16dp"
             app:contentInsetEnd="12dp"
-            app:logo="@drawable/ic_cyclopon_mark_light"
-            app:titleMarginStart="10dp"
             app:title="CYCLOPON"
             app:titleTextAppearance="@style/TextAppearance.CycloPon.Wordmark"
             app:titleTextColor="@color/cp_on_surface">

@@ -149,6 +149,11 @@ html.cp-apk .cockpit-pill-btn svg {
   flex-shrink: 0;
 }
 
+/* Android WebView does not support DOM fullscreen; app shell is already edge-to-edge */
+html.cp-apk #btnToggleFullscreen {
+  display: none !important;
+}
+
 html.cp-apk .cockpit-pill-btn:hover {
   background: var(--cp-surface-container) !important;
 }
@@ -640,12 +645,23 @@ html.cp-apk .map-fab-btn {
 
 html.cp-apk .map-fab-btn:hover {
   background: var(--cp-surface-container) !important;
+  color: var(--cp-on-surface) !important;
+}
+
+html.cp-apk .map-fab-btn:hover .fab-svg-icon,
+html.cp-apk .map-fab-btn:focus .fab-svg-icon {
+  stroke: var(--cp-on-surface) !important;
 }
 
 html.cp-apk .map-fab-btn.active {
   background: var(--cp-primary-container) !important;
   border-color: transparent !important;
   color: var(--cp-on-primary-container) !important;
+}
+
+html.cp-apk .map-fab-btn.active .fab-svg-icon,
+html.cp-apk .map-fab-btn.active:hover .fab-svg-icon {
+  stroke: var(--cp-on-primary-container) !important;
 }
 
 html.cp-apk .map-zoom-group {
@@ -1213,7 +1229,7 @@ html.cp-apk .export-speed-pill.active {
 }
 
 /* Supporter strip */
-html.cp-apk .supporter-strip {
+html.cp-apk .supporter-strip:not(.supporter-strip--plain) {
   background: rgba(255, 255, 255, 0.94) !important;
   border: 1px solid var(--cp-outline-variant) !important;
   border-radius: 16px !important;
@@ -1221,8 +1237,13 @@ html.cp-apk .supporter-strip {
   backdrop-filter: none !important;
 }
 
+html.cp-apk .supporter-strip.supporter-strip--plain {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
 html.cp-apk .supporter-strip-label {
-  color: var(--cp-on-surface-variant) !important;
   font-family: var(--font-sans) !important;
 }
 
@@ -1619,11 +1640,36 @@ html.cp-apk #app > div[style*="max-width:780px"] {
 }
 
 html.cp-apk .rider-hub-header {
-  justify-content: flex-end !important;
-  margin-bottom: 14px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  margin-bottom: 12px !important;
   padding-bottom: 0 !important;
   border-bottom: none !important;
   gap: 8px !important;
+}
+
+html.cp-apk .hub-header-right {
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+
+html.cp-apk .hub-badges-group {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex-wrap: wrap !important;
+}
+
+/* Native APK already runs background GPS via TrackingService; hide redundant Traccar Client card */
+html.cp-apk .hub-action-card:has(#btnHubTraccarDeepLink) {
+  display: none !important;
 }
 
 html.cp-apk .hub-header-left,
