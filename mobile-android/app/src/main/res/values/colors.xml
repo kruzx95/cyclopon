@@ -28,19 +28,4 @@
     <color name="cp_status_active">#059669</color>
     <color name="cp_status_idle">#64748B</color>
     <color name="cp_warning">#B45309</color>
-
-    <!-- Legacy token aliases kept so older unused drawables still link -->
-    <color name="cp_bg_dark">#F1F5F9</color>
-    <color name="cp_surface_card">#FFFFFF</color>
-    <color name="cp_surface_subtle">#E2E8F0</color>
-    <color name="cp_surface_border">#E2E8F0</color>
-    <color name="cp_surface_border_strong">#94A3B8</color>
-    <color name="cp_forest">#047857</color>
-    <color name="cp_forest_dark">#065F46</color>
-    <color name="cp_emerald">#047857</color>
-    <color name="cp_danger">#B91C1C</color>
-    <color name="cp_danger_dark">#991B1B</color>
-    <color name="cp_ripple_light">#1F000000</color>
-    <color name="cp_text_primary">#0F172A</color>
-    <color name="cp_text_muted">#475569</color>
 </resources>

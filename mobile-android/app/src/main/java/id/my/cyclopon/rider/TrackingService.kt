@@ -81,6 +81,8 @@ class TrackingService : Service() {
                 )
 
                 TrackingPrefs.setLastFixTime(applicationContext, wibClockFormat.format(Date()) + " WIB")
+                TrackingPrefs.setLastAccuracyM(applicationContext, loc.accuracy)
+                TrackingPrefs.setLastSpeedKmh(applicationContext, speedMps * 3.6f)
                 updateAdaptiveInterval(loc)
 
                 if (lastUploadAtMs == 0L || speedMps >= 1.0f) {

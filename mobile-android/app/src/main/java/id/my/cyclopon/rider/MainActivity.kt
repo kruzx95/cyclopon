@@ -68,6 +68,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvMetricQueued: TextView
     private lateinit var tvMetricLastFix: TextView
     private lateinit var tvMetricMode: TextView
+    private lateinit var tvMetricAccuracy: TextView
+    private lateinit var tvMetricSpeed: TextView
     private lateinit var btnOpenRiderLogin: Button
     private lateinit var btnRefreshWeb: View
     private lateinit var btnToggleGps: MaterialButton
@@ -80,6 +82,7 @@ class MainActivity : AppCompatActivity() {
     private var currentTab: Tab = Tab.COCKPIT
     private var riderLoadedUrl: String = ""
     private var liveMapLoadedUrl: String = ""
+    private var liveMapEventId: Int = -1
     private var riderHasError: Boolean = false
     private var liveMapHasError: Boolean = false
 
@@ -87,6 +90,7 @@ class MainActivity : AppCompatActivity() {
         private const val STATE_CURRENT_TAB = "state_current_tab"
         private const val STATE_RIDER_URL = "state_rider_url"
         private const val STATE_LIVE_MAP_URL = "state_live_map_url"
+        private const val STATE_LIVE_MAP_EVENT_ID = "state_live_map_event_id"
         private const val STATE_RIDER_WEB = "state_rider_web"
         private const val STATE_LIVE_MAP_WEB = "state_live_map_web"
     }
@@ -196,6 +200,8 @@ class MainActivity : AppCompatActivity() {
         tvMetricQueued = findViewById(R.id.tvMetricQueued)
         tvMetricLastFix = findViewById(R.id.tvMetricLastFix)
         tvMetricMode = findViewById(R.id.tvMetricMode)
+        tvMetricAccuracy = findViewById(R.id.tvMetricAccuracy)
+        tvMetricSpeed = findViewById(R.id.tvMetricSpeed)
         btnOpenRiderLogin = findViewById(R.id.btnOpenRiderLogin)
         btnRefreshWeb = findViewById(R.id.btnRefreshWeb)
         btnToggleGps = findViewById(R.id.btnToggleGps)
@@ -216,6 +222,7 @@ class MainActivity : AppCompatActivity() {
             savedInstanceState.getBundle(STATE_LIVE_MAP_WEB)?.let { liveMapWebView.restoreState(it) }
             riderLoadedUrl = savedInstanceState.getString(STATE_RIDER_URL, "")
             liveMapLoadedUrl = savedInstanceState.getString(STATE_LIVE_MAP_URL, "")
+            liveMapEventId = savedInstanceState.getInt(STATE_LIVE_MAP_EVENT_ID, -1)
             val savedTabName = savedInstanceState.getString(STATE_CURRENT_TAB, Tab.COCKPIT.name)
             val restoredTab = runCatching { Tab.valueOf(savedTabName) }.getOrDefault(Tab.COCKPIT)
             selectTab(restoredTab)
@@ -251,6 +258,25 @@ class MainActivity : AppCompatActivity() {
         outState.putString(STATE_CURRENT_TAB, currentTab.name)
         outState.putString(STATE_RIDER_URL, riderLoadedUrl)
         outState.putString(STATE_LIVE_MAP_URL, liveMapLoadedUrl)
+        outState.putInt(STATE_LIVE_MAP_EVENT_ID, liveMapEventId)
+    }
+
+    override fun onDestroy() {
+        syncHandler.removeCallbacks(syncRunnable)
+        destroyWebView(riderWebView)
+        destroyWebView(liveMapWebView)
+        super.onDestroy()
+    }
+
+    private fun destroyWebView(view: WebView) {
+        try {
+            view.stopLoading()
+            view.loadUrl("about:blank")
+            view.removeAllViews()
+            (view.parent as? android.view.ViewGroup)?.removeView(view)
+            view.destroy()
+        } catch (_: Exception) {
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -538,6 +564,7 @@ class MainActivity : AppCompatActivity() {
         val otherView = if (tab == Tab.RIDER) liveMapWebView else riderWebView
         otherView.visibility = View.GONE
 
+        val activeEventId = TrackingPrefs.getEventId(this)
         val desiredUrl = when (tab) {
             Tab.RIDER -> {
                 if (TrackingPrefs.getDeviceId(this).isNotBlank()) {
@@ -547,19 +574,20 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             Tab.LIVE_MAP -> {
-                val eventId = TrackingPrefs.getEventId(this)
-                if (eventId > 0) "https://cyclopon.my.id/watch/$eventId" else "https://cyclopon.my.id/"
+                if (activeEventId > 0) "https://cyclopon.my.id/watch/$activeEventId" else "https://cyclopon.my.id/"
             }
             Tab.COCKPIT -> TrackingPrefs.DEFAULT_WEB_URL
         }
 
         val currentLoaded = if (tab == Tab.RIDER) riderLoadedUrl else liveMapLoadedUrl
-        val needsInitialLoad = targetView.url.isNullOrBlank() || (currentLoaded.isBlank())
+        val eventChanged = tab == Tab.LIVE_MAP && liveMapEventId != activeEventId
+        val needsInitialLoad = targetView.url.isNullOrBlank() || currentLoaded.isBlank() || eventChanged
 
-        if (getTabError(tab)) {
+        if (getTabError(tab) && !eventChanged) {
             targetView.visibility = View.GONE
             webErrorContainer.visibility = View.VISIBLE
         } else {
+            if (eventChanged) setTabError(tab, false)
             webErrorContainer.visibility = View.GONE
             targetView.visibility = View.VISIBLE
         }
@@ -570,6 +598,7 @@ class MainActivity : AppCompatActivity() {
                 riderLoadedUrl = desiredUrl
             } else {
                 liveMapLoadedUrl = desiredUrl
+                liveMapEventId = activeEventId
             }
             targetView.loadUrl(desiredUrl)
         }
@@ -789,11 +818,23 @@ class MainActivity : AppCompatActivity() {
         val lastFix = TrackingPrefs.getLastFixTime(this)
         val mode = TrackingPrefs.getLastMode(this)
         val lastErr = TrackingPrefs.getLastError(this)
+        val lastAcc = TrackingPrefs.getLastAccuracyM(this)
+        val lastSpeed = TrackingPrefs.getLastSpeedKmh(this)
 
         tvMetricSent.text = sent.toString()
         tvMetricQueued.text = queued.toString()
         tvMetricLastFix.text = if (lastFix.isNotBlank()) lastFix else "-"
         tvMetricMode.text = if (active) mode else "Siaga"
+        tvMetricAccuracy.text = if (active && lastAcc >= 0f) {
+            "±${Math.round(lastAcc)} m"
+        } else {
+            "-"
+        }
+        tvMetricSpeed.text = if (active && lastSpeed >= 0f) {
+            String.format(java.util.Locale.US, "%.1f km/j", lastSpeed)
+        } else {
+            "-"
+        }
 
         if (lastErr.isNotBlank()) {
             tvErrorBanner.visibility = View.VISIBLE
