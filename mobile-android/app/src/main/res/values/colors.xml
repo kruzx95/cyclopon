@@ -28,4 +28,10 @@
     <color name="cp_status_active">#059669</color>
     <color name="cp_status_idle">#64748B</color>
     <color name="cp_warning">#B45309</color>
+
+    <!-- Dark scoreboard surfaces for the sporty Cockpit hero -->
+    <color name="cp_dark">#0F172A</color>
+    <color name="cp_on_dark">#F8FAFC</color>
+    <color name="cp_on_dark_variant">#94A3B8</color>
+    <color name="cp_dark_divider">#1E293B</color>
 </resources>

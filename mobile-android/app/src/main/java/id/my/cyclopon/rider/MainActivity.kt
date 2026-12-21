@@ -947,7 +947,7 @@ class MainActivity : AppCompatActivity() {
             tvStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.cp_on_primary_container))
             statusPill.setCardBackgroundColor(ContextCompat.getColor(this, R.color.cp_primary_container))
             tvStatusBadge.text = "AKTIF"
-            tvRiderStatus.setTextColor(ContextCompat.getColor(this, R.color.cp_on_surface))
+            tvRiderStatus.setTextColor(ContextCompat.getColor(this, R.color.cp_on_dark))
             tvRiderStatus.text = if (bib.isNotBlank()) {
                 "BIB #$bib" + (if (riderName.isNotBlank()) " · $riderName" else "")
             } else {
@@ -971,7 +971,7 @@ class MainActivity : AppCompatActivity() {
             tvStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.cp_on_secondary_container))
             statusPill.setCardBackgroundColor(ContextCompat.getColor(this, R.color.cp_secondary_container))
             tvStatusBadge.text = "SIAGA"
-            tvRiderStatus.setTextColor(ContextCompat.getColor(this, R.color.cp_on_surface))
+            tvRiderStatus.setTextColor(ContextCompat.getColor(this, R.color.cp_on_dark))
             if (bib.isNotBlank()) {
                 tvRiderStatus.text = "BIB #$bib" + (if (riderName.isNotBlank()) " · $riderName" else "")
                 tvGpsMeta.text = if (eventName.isNotBlank()) {
