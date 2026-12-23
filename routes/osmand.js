@@ -2,6 +2,41 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db/database');
 const ingest = require('../lib/telemetry-ingest');
+const { getClientIp } = require('../lib/event-access');
+
+// Rate limiter for public OsmAnd/Traccar telemetry endpoint (120 req / min per IP)
+const OSMAND_RATE_WINDOW_MS = 60 * 1000;
+const OSMAND_RATE_MAX = 120;
+const OSMAND_RATE_MAX_KEYS = 5000;
+const osmandRateBuckets = new Map();
+
+const osmandRateCleanupTimer = setInterval(() => {
+  const now = Date.now();
+  for (const [ip, bucket] of osmandRateBuckets.entries()) {
+    if (now > bucket.resetAt) osmandRateBuckets.delete(ip);
+  }
+}, 60 * 1000);
+if (typeof osmandRateCleanupTimer.unref === 'function') osmandRateCleanupTimer.unref();
+
+function osmandRateLimiter(req, res, next) {
+  const ip = getClientIp(req);
+  const now = Date.now();
+  let bucket = osmandRateBuckets.get(ip);
+  if (!bucket || now > bucket.resetAt) {
+    if (osmandRateBuckets.size >= OSMAND_RATE_MAX_KEYS) {
+      const oldestKey = osmandRateBuckets.keys().next().value;
+      if (oldestKey !== undefined) osmandRateBuckets.delete(oldestKey);
+    }
+    bucket = { count: 1, resetAt: now + OSMAND_RATE_WINDOW_MS };
+    osmandRateBuckets.set(ip, bucket);
+    return next();
+  }
+  bucket.count++;
+  if (bucket.count > OSMAND_RATE_MAX) {
+    return res.status(429).send('Too many telemetry requests');
+  }
+  return next();
+}
 
 // Universal body parsers for Traccar Client / OsmAnd payloads (form-urlencoded, text, JSON)
 router.use(express.urlencoded({ extended: true, limit: '1mb' }));
@@ -378,8 +413,8 @@ async function handleOsmandPosition(req, res) {
   }
 }
 
-router.get('/', handleOsmandPosition);
-router.post('/', handleOsmandPosition);
+router.get('/', osmandRateLimiter, handleOsmandPosition);
+router.post('/', osmandRateLimiter, handleOsmandPosition);
 router.handleOsmandPosition = handleOsmandPosition;
 
 module.exports = router;
