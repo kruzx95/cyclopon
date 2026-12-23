@@ -3,6 +3,7 @@ services:
     image: caddy:alpine
     container_name: cyclopon-proxy
     restart: unless-stopped
+    mem_limit: 192m
     ports:
       - "80:80"
       - "443:443"
@@ -29,6 +30,7 @@ services:
       dockerfile: Dockerfile
     container_name: cyclopon-app
     restart: unless-stopped
+    mem_limit: 384m
     expose:
       - "3000"
     environment:
@@ -71,6 +73,9 @@ services:
     image: traccar/traccar:alpine
     container_name: cyclopon-traccar
     restart: unless-stopped
+    mem_limit: 700m
+    environment:
+      - JAVA_TOOL_OPTIONS=-Xms128m -Xmx512m
     ports:
       - "5055:5055"   # OsmAnd GPS protocol port (rider phones send updates here)
     volumes:
