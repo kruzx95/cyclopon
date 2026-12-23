@@ -38,6 +38,28 @@ test('GPX Off-Route Detection Math', async (t) => {
     assert.equal(result.isOffRoute, false);
     assert.equal(result.deviationMeters, 0);
   });
+
+  await t.test('rider at midpoint of sparse 300m segment is NOT falsely flagged off-route', () => {
+    const sparseRoute = [
+      [-7.135701, 108.218513],
+      [-7.138400, 108.218513] // ~300m straight south
+    ];
+    const midLat = (-7.135701 + -7.138400) / 2;
+    const result = checkOffRoute(midLat, 108.218513, sparseRoute, 100);
+    assert.equal(result.isOffRoute, false);
+    assert.ok(result.deviationMeters <= 2, `Expected ~0m deviation on segment midpoint, got ${result.deviationMeters}m`);
+  });
+
+  await t.test('rider 150m perpendicular from sparse 300m segment IS flagged off-route', () => {
+    const sparseRoute = [
+      [-7.135701, 108.218513],
+      [-7.138400, 108.218513]
+    ];
+    const midLat = (-7.135701 + -7.138400) / 2;
+    const result = checkOffRoute(midLat, 108.218513 + 0.0014, sparseRoute, 100);
+    assert.equal(result.isOffRoute, true);
+    assert.ok(result.deviationMeters > 100);
+  });
 });
 
 test('Loop Course False Finish Protection in findNearestRoutePoint', async (t) => {

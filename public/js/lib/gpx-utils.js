@@ -382,25 +382,63 @@ function checkOffRoute(lat, lng, routeCoords, thresholdMeters = 100) {
     return { isOffRoute: false, deviationMeters: 0, nearestIndex: 0, nearestPoint: null };
   }
 
-  let minDist = Infinity;
-  let nearestIndex = 0;
+  if (routeCoords.length === 1) {
+    const deviationMeters = Math.round(haversineKm(lat, lng, routeCoords[0][0], routeCoords[0][1]) * 1000);
+    return {
+      isOffRoute: deviationMeters > thresholdMeters,
+      deviationMeters,
+      nearestIndex: 0,
+      nearestPoint: routeCoords[0]
+    };
+  }
 
-  for (let i = 0; i < routeCoords.length; i++) {
-    const d = haversineKm(lat, lng, routeCoords[i][0], routeCoords[i][1]);
-    if (d < minDist) {
-      minDist = d;
-      nearestIndex = i;
+  const cosLat = Math.cos(lat * Math.PI / 180);
+  const metersPerDegLat = 111320;
+  const metersPerDegLng = 111320 * cosLat;
+
+  let minDistSq = Infinity;
+  let nearestIndex = 0;
+  let nearestPoint = routeCoords[0];
+
+  for (let i = 0; i < routeCoords.length - 1; i++) {
+    const a = routeCoords[i];
+    const b = routeCoords[i + 1];
+
+    const ax = (a[1] - lng) * metersPerDegLng;
+    const ay = (a[0] - lat) * metersPerDegLat;
+    const bx = (b[1] - lng) * metersPerDegLng;
+    const by = (b[0] - lat) * metersPerDegLat;
+
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lenSq = dx * dx + dy * dy;
+
+    let t = 0;
+    if (lenSq > 0) {
+      t = -(ax * dx + ay * dy) / lenSq;
+      if (t < 0) t = 0;
+      else if (t > 1) t = 1;
+    }
+
+    const px = ax + t * dx;
+    const py = ay + t * dy;
+    const distSq = px * px + py * py;
+
+    if (distSq < minDistSq) {
+      minDistSq = distSq;
+      nearestIndex = t <= 0.5 ? i : i + 1;
+      nearestPoint = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
     }
   }
 
-  const deviationMeters = Math.round(minDist * 1000);
+  const deviationMeters = Math.round(Math.sqrt(minDistSq));
   const isOffRoute = deviationMeters > thresholdMeters;
 
   return {
     isOffRoute,
     deviationMeters,
     nearestIndex,
-    nearestPoint: routeCoords[nearestIndex]
+    nearestPoint
   };
 }
 
