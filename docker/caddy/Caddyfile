@@ -4,10 +4,9 @@
 
 {$DOMAIN:localhost} {
     # Reverse proxy to CycloPon web application & internal WebSocket proxy
+    # Preserve incoming X-Forwarded-For / CF-Connecting-IP headers from Cloudflare
     reverse_proxy cyclopon:3000 {
         header_up Host {host}
-        header_up X-Real-IP {remote_host}
-        header_up X-Forwarded-For {remote_host}
         header_up X-Forwarded-Proto {scheme}
     }
 
