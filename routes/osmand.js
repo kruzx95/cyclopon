@@ -77,7 +77,7 @@ const findRiderGlobalStmt = db.db.prepare(`
      OR r.traccar_device_id = ?
      OR r.id = ?
   ORDER BY CASE WHEN e.active = 1 THEN 0 ELSE 1 END, e.created_at DESC, r.id DESC
-  LIMIT 1
+  LIMIT 2
 `);
 
 const getAllRidersStmt = db.db.prepare('SELECT * FROM riders');
@@ -213,7 +213,7 @@ function resolveRider(rawId, rawEventId) {
         Number(cleanDev) || 0
       );
     } else {
-      rider = findRiderGlobalStmt.get(
+      const matches = findRiderGlobalStmt.all(
         cleanDev,
         devStr,
         `BIB-${cleanDev}`,
@@ -223,6 +223,12 @@ function resolveRider(rawId, rawEventId) {
         Number(cleanDev) || 0,
         Number(cleanDev) || 0
       );
+      if (matches.length === 1) {
+        rider = matches[0];
+      } else if (matches.length > 1) {
+        console.warn(`[OsmAnd API] Ambiguous telemetry without event_id for device ID "${devStr}" (${matches.length}+ riders match across events) — ignored`);
+        return { rider: null, devStr, ambiguous: true };
+      }
     }
   } catch (e) {
     console.warn('[OsmAnd API] Error querying rider:', e.message);
@@ -271,8 +277,11 @@ function ingestPoint(entry, isBatchSubsequent) {
     return { httpStatus: 400, message: 'Invalid latitude/longitude coordinates' };
   }
 
-  const { rider, devStr } = resolveRider(rawId, rawEventId);
+  const { rider, devStr, ambiguous } = resolveRider(rawId, rawEventId);
   if (!rider) {
+    if (ambiguous) {
+      return { httpStatus: 200, message: 'OK (Ambiguous ID: event_id required)' };
+    }
     console.warn(`[OsmAnd API] Telemetry received for unregistered device ID: "${devStr}"`);
     // Return 200 OK so Traccar Client does not flood retries or drain battery
     return { httpStatus: 200, message: 'OK (Rider not found)' };

@@ -154,6 +154,33 @@ test('Multi-Event BIB Collision Resolution & Sticky Finish', async (t) => {
     assert.strictEqual(row.max_distance_km, 20.8, 'Max distance preserves highest reached point');
   });
 
+  await t.test('OsmAnd and WS proxy reject ambiguous bare BIB without event_id', async () => {
+    const beforeCountA = db.db.prepare('SELECT COUNT(*) AS c FROM position_history WHERE rider_id = ?').get(riderAId).c;
+    const beforeCountB = db.db.prepare('SELECT COUNT(*) AS c FROM position_history WHERE rider_id = ?').get(riderBId).c;
+
+    const mockRes = {
+      statusCode: null,
+      body: null,
+      status(c) { this.statusCode = c; return this; },
+      send(b) { this.body = b; return this; }
+    };
+
+    await osmandRouter.handleOsmandPosition({
+      method: 'GET',
+      query: { id: '01', lat: '-7.3530', lon: '108.2991', speed: '65.7' },
+      body: {},
+      headers: {}
+    }, mockRes);
+
+    assert.strictEqual(mockRes.statusCode, 200);
+    assert.ok(String(mockRes.body).includes('Ambiguous'), 'Should ignore ambiguous bare BIB without event_id');
+    assert.strictEqual(db.db.prepare('SELECT COUNT(*) AS c FROM position_history WHERE rider_id = ?').get(riderAId).c, beforeCountA);
+    assert.strictEqual(db.db.prepare('SELECT COUNT(*) AS c FROM position_history WHERE rider_id = ?').get(riderBId).c, beforeCountB);
+
+    const wsResolved = findRiderForDevice(999903, '01');
+    assert.strictEqual(wsResolved, null, 'WS proxy should not hijack an ambiguous bare BIB');
+  });
+
   await t.test('cleanup test fixtures', () => {
     db.db.prepare('DELETE FROM position_history WHERE event_id IN (?, ?)').run(eventAId, eventBId);
     db.db.prepare('DELETE FROM riders WHERE event_id IN (?, ?)').run(eventAId, eventBId);
