@@ -660,6 +660,7 @@ module.exports = {
         registration_status=@registration_status,
         wa_invite_status=@wa_invite_status,
         wa_group_status=@wa_group_status,
+        payment_amount=@payment_amount,
         admin_notes=@admin_notes,
         updated_at=datetime('now')
     WHERE id=@id

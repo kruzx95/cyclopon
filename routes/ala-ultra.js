@@ -319,6 +319,20 @@ function isValidEmail(str) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(str || '').trim());
 }
 
+function parsePaymentAmount(raw) {
+  const cleaned = String(raw ?? '')
+    .trim()
+    .replace(/^(rp\.?\s*)/i, '')
+    .replace(/\s+/g, '');
+  if (!cleaned) return NaN;
+  // Normalize Indonesian/international thousand separators like "250.000" or "250,000"
+  const digits = /^[0-9]+([.,][0-9]{3})+$/.test(cleaned)
+    ? cleaned.replace(/[.,]/g, '')
+    : cleaned.replace(/,/g, '.');
+  if (!/^\d+(\.\d+)?$/.test(digits)) return NaN;
+  return Math.round(Number(digits));
+}
+
 // Public Routes
 
 // GET /api/ala-ultra/info
@@ -471,9 +485,9 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
       const paymentDate = cleanStr(body.payment_date, 20);
 
       if (!payerAccountName) return fail(400, 'Nama pemilik rekening pengirim wajib diisi.');
-      const paymentAmount = Number(paymentAmountRaw);
-      if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) {
-        return fail(400, 'Nominal pembayaran harus berupa angka valid lebih dari 0.');
+      const paymentAmount = parsePaymentAmount(paymentAmountRaw);
+      if (!Number.isFinite(paymentAmount) || paymentAmount < 1000) {
+        return fail(400, 'Nominal pembayaran harus diisi lengkap dalam Rupiah tanpa titik atau singkatan (minimal Rp 1.000, contoh: 250000).');
       }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(paymentDate)) {
         return fail(400, 'Tanggal pembayaran tidak valid.');
@@ -802,6 +816,14 @@ adminRouter.patch('/registrations/:id', (req, res) => {
   const waInvite = b.wa_invite_status ?? existing.wa_invite_status;
   const waGroup = b.wa_group_status ?? existing.wa_group_status;
   const adminNotes = b.admin_notes !== undefined ? cleanStr(b.admin_notes, 1000) : (existing.admin_notes || '');
+  let paymentAmount = Number(existing.payment_amount) || 0;
+  if (b.payment_amount !== undefined && b.payment_amount !== null && String(b.payment_amount).trim() !== '') {
+    const parsedAmount = parsePaymentAmount(b.payment_amount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount < 1000) {
+      return res.status(400).json({ error: 'Nominal pembayaran harus berupa angka valid minimal Rp 1.000 (contoh: 250000).' });
+    }
+    paymentAmount = parsedAmount;
+  }
 
   if (!['Pending', 'Valid'].includes(verifyData)) {
     return res.status(400).json({ error: 'Nilai Verifikasi Data tidak valid.' });
@@ -830,6 +852,7 @@ adminRouter.patch('/registrations/:id', (req, res) => {
     registration_status: regStatus,
     wa_invite_status: waInvite,
     wa_group_status: waGroup,
+    payment_amount: paymentAmount,
     admin_notes: adminNotes
   });
 

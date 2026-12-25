@@ -307,10 +307,12 @@ async function renderAdminAlaUltra() {
         `).join('')}
       </div>
       <div style="border-top:1px dashed #CBD5E1;padding-top:12px">
+        <label for="aauModalPaymentAmount" style="display:block;font-weight:800;margin-bottom:6px">Koreksi Nominal Pembayaran (Rp)</label>
+        <input id="aauModalPaymentAmount" type="number" min="1000" step="1" class="input" value="${escapeHtml(reg.payment_amount)}" style="margin-bottom:10px" placeholder="Contoh: 250000">
         <label for="aauModalAdminNotes" style="display:block;font-weight:800;margin-bottom:6px">Catatan Admin</label>
         <textarea id="aauModalAdminNotes" class="input" rows="2" placeholder="Catatan verifikasi atau tindak lanjut panitia...">${escapeHtml(reg.admin_notes || '')}</textarea>
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px">
-          <button type="button" class="btn btn-primary" id="btnSaveDetailNotes">Simpan Catatan</button>
+          <button type="button" class="btn btn-primary" id="btnSaveDetailNotes">Simpan</button>
         </div>
       </div>
     `, (_overlay, close) => {
@@ -320,7 +322,12 @@ async function renderAdminAlaUltra() {
       });
       document.getElementById('btnSaveDetailNotes')?.addEventListener('click', async () => {
         const notes = document.getElementById('aauModalAdminNotes')?.value || '';
-        await patchRegistration(reg.id, { admin_notes: notes });
+        const amountRaw = document.getElementById('aauModalPaymentAmount')?.value;
+        const payload = { admin_notes: notes };
+        if (amountRaw !== undefined && String(amountRaw).trim() !== '') {
+          payload.payment_amount = Number(amountRaw);
+        }
+        await patchRegistration(reg.id, payload);
         close();
       });
     });

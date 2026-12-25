@@ -1059,7 +1059,7 @@ function renderAlaUltraRegisterPage() {
     } else if (state.step === 6) {
       if (!f.payer_account_name.trim()) return 'Nama pemilik rekening pengirim wajib diisi.';
       const amt = Number(f.payment_amount);
-      if (!Number.isFinite(amt) || amt <= 0) return 'Nominal pembayaran harus diisi angka lebih dari 0.';
+      if (!Number.isFinite(amt) || amt < 1000) return 'Nominal pembayaran harus diisi lengkap dalam Rupiah tanpa titik atau singkatan (minimal Rp 1.000, contoh: 250000).';
       if (!f.payment_date) return 'Tanggal pembayaran wajib diisi.';
       if (state.readingProof) return 'Berkas bukti transfer sedang diproses, tunggu sebentar.';
       if (!state.proofFile) return 'Unggah bukti transfer pembayaran terlebih dahulu (JPG, PNG, atau PDF).';
