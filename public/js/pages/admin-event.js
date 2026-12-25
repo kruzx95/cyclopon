@@ -167,14 +167,18 @@ async function renderAdminEvent(params) {
                 Virtual COT — Garis Potong Bergerak
               </label>
               <div style="padding:12px;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:10px">
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px">
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:12px">
                   <div>
                     <label for="evCotStart" style="margin-bottom:5px">Jam Mulai (WIB)</label>
                     <input class="input" type="time" id="evCotStart" value="${event.cot_start_time || ''}" style="height:42px">
                   </div>
                   <div>
+                    <label for="evCotDuration" style="margin-bottom:5px">Durasi COT (jam)</label>
+                    <input class="input" type="number" min="0.5" step="0.5" id="evCotDuration" value="" placeholder="12" style="height:42px" title="Isi total durasi COT (mis. 12 jam) untuk menghitung kecepatan otomatis">
+                  </div>
+                  <div>
                     <label for="evCotPace" style="margin-bottom:5px">Kecepatan (km/jam)</label>
-                    <input class="input" type="number" min="1" step="0.1" id="evCotPace" value="${event.cot_pace || ''}" placeholder="20" style="height:42px">
+                    <input class="input" type="number" min="0.1" step="0.01" id="evCotPace" value="${event.cot_pace || ''}" placeholder="20" style="height:42px">
                   </div>
                   <div>
                     <label for="evCotMode" style="margin-bottom:5px">Mode</label>
@@ -196,7 +200,7 @@ async function renderAdminEvent(params) {
               </div>
               <p style="color:#6B7280;font-size:12px;line-height:1.5;margin:8px 0 0">
                 Kosongkan jam/kecepatan untuk menonaktifkan. Mode <strong>Uji</strong> hanya menghitung kandidat DNF tanpa mencatat apa pun.
-                Jam berakhir COT dihitung otomatis: <strong>jam mulai + (panjang rute ÷ kecepatan)</strong> dan tampil di kartu status COT di bawah.
+                Isi <strong>Durasi COT (jam)</strong> (mis. 12) atau <strong>Kecepatan (km/jam)</strong> — keduanya saling menghitung otomatis berdasarkan panjang rute GPX (<strong>kecepatan = panjang rute ÷ durasi jam</strong>).
               </p>
             </div>
 
@@ -677,30 +681,73 @@ async function renderAdminEvent(params) {
     }
   });
 
-  // ── Live COT finish estimate (start time + route ÷ pace) ──
-  const updateCotEndPreview = () => {
+  // ── Live COT calculator: start time + duration (hours) <-> pace (km/h) ──
+  let cotRouteLengthKm = Number(event.distance_km) || 0;
+  const getCotRouteKm = () => cotRouteLengthKm || Number(event.distance_km) || 0;
+
+  const updateCotEndPreview = (overrideDurationHours = null) => {
     const box = document.getElementById('evCotEndPreview');
     const text = document.getElementById('evCotEndPreviewText');
     if (!box || !text) return;
-    const value = formatCotEndTime(
-      document.getElementById('evCotStart')?.value,
-      document.getElementById('evCotPace')?.value,
-      event.distance_km
-    );
+
+    const startVal = document.getElementById('evCotStart')?.value;
+    const paceVal = document.getElementById('evCotPace')?.value;
+    const durInputVal = overrideDurationHours != null ? overrideDurationHours : Number(document.getElementById('evCotDuration')?.value);
+    const routeKm = getCotRouteKm();
+
+    let value = formatCotEndTime(startVal, paceVal, routeKm);
+    // When route GPX is not loaded yet but user entered start + duration, still show finish clock
+    if ((!value || value === '—') && startVal && durInputVal > 0) {
+      const m = /^(\d{1,2}):(\d{2})/.exec(String(startVal).trim());
+      if (m) {
+        const startMinutes = Number(m[1]) * 60 + Number(m[2]);
+        const dayMinutes = ((Math.floor(startMinutes + durInputVal * 60) % 1440) + 1440) % 1440;
+        const hh = String(Math.floor(dayMinutes / 60)).padStart(2, '0');
+        const mm = String(dayMinutes % 60).padStart(2, '0');
+        value = `${hh}:${mm} WIB`;
+      }
+    }
+
     const known = value && value !== '—';
-    text.textContent = value || '—';
+    const suffix = known && routeKm > 0 && Number(paceVal) > 0
+      ? ` (${Number(routeKm).toFixed(1)} km ÷ ${Number(paceVal).toFixed(2).replace(/\.?0+$/, '')} km/jam)`
+      : '';
+    text.textContent = known ? `${value}${suffix}` : '—';
     text.style.color = known ? '#047857' : '#94A3B8';
     box.style.background = known ? '#F0FDF4' : '#FFFFFF';
     box.style.borderColor = known ? '#86EFAC' : '#CBD5E1';
     box.style.borderStyle = known ? 'solid' : 'dashed';
     box.title = known
       ? `Estimasi COT mencapai finish pukul ${value}`
-      : 'Isi jam mulai, kecepatan, dan rute GPX untuk menghitung estimasi';
+      : 'Isi jam mulai, durasi atau kecepatan, dan rute GPX untuk menghitung estimasi';
   };
-  ['evCotStart', 'evCotPace'].forEach(id =>
-    document.getElementById(id)?.addEventListener('input', updateCotEndPreview)
-  );
-  updateCotEndPreview();
+
+  const syncCotFromDuration = () => {
+    const dur = Number(document.getElementById('evCotDuration')?.value);
+    const paceEl = document.getElementById('evCotPace');
+    const routeKm = getCotRouteKm();
+    if (paceEl && dur > 0 && routeKm > 0) {
+      paceEl.value = (Math.round((routeKm / dur) * 100) / 100).toString();
+    }
+    updateCotEndPreview(dur > 0 ? dur : null);
+  };
+
+  const syncCotFromPace = () => {
+    const pace = Number(document.getElementById('evCotPace')?.value);
+    const durEl = document.getElementById('evCotDuration');
+    const routeKm = getCotRouteKm();
+    if (durEl) {
+      durEl.value = pace > 0 && routeKm > 0
+        ? (Math.round((routeKm / pace) * 10) / 10).toString()
+        : '';
+    }
+    updateCotEndPreview();
+  };
+
+  document.getElementById('evCotStart')?.addEventListener('input', () => updateCotEndPreview());
+  document.getElementById('evCotDuration')?.addEventListener('input', syncCotFromDuration);
+  document.getElementById('evCotPace')?.addEventListener('input', syncCotFromPace);
+  syncCotFromPace();
 
   // ── Event access PIN helpers ──
   document.getElementById('btnGenerateEventPin')?.addEventListener('click', () => {
@@ -834,6 +881,16 @@ async function renderAdminEvent(params) {
       if (!res.ok) {
         cotMonitor.innerHTML = `<p style="color:#B91C1C;font-size:13px">${escapeHtml(data.error || 'Gagal memuat status COT.')}</p>`;
         return;
+      }
+      if (data?.marker?.routeLengthKm > 0) {
+        cotRouteLengthKm = Number(data.marker.routeLengthKm);
+        const durEl = document.getElementById('evCotDuration');
+        const paceEl = document.getElementById('evCotPace');
+        if (durEl && Number(durEl.value) > 0 && !(Number(paceEl?.value) > 0)) {
+          syncCotFromDuration();
+        } else {
+          syncCotFromPace();
+        }
       }
       renderCotMonitor(data);
     } catch (err) {
