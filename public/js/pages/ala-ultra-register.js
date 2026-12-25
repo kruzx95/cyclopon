@@ -883,7 +883,27 @@ function renderAlaUltraRegisterPage() {
       ? (cfg.early_bid_price || cfg.fee_amount || '250000')
       : (cfg.regular_bid_price || '350000');
     const feeExampleDigits = String(activePriceRaw).replace(/\D/g, '') || (earlyActive ? '250000' : '350000');
+    const feeExpectedNum = Number(feeExampleDigits) || 0;
     const feeDisplay = formatRupiahOrRaw(activePriceRaw);
+    const existingPayDigits = String(f.payment_amount || '').replace(/\D/g, '');
+    if (!existingPayDigits && feeExampleDigits) {
+      f.payment_amount = feeExampleDigits;
+    }
+    const payDigits = existingPayDigits || feeExampleDigits;
+    const payFormatted = payDigits ? payDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+    const payNum = Number(payDigits) || 0;
+    const payHintInfo = (() => {
+      if (!payDigits) {
+        return { text: `Tulis nominal sesuai bukti transfer, contoh: ${feeExampleDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`, color: '' };
+      }
+      if (payNum < 1000) {
+        return { text: `Terbaca sebagai: Rp ${payFormatted} — nominal terlalu kecil (contoh: ${feeExampleDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.')})`, color: '#991B1B' };
+      }
+      if (feeExpectedNum && payNum === feeExpectedNum) {
+        return { text: `Terbaca sebagai: Rp ${payFormatted} (sesuai tarif ${activeTierLabel})`, color: '#166534' };
+      }
+      return { text: `Terbaca sebagai: Rp ${payFormatted} — berbeda dari tarif ${activeTierLabel} (${feeDisplay})`, color: '#B45309' };
+    })();
     const bankDisplay = cfg.bank_name || '[DIISI PANITIA]';
     const holderDisplay = cfg.account_holder || '[DIISI PANITIA]';
     const accNumDisplay = cfg.account_number || '[DIISI PANITIA]';
@@ -945,8 +965,8 @@ function renderAlaUltraRegisterPage() {
         <div class="aau-fields-grid-2">
           <div class="aau-field">
             <label class="aau-label" for="aauPayAmount">2. Nominal pembayaran <span class="aau-req">*</span></label>
-            <input class="aau-input" id="aauPayAmount" name="payment_amount" type="number" min="1" step="1" required value="${escapeHtml(f.payment_amount)}" placeholder="Nominal angka" aria-describedby="aauPayAmountHint">
-            <p class="aau-hint" id="aauPayAmountHint">Tulis angka saja tanpa titik atau Rp, contoh: ${escapeHtml(feeExampleDigits)}</p>
+            <input class="aau-input" id="aauPayAmount" name="payment_amount" type="text" inputmode="numeric" autocomplete="off" required value="${escapeHtml(payFormatted)}" placeholder="Contoh: ${escapeHtml(feeExampleDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.'))}" aria-describedby="aauPayAmountHint" data-tier-price="${escapeHtml(feeExampleDigits)}" data-tier-label="${escapeHtml(activeTierLabel)}">
+            <p class="aau-hint" id="aauPayAmountHint" aria-live="polite" style="${payHintInfo.color ? `color:${payHintInfo.color};font-weight:700` : ''}">${escapeHtml(payHintInfo.text)}</p>
           </div>
 
           <div class="aau-field">
@@ -985,6 +1005,8 @@ function renderAlaUltraRegisterPage() {
       if (el.type === 'file') return;
       if (el.type === 'radio') {
         if (el.checked) state.form[el.name] = el.value;
+      } else if (el.name === 'payment_amount') {
+        state.form[el.name] = String(el.value || '').replace(/\D/g, '');
       } else {
         state.form[el.name] = el.value;
       }
@@ -1058,8 +1080,9 @@ function renderAlaUltraRegisterPage() {
       if (!f.partner_data_consent) return 'Pilih konfirmasi persetujuan penggunaan dan pembagian data peserta terlebih dahulu.';
     } else if (state.step === 6) {
       if (!f.payer_account_name.trim()) return 'Nama pemilik rekening pengirim wajib diisi.';
-      const amt = Number(f.payment_amount);
-      if (!Number.isFinite(amt) || amt < 1000) return 'Nominal pembayaran harus diisi lengkap dalam Rupiah tanpa titik atau singkatan (minimal Rp 1.000, contoh: 250000).';
+      const amtDigits = String(f.payment_amount || '').replace(/\D/g, '');
+      const amt = Number(amtDigits);
+      if (!Number.isFinite(amt) || amt < 1000) return 'Nominal pembayaran harus diisi lengkap dalam Rupiah (minimal Rp 1.000, contoh: 350.000).';
       if (!f.payment_date) return 'Tanggal pembayaran wajib diisi.';
       if (state.readingProof) return 'Berkas bukti transfer sedang diproses, tunggu sebentar.';
       if (!state.proofFile) return 'Unggah bukti transfer pembayaran terlebih dahulu (JPG, PNG, atau PDF).';
@@ -1569,6 +1592,41 @@ function renderAlaUltraRegisterPage() {
 
     wireStravaLiveCheck('aauStravaProfile', 'aauStravaProfileErr', 'strava_profile_url', 'profile');
     wireStravaLiveCheck('aauStravaActivity', 'aauStravaActivityErr', 'strava_activity_url', 'activity');
+
+    const payAmountEl = document.getElementById('aauPayAmount');
+    const payAmountHintEl = document.getElementById('aauPayAmountHint');
+    if (payAmountEl) {
+      payAmountEl.addEventListener('input', () => {
+        const digits = payAmountEl.value.replace(/\D/g, '');
+        const formatted = digits ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+        payAmountEl.value = formatted;
+        state.form.payment_amount = digits;
+        if (payAmountHintEl) {
+          const tierPriceDigits = payAmountEl.dataset.tierPrice || '350000';
+          const tierPrice = Number(tierPriceDigits) || 0;
+          const tierLabel = payAmountEl.dataset.tierLabel || 'Regular Bid';
+          const tierFmt = tierPriceDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+          const num = Number(digits) || 0;
+          if (!digits) {
+            payAmountHintEl.textContent = `Tulis nominal sesuai bukti transfer, contoh: ${tierFmt}`;
+            payAmountHintEl.style.color = '';
+            payAmountHintEl.style.fontWeight = '';
+          } else if (num < 1000) {
+            payAmountHintEl.textContent = `Terbaca sebagai: Rp ${formatted} — nominal terlalu kecil (contoh: ${tierFmt})`;
+            payAmountHintEl.style.color = '#991B1B';
+            payAmountHintEl.style.fontWeight = '700';
+          } else if (tierPrice && num === tierPrice) {
+            payAmountHintEl.textContent = `Terbaca sebagai: Rp ${formatted} (sesuai tarif ${tierLabel})`;
+            payAmountHintEl.style.color = '#166534';
+            payAmountHintEl.style.fontWeight = '700';
+          } else {
+            payAmountHintEl.textContent = `Terbaca sebagai: Rp ${formatted} — berbeda dari tarif ${tierLabel} (Rp ${tierFmt})`;
+            payAmountHintEl.style.color = '#B45309';
+            payAmountHintEl.style.fontWeight = '700';
+          }
+        }
+      });
+    }
 
     const scrollToFormSection = () => {
       const target = document.getElementById('aauProgressWrap');
