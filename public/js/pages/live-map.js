@@ -1824,23 +1824,23 @@ async function renderLiveMap(params) {
 
   function getRiderMarkerMeta(rider) {
     const role = (rider.role || 'rider').toLowerCase();
-    const shortName = getRiderShortName(rider.name);
+    const displayName = rider.name ? String(rider.name).trim() : '';
 
     if (role === 'sweeper') {
-      const hasWord = shortName.toLowerCase().includes('sweep');
-      const label = hasWord ? shortName : (shortName ? `Sweeper ${shortName}` : 'Sweeper');
+      const hasWord = displayName.toLowerCase().includes('sweep');
+      const label = hasWord ? displayName : (displayName ? `Sweeper ${displayName}` : 'Sweeper');
       const color = rider.color || '#F97316';
       return { label, color, isRole: true };
     }
     if (role === 'marshall') {
-      const hasWord = shortName.toLowerCase().includes('marshal');
-      const label = hasWord ? shortName : (shortName ? `Marshall ${shortName}` : 'Marshall');
+      const hasWord = displayName.toLowerCase().includes('marshal');
+      const label = hasWord ? displayName : (displayName ? `Marshall ${displayName}` : 'Marshall');
       const color = rider.color || '#3B82F6';
       return { label, color, isRole: true };
     }
     if (role === 'medic') {
-      const hasWord = shortName.toLowerCase().includes('med');
-      const label = hasWord ? shortName : (shortName ? `Medis ${shortName}` : 'Medis');
+      const hasWord = displayName.toLowerCase().includes('med');
+      const label = hasWord ? displayName : (displayName ? `Medis ${displayName}` : 'Medis');
       const color = rider.color || '#EF4444';
       return { label, color, isRole: true };
     }
@@ -1848,8 +1848,8 @@ async function renderLiveMap(params) {
     // Default: Participant / Rider
     const bibStr = rider.bib ? `#${rider.bib}` : '';
     let label = bibStr;
-    if (shortName) {
-      label = bibStr ? `${bibStr} ${shortName}` : shortName;
+    if (displayName) {
+      label = bibStr ? `${bibStr} ${displayName}` : displayName;
     } else if (!label) {
       label = 'Rider';
     }
@@ -1925,7 +1925,7 @@ async function renderLiveMap(params) {
               box-shadow:0 2px 8px rgba(0,0,0,0.4);
               letter-spacing:0.02em;
               pointer-events:none;
-            ">${meta.label}</div>
+            ">${escapeHtml(meta.label)}</div>
           </div>
           ${statusTag}
         </div>
