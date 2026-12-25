@@ -179,7 +179,7 @@ test('Virtual COT — marker, evaluation guards, DNF ledger & endpoints', async 
     assert.ok(ledger[0].rider_km < ledger[0].cot_km);
   });
 
-  await t.test('DNF is sticky even when the rider later moves ahead', () => {
+  await t.test('DNF clears automatically when the rider later moves ahead of the marker', () => {
     const eventId = createEvent({ cot_start_ms: nowMs - 6 * 60 * 1000 });
     const riderId = addRider(eventId, 'B1');
     addPosition(eventId, riderId, 0.2, nowMs - 20 * 1000);
@@ -189,11 +189,11 @@ test('Virtual COT — marker, evaluation guards, DNF ledger & endpoints', async 
 
     addPosition(eventId, riderId, 3.2, nowMs - 5 * 1000);
     const second = virtualCot.evaluateVirtualCot(eventId, { nowMs });
-    assert.equal(second.states.find(s => s.rider_id === riderId).state, 'DNF');
+    assert.equal(second.states.find(s => s.rider_id === riderId).state, 'AHEAD');
+    assert.deepEqual(second.recovered, [riderId]);
 
     const ledger = virtualCot.getDnfLedger(eventId);
-    assert.equal(ledger.length, 1);
-    assert.equal(ledger[0].status, 'ACTIVE');
+    assert.equal(ledger.length, 0);
   });
 
   await t.test('stale positions are never judged as DNF', () => {
@@ -311,6 +311,36 @@ test('Virtual COT — marker, evaluation guards, DNF ledger & endpoints', async 
     virtualCot.evaluateVirtualCot(eventId, { nowMs });
     assert.equal(virtualCot.getDnfLedger(eventId)[0].status, 'VOID');
     assert.equal(db.getActiveVirtualDnfByEvent.all(eventId).length, 0);
+  });
+
+  await t.test('rider who catches back up past the marker automatically recovers from ACTIVE DNF', () => {
+    // 6 min at 20 km/h => marker is at 2.0 km (margin 1.0 km => DNF threshold < 1.0 km)
+    const eventId = createEvent({ cot_start_ms: nowMs - 6 * 60 * 1000 });
+    const riderId = addRider(eventId, 'REC-01');
+    addPosition(eventId, riderId, 0.4, nowMs - 30 * 1000);
+
+    const first = virtualCot.evaluateVirtualCot(eventId, { nowMs });
+    assert.deepEqual(first.inserted, [riderId]);
+    assert.equal(db.getActiveVirtualDnfByEvent.all(eventId).length, 1);
+
+    // Still inside hysteresis zone (1.5 km is >= marker - margin, but < marker 2.0 km) => stays DNF
+    addPosition(eventId, riderId, 1.5, nowMs - 20 * 1000);
+    const hysteresis = virtualCot.evaluateVirtualCot(eventId, { nowMs });
+    assert.deepEqual(hysteresis.recovered, []);
+    assert.equal(db.getActiveVirtualDnfByEvent.all(eventId).length, 1);
+
+    // Catches up past the marker itself (2.3 km >= 2.0 km) => automatically recovered
+    addPosition(eventId, riderId, 2.3, nowMs - 10 * 1000);
+    const recovered = virtualCot.evaluateVirtualCot(eventId, { nowMs });
+    assert.deepEqual(recovered.recovered, [riderId]);
+    assert.equal(db.getActiveVirtualDnfByEvent.all(eventId).length, 0);
+    assert.equal(recovered.states.find(s => s.rider_id === riderId).state, 'AHEAD');
+
+    // Falls behind again later => marked DNF again
+    addPosition(eventId, riderId, 0.5, nowMs - 5 * 1000);
+    const reDnf = virtualCot.evaluateVirtualCot(eventId, { nowMs });
+    assert.deepEqual(reDnf.inserted, [riderId]);
+    assert.equal(db.getActiveVirtualDnfByEvent.all(eventId).length, 1);
   });
 
   await t.test('GET /api/events/:id/virtual-cot returns the public marker payload', async () => {

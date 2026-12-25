@@ -1862,21 +1862,22 @@ async function renderLiveMap(params) {
     const isOffline = status && (status.isSignalLost || status.text === 'Offline' || status.text === 'Blank Spot');
     const isIdle = status && (status.isStopped || status.text === 'Idle' || status.text === 'Diam' || status.text === 'Istirahat / Diam');
 
-    // Rider hit by COT stays lit up with original vivid colors (not dimmed or grayed out)
-    const baseColor = isOffRoute ? '#EF4444' : (isOffline ? '#94A3B8' : meta.color);
-    const markerOpacity = isOffline ? '0.50' : (isIdle ? '0.85' : '1.0');
-    const markerFilter = isOffline ? 'grayscale(40%)' : 'none';
+    // Riders overtaken by Virtual COT turn muted gray with a DNF badge until they catch back up
+    const baseColor = isCotDnf ? '#64748B' : (isOffRoute ? '#EF4444' : (isOffline ? '#94A3B8' : meta.color));
+    const markerOpacity = isCotDnf ? '0.78' : (isOffline ? '0.50' : (isIdle ? '0.85' : '1.0'));
+    const markerFilter = isCotDnf ? 'grayscale(85%)' : (isOffline ? 'grayscale(40%)' : 'none');
 
     let statusTag = '';
     if (isCotDnf) {
       statusTag = `<div style="
           position:absolute;top:-36px;left:50%;transform:translateX(-50%);
-          background:#EA580C;color:#FFFFFF;font-size:8.5px;font-weight:900;
+          background:#475569;color:#F8FAFC;font-size:8.5px;font-weight:900;
           padding:2px 7px;border-radius:100px;white-space:nowrap;
-          border:1.5px solid #FFFFFF;
-          box-shadow:0 2px 8px rgba(234,88,12,0.6);
+          border:1.5px solid #E2E8F0;
+          box-shadow:0 2px 8px rgba(15,23,42,0.45);
           pointer-events:none;z-index:15;
-        ">OVER COT</div>`;
+          letter-spacing:0.04em;
+        ">DNF</div>`;
     } else if (isOffRoute) {
       statusTag = `<div style="
           position:absolute;top:-36px;left:50%;transform:translateX(-50%);
