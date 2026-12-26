@@ -603,6 +603,53 @@ test('Official Results & CSV Export API', async (t) => {
     assert.ok(buf.length > 500);
   });
 
+  await t.test('locks elapsed/idle time to GPX START/FINISH line on events with 0 checkpoints', async () => {
+    const fs = require('fs');
+    const path = require('path');
+    const evRes = db.createEvent.run({ name: 'No CP Finish Lock Test', date: '2026-12-26' });
+    const evId = Number(evRes.lastInsertRowid);
+    const gpxFilePath = path.join(__dirname, '..', 'public', 'gpx', `${evId}.gpx`);
+    // ~11.1 km straight route from (-7.0000, 108.0000) to (-7.1000, 108.0000)
+    const gpxXml = '<?xml version="1.0"?><gpx><trk><trkseg><trkpt lat="-7.0000" lon="108.0000"></trkpt><trkpt lat="-7.1000" lon="108.0000"></trkpt></trkseg></trk></gpx>';
+    fs.writeFileSync(gpxFilePath, gpxXml);
+
+    try {
+      const rId = Number(db.createRider.run({ event_id: evId, bib: '002', name: 'Mangepi Test', pin: '0020' }).lastInsertRowid);
+      const pts = [
+        // Pre-start wait (should not count)
+        { lat: -7.0000, lon: 108.0000, km: 0, moved: 0, idle: 1, t: '2026-12-26T05:30:00.000Z' },
+        // Start pass at 06:00Z
+        { lat: -7.0000, lon: 108.0000, km: 0, moved: 0, idle: 0, t: '2026-12-26T06:00:00.000Z' },
+        // Moving mid-route
+        { lat: -7.0500, lon: 108.0000, km: 5.6, moved: 5600, idle: 0, t: '2026-12-26T06:02:00.000Z' },
+        // Finish pass at 09:00Z (3h elapsed from 06:00Z)
+        { lat: -7.1000, lon: 108.0000, km: 11.1, moved: 5500, idle: 0, t: '2026-12-26T09:00:00.000Z' },
+        // Post-finish ride home 5h later (should NOT inflate elapsed or idle!)
+        { lat: -7.2000, lon: 108.0000, km: 25.0, moved: 0, idle: 1, t: '2026-12-26T14:00:00.000Z' }
+      ];
+      for (const p of pts) {
+        db.recordPositionHistory.run({
+          event_id: evId, rider_id: rId,
+          latitude: p.lat, longitude: p.lon, speed: 0, distance_km: p.km,
+          recorded_at: p.t, moved_m: p.moved, is_idle: p.idle
+        });
+      }
+
+      const res = await fetch(`${baseUrl}/api/events/${evId}/results`);
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      const rider = data.results[0];
+
+      assert.equal(rider.status, 'FINISHER');
+      // First START hit was 05:30Z, first FINISH hit was 09:00Z => 3h30m (12600s), NOT 8h30m (30600s)
+      assert.equal(rider.elapsed_seconds, 12600, 'Must stop clock at first GPX Finish pass (09:00Z)');
+      assert.equal(rider.elapsed_time, '03:30:00');
+    } finally {
+      if (fs.existsSync(gpxFilePath)) fs.unlinkSync(gpxFilePath);
+      db.db.prepare('DELETE FROM events WHERE id = ?').run(evId);
+    }
+  });
+
   await t.test('teardown', async () => {
     const { eventId } = t.context;
     db.db.prepare('DELETE FROM events WHERE id = ?').run(eventId);

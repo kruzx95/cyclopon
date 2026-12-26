@@ -231,6 +231,84 @@ function calculateEventResults(eventId) {
     }
   }
 
+  // Fallback for events without CP splits (0/0 CP): lock START/FINISH timing window
+  // to the first GPS pass over the GPX start/finish line so post-finish ride-home pings
+  // do not inflate elapsed_time, idle_time, or distort finisher rankings.
+  const routePoints = (route && Array.isArray(route.points) && route.points.length >= 2) ? route.points : null;
+  if (routePoints && eventDist > 0) {
+    const startPt = routePoints[0];
+    const finishPt = routePoints[routePoints.length - 1];
+    const startLatPad = 0.5 / 111;
+    const startLonPad = 0.5 / 100;
+    const startTimeByRider = new Map();
+
+    const startCandidates = db.db.prepare(`
+      SELECT rider_id, latitude, longitude, recorded_at
+      FROM position_history
+      WHERE event_id = ?
+        AND recorded_at >= ?
+        AND latitude BETWEEN ? AND ?
+        AND longitude BETWEEN ? AND ?
+      ORDER BY recorded_at ASC, id ASC
+    `).all(
+      eventId,
+      eventDayStartIso,
+      Number(startPt.lat) - startLatPad,
+      Number(startPt.lat) + startLatPad,
+      Number(startPt.lon) - startLonPad,
+      Number(startPt.lon) + startLonPad
+    );
+    for (const row of startCandidates) {
+      if (startTimeByRider.has(row.rider_id)) continue;
+      if (haversineKm(Number(row.latitude), Number(row.longitude), Number(startPt.lat), Number(startPt.lon)) <= 0.5) {
+        startTimeByRider.set(row.rider_id, row.recorded_at);
+      }
+    }
+
+    const minFinishDistKm = eventDist > 1.0 ? (eventDist * 0.5) : (eventDist * 0.35);
+    const finLatPad = 0.25 / 111;
+    const finLonPad = 0.25 / 100;
+    const finishTimeByRider = new Map();
+
+    const finishCandidates = db.db.prepare(`
+      SELECT rider_id, latitude, longitude, recorded_at
+      FROM position_history
+      WHERE event_id = ?
+        AND recorded_at >= ?
+        AND COALESCE(distance_km, 0) >= ?
+        AND latitude BETWEEN ? AND ?
+        AND longitude BETWEEN ? AND ?
+      ORDER BY recorded_at ASC, id ASC
+    `).all(
+      eventId,
+      eventDayStartIso,
+      minFinishDistKm,
+      Number(finishPt.lat) - finLatPad,
+      Number(finishPt.lat) + finLatPad,
+      Number(finishPt.lon) - finLonPad,
+      Number(finishPt.lon) + finLonPad
+    );
+    for (const row of finishCandidates) {
+      if (finishTimeByRider.has(row.rider_id)) continue;
+      const sTime = startTimeByRider.get(row.rider_id);
+      if (!sTime || (row.recorded_at && row.recorded_at < sTime)) continue;
+      if (haversineKm(Number(row.latitude), Number(row.longitude), Number(finishPt.lat), Number(finishPt.lon)) <= 0.25) {
+        finishTimeByRider.set(row.rider_id, row.recorded_at);
+      }
+    }
+
+    for (const rider of riders) {
+      const existing = riderWindows.get(rider.id) || {};
+      const gpxStartMs = startTimeByRider.has(rider.id) ? new Date(startTimeByRider.get(rider.id)).getTime() : null;
+      const gpxEndMs = finishTimeByRider.has(rider.id) ? new Date(finishTimeByRider.get(rider.id)).getTime() : null;
+      const nextStart = existing.startMs != null ? existing.startMs : (Number.isFinite(gpxStartMs) ? gpxStartMs : null);
+      const nextEnd = existing.endMs != null ? existing.endMs : (Number.isFinite(gpxEndMs) ? gpxEndMs : null);
+      if (nextStart != null || nextEnd != null) {
+        riderWindows.set(rider.id, { startMs: nextStart, endMs: nextEnd });
+      }
+    }
+  }
+
   const rawMovingByRider = computeMovingSecondsByRider(eventId, eventDayStartIso, riderWindows);
 
   const results = riders.map(rider => {
