@@ -27,7 +27,7 @@ const getHistoryTimingByEventStmt = db.db.prepare(`
   FROM position_history
   WHERE event_id = ?
     AND recorded_at >= ?
-  ORDER BY rider_id ASC, id ASC
+  ORDER BY rider_id ASC, recorded_at ASC, id ASC
 `);
 
 const MOVING_GAP_MAX_SEC = 180;
@@ -62,7 +62,7 @@ function getEventDayStartIso(event) {
  *   dengan IDLE_THRESHOLD_M.
  * Kecepatan (`speed`) tidak dipakai sama sekali di sini.
  */
-function computeMovingSecondsByRider(eventId, startIso = '1970-01-01T00:00:00.000Z') {
+function computeMovingSecondsByRider(eventId, startIso = '1970-01-01T00:00:00.000Z', riderWindows = null) {
   const movingByRider = new Map();
   let lastRiderId = null;
   let prev = null;
@@ -70,6 +70,12 @@ function computeMovingSecondsByRider(eventId, startIso = '1970-01-01T00:00:00.00
   for (const row of getHistoryTimingByEventStmt.iterate(eventId, startIso)) {
     const tCur = new Date(row.recorded_at).getTime();
     if (!Number.isFinite(tCur)) continue;
+
+    const win = riderWindows ? riderWindows.get(row.rider_id) : null;
+    if (win) {
+      if (win.startMs != null && tCur < win.startMs) continue;
+      if (win.endMs != null && tCur > win.endMs) continue;
+    }
 
     if (row.rider_id !== lastRiderId) {
       lastRiderId = row.rider_id;
@@ -103,6 +109,38 @@ function computeMovingSecondsByRider(eventId, startIso = '1970-01-01T00:00:00.00
   }
 
   return movingByRider;
+}
+
+function parseSplitEpochMs(timeStr, eventDate) {
+  if (!timeStr) return null;
+  const raw = String(timeStr).trim();
+  if (raw.includes('T') || raw.includes('-')) {
+    const ms = new Date(raw).getTime();
+    return Number.isFinite(ms) ? ms : null;
+  }
+  if (eventDate) {
+    const parts = raw.split(':');
+    if (parts.length >= 2) {
+      const hhmm = `${String(parts[0]).padStart(2, '0')}:${String(parts[1]).padStart(2, '0')}`;
+      const baseMs = virtualCot.wibToEpochMs(eventDate, hhmm);
+      const sec = Number(parts[2] || 0);
+      if (Number.isFinite(baseMs)) return baseMs + (Number.isFinite(sec) ? sec * 1000 : 0);
+    }
+  }
+  return null;
+}
+
+function isStartSplit(split) {
+  if (!split) return false;
+  const name = String(split.checkpoint_name || '').trim();
+  return /\bstart\b/i.test(name) || Number(split.checkpoint_km) === 0;
+}
+
+function isFinishSplit(split, totalCps, clearedCpCount) {
+  if (!split) return false;
+  const name = String(split.checkpoint_name || '').trim();
+  if (/\bfinish\b/i.test(name)) return true;
+  return totalCps > 0 && clearedCpCount >= totalCps;
 }
 
 /**
@@ -164,9 +202,25 @@ function calculateEventResults(eventId) {
   const historyStatsByRider = new Map(
     getHistoryStatsByEventStmt.all(eventId, eventDayStartIso).map(row => [row.rider_id, row])
   );
-  const rawMovingByRider = computeMovingSecondsByRider(eventId, eventDayStartIso);
-
   const totalCps = checkpoints.length;
+
+  // Build official START/FINISH timing windows from verified splits so pre-start waits
+  // and post-finish ride-home pings do not inflate elapsed_time, moving_time, or idle_time.
+  const riderWindows = new Map();
+  for (const rider of riders) {
+    const rSplits = splits.filter(s => s.rider_id === rider.id && s.verification_status !== 'PENDING_VERIFY');
+    if (!rSplits.length) continue;
+    const startSplit = rSplits.find(s => isStartSplit(s)) || null;
+    const lastSplit = rSplits[rSplits.length - 1];
+    const finishSplit = isFinishSplit(lastSplit, totalCps, rSplits.length) ? lastSplit : null;
+    const startMs = startSplit ? parseSplitEpochMs(startSplit.arrival_time, event.date) : null;
+    const endMs = finishSplit ? parseSplitEpochMs(finishSplit.arrival_time, event.date) : null;
+    if (startMs != null || endMs != null) {
+      riderWindows.set(rider.id, { startMs, endMs });
+    }
+  }
+
+  const rawMovingByRider = computeMovingSecondsByRider(eventId, eventDayStartIso, riderWindows);
 
   const results = riders.map(rider => {
     const riderSplits = splits.filter(s => s.rider_id === rider.id);
@@ -178,22 +232,35 @@ function calculateEventResults(eventId) {
     const clearedCpCount = verifiedSplits.length;
     const hasOverCot = verifiedSplits.some(s => s.status === 'OVER_COT');
 
-    // Distance computation
-    let distanceKm = 0;
-    if (historyStats && historyStats.point_count > 0) {
-      distanceKm = Number(historyStats.max_distance_km || 0);
-    } else if (verifiedSplits.length > 0) {
-      distanceKm = Math.max(...verifiedSplits.map(s => s.checkpoint_km || 0));
-    }
+    // Distance computation: fall back to highest verified CP km when GPS odometer is 0
+    const gpsDistanceKm = (historyStats && historyStats.point_count > 0)
+      ? Number(historyStats.max_distance_km || 0)
+      : 0;
+    const splitDistanceKm = verifiedSplits.length > 0
+      ? Math.max(...verifiedSplits.map(s => Number(s.checkpoint_km) || 0))
+      : 0;
+    let distanceKm = gpsDistanceKm > 0 ? gpsDistanceKm : splitDistanceKm;
     distanceKm = Math.round(distanceKm * 10) / 10;
 
-    // Time computation
+    // Time computation: prefer official START/FINISH split window over raw first/last GPS ping
     let elapsedSeconds = null;
-    if (historyStats && historyStats.point_count >= 2) {
-      const tStart = new Date(historyStats.first_recorded_at).getTime();
-      const tEnd = new Date(historyStats.last_recorded_at).getTime();
-      if (!isNaN(tStart) && !isNaN(tEnd) && tEnd >= tStart) {
-        elapsedSeconds = Math.floor((tEnd - tStart) / 1000);
+    const win = riderWindows.get(rider.id) || {};
+    const histStartMs = (historyStats && historyStats.point_count >= 2)
+      ? new Date(historyStats.first_recorded_at).getTime()
+      : NaN;
+    const histEndMs = (historyStats && historyStats.point_count >= 2)
+      ? new Date(historyStats.last_recorded_at).getTime()
+      : NaN;
+
+    if (win.startMs != null && win.endMs != null && win.endMs >= win.startMs) {
+      elapsedSeconds = Math.floor((win.endMs - win.startMs) / 1000);
+    } else if (Number.isFinite(histStartMs) && Number.isFinite(histEndMs) && histEndMs >= histStartMs) {
+      const effStart = (win.startMs != null && win.startMs > histStartMs) ? win.startMs : histStartMs;
+      const effEnd = (win.endMs != null && win.endMs < histEndMs) ? win.endMs : histEndMs;
+      if (effEnd >= effStart) {
+        elapsedSeconds = Math.floor((effEnd - effStart) / 1000);
+      } else {
+        elapsedSeconds = Math.floor((histEndMs - histStartMs) / 1000);
       }
     }
 

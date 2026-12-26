@@ -206,8 +206,6 @@ async function renderAdminEventReports(params = {}) {
                   <th>Nama Rider</th>
                   <th>Status Terkini</th>
                   <th>Posisi Rute</th>
-                  <th>Kecepatan</th>
-                  <th>Baterai</th>
                   <th>Kontak Terakhir</th>
                   <th>Koordinat Terakhir</th>
                   <th style="text-align:right">Aksi Evakuasi &amp; Pantau</th>
@@ -215,7 +213,7 @@ async function renderAdminEventReports(params = {}) {
               </thead>
               <tbody id="reportTableBody">
                 <tr>
-                  <td colspan="9" style="text-align:center;padding:32px;color:#6B7280">
+                  <td colspan="7" style="text-align:center;padding:32px;color:#6B7280">
                     Memuat data pergerakan rider...
                   </td>
                 </tr>
@@ -448,12 +446,12 @@ async function renderAdminEventReports(params = {}) {
         statusClass = 'status-sos';
       } else if (lastPoint) {
         const elapsedSec = Math.max(0, Math.floor((Date.now() - new Date(lastPoint.recorded_at).getTime()) / 1000));
-        const speed = Number(lastPoint.speed || 0);
+        const isIdlePoint = Number(lastPoint.is_idle) === 1;
 
         if (elapsedSec <= 90) {
-          if (speed > 2) {
+          if (!isIdlePoint) {
             statusKey = 'moving';
-            statusText = `Gowes (${speed.toFixed(1)} km/h)`;
+            statusText = 'Gowes';
             statusBadge = '●';
             statusClass = 'status-moving';
           } else {
@@ -569,9 +567,7 @@ async function renderAdminEventReports(params = {}) {
 
           <div style="font-size:12px;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">
             <div>Jarak: <strong>${(lastPoint.distance_km || 0).toFixed(1)} km</strong></div>
-            <div>Speed: <strong>${(lastPoint.speed || 0).toFixed(1)} km/h</strong></div>
             <div>Waktu: <strong>${formatClockTime(lastPoint.recorded_at)}</strong></div>
-            <div>Baterai: <strong>${lastPoint.battery != null ? lastPoint.battery + '%' : '-'}</strong></div>
           </div>
 
           <div style="font-size:11px;background:#F9FAFB;padding:6px 8px;border-radius:6px;color:#4B5563;margin-bottom:12px;font-family:var(--font-mono)">
@@ -664,7 +660,14 @@ async function renderAdminEventReports(params = {}) {
     }
 
     isReportReplayActive = true;
-    reportReplaySortedHistory = [...eventHistory].sort((a, b) => new Date(a.recorded_at) - new Date(b.recorded_at));
+    const allSorted = [...eventHistory].sort((a, b) => new Date(a.recorded_at) - new Date(b.recorded_at));
+    const eventDayStartMs = currentEvent && currentEvent.date
+      ? new Date(`${String(currentEvent.date).trim()}T00:00:00+07:00`).getTime()
+      : NaN;
+    const raceDayHistory = Number.isFinite(eventDayStartMs)
+      ? allSorted.filter(pt => new Date(pt.recorded_at).getTime() >= eventDayStartMs)
+      : allSorted;
+    reportReplaySortedHistory = raceDayHistory.length ? raceDayHistory : allSorted;
 
     reportReplayMinTime = new Date(reportReplaySortedHistory[0].recorded_at).getTime();
     reportReplayMaxTime = new Date(reportReplaySortedHistory[reportReplaySortedHistory.length - 1].recorded_at).getTime();
@@ -757,14 +760,14 @@ async function renderAdminEventReports(params = {}) {
         const lng = Number(latest.longitude);
         if (isNaN(lat) || isNaN(lng)) return;
 
-        const spd = Number(latest.speed || 0).toFixed(1);
         const baseColor = rider.color || '#3B82F6';
+        const distLabel = Number(latest.distance_km || 0).toFixed(1);
 
         if (reportReplayMarkers[rider.id]) {
           reportReplayMarkers[rider.id].setLatLng([lat, lng]);
           reportReplayMarkers[rider.id].setTooltipContent(`
             <div style="font-weight:800;font-size:12px;color:#111827">#${escapeHtml(rider.bib)} ${escapeHtml(rider.name)}</div>
-            <div style="font-size:11px;color:#4B5563">Speed: ${spd} km/h • ${formatClockTime(latest.timeMs)}</div>
+            <div style="font-size:11px;color:#4B5563">${distLabel} km • ${formatClockTime(latest.timeMs)}</div>
           `);
         } else {
           const icon = L.divIcon({
@@ -783,7 +786,7 @@ async function renderAdminEventReports(params = {}) {
           const m = L.marker([lat, lng], { icon }).addTo(markersLayer);
           m.bindTooltip(`
             <div style="font-weight:800;font-size:12px;color:#111827">#${escapeHtml(rider.bib)} ${escapeHtml(rider.name)}</div>
-            <div style="font-size:11px;color:#4B5563">Speed: ${spd} km/h • ${formatClockTime(latest.timeMs)}</div>
+            <div style="font-size:11px;color:#4B5563">${distLabel} km • ${formatClockTime(latest.timeMs)}</div>
           `, { direction: 'top', offset: [0, -14] });
           reportReplayMarkers[rider.id] = m;
         }
@@ -923,7 +926,7 @@ async function renderAdminEventReports(params = {}) {
     if (!items.length) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="9" style="text-align:center;padding:30px;color:#6B7280">
+          <td colspan="7" style="text-align:center;padding:30px;color:#6B7280">
             Tidak ada rider yang cocok dengan filter "${activeTableFilter}".
           </td>
         </tr>
@@ -948,8 +951,6 @@ async function renderAdminEventReports(params = {}) {
       else if (statusKey === 'offline') { pillBg = '#F1F5F9'; pillColor = '#475569'; }
 
       const dist = lastPoint ? (lastPoint.distance_km || 0).toFixed(1) + ' km' : '-';
-      const speed = lastPoint ? (lastPoint.speed || 0).toFixed(1) + ' km/h' : '-';
-      const batt = lastPoint && lastPoint.battery != null ? `${lastPoint.battery}%` : '-';
       const lastClock = lastPoint ? `${formatClockTime(lastPoint.recorded_at)} (${formatTimeAgo(lastPoint.recorded_at)})` : 'Belum ada data';
       const coordsText = hasCoords ? `${lat.toFixed(5)}, ${lng.toFixed(5)}` : '-';
 
@@ -968,8 +969,6 @@ async function renderAdminEventReports(params = {}) {
             </span>
           </td>
           <td><strong>${dist}</strong></td>
-          <td>${speed}</td>
-          <td>${batt}</td>
           <td style="font-size:12px;color:#4B5563">${lastClock}</td>
           <td style="font-family:var(--font-mono);font-size:11px;color:#6B7280">${coordsText}</td>
           <td style="text-align:right">
@@ -1132,8 +1131,6 @@ async function renderAdminEventReports(params = {}) {
       'Role',
       'Status Terkini',
       'Jarak Tempuh (KM)',
-      'Kecepatan Terakhir (KM/H)',
-      'Sisa Baterai (%)',
       'Waktu Kontak Terakhir',
       'Latitude Terakhir',
       'Longitude Terakhir',
@@ -1152,8 +1149,6 @@ async function renderAdminEventReports(params = {}) {
         `"${rider.role || 'Peserta'}"`,
         `"${statusText}"`,
         lastPoint ? (lastPoint.distance_km || 0).toFixed(2) : '0',
-        lastPoint ? (lastPoint.speed || 0).toFixed(1) : '0',
-        lastPoint && lastPoint.battery != null ? lastPoint.battery : '',
         lastPoint ? `"${lastPoint.recorded_at}"` : '""',
         lat || '',
         lng || '',

@@ -535,6 +535,62 @@ test('Official Results & CSV Export API', async (t) => {
     assert.equal(resetR2.manual_status_note, null);
   });
 
+  await t.test('uses START/FINISH split window for elapsed/idle time, sorts by recorded_at, and falls back to CP km when GPS distance is 0', async () => {
+    const evRes = db.createEvent.run({ name: 'Results Timing Window Event', date: '2026-12-26' });
+    const evId = Number(evRes.lastInsertRowid);
+    try {
+      const rRes = db.createRider.run({ event_id: evId, bib: '808', name: 'Dadang Test', pin: '8080' });
+      const rId = Number(rRes.lastInsertRowid);
+
+      const cpStart = Number(db.createCheckpoint.run({
+        event_id: evId, name: 'START', km_distance: 0, open_time: '05:00', close_time: '07:00', order_index: 1
+      }).lastInsertRowid);
+      const cpMid = Number(db.createCheckpoint.run({
+        event_id: evId, name: 'CP 1', km_distance: 20, open_time: '06:00', close_time: '09:00', order_index: 2
+      }).lastInsertRowid);
+      const cpFin = Number(db.createCheckpoint.run({
+        event_id: evId, name: 'FINISH', km_distance: 40, open_time: '07:00', close_time: '12:00', order_index: 3
+      }).lastInsertRowid);
+
+      // Official splits: START 06:00:00Z -> FINISH 07:00:00Z (3600s)
+      db.recordSplit.run({ event_id: evId, rider_id: rId, checkpoint_id: cpStart, arrival_time: '2026-12-26T06:00:00.000Z', status: 'IN_TIME' });
+      db.recordSplit.run({ event_id: evId, rider_id: rId, checkpoint_id: cpMid, arrival_time: '2026-12-26T06:30:00.000Z', status: 'IN_TIME' });
+      db.recordSplit.run({ event_id: evId, rider_id: rId, checkpoint_id: cpFin, arrival_time: '2026-12-26T07:00:00.000Z', status: 'IN_TIME' });
+
+      // GPS points have distance_km = 0 (like Dadang), plus pre-start (05:30Z) and post-finish (09:00Z) pings,
+      // and an out-of-order batch upload (06:01:00Z inserted after 06:02:00Z)
+      const pts = [
+        { t: '2026-12-26T05:30:00.000Z', moved: 0, idle: 1 },
+        { t: '2026-12-26T06:00:00.000Z', moved: 0, idle: 0 },
+        { t: '2026-12-26T06:02:00.000Z', moved: 200, idle: 0 },
+        { t: '2026-12-26T06:01:00.000Z', moved: 200, idle: 0 }, // out-of-order batch
+        { t: '2026-12-26T07:00:00.000Z', moved: 0, idle: 1 },
+        { t: '2026-12-26T09:00:00.000Z', moved: 0, idle: 1 }
+      ];
+      for (const p of pts) {
+        db.recordPositionHistory.run({
+          event_id: evId, rider_id: rId,
+          latitude: -7.0, longitude: 108.0, speed: 0, distance_km: 0,
+          recorded_at: p.t, moved_m: p.moved, is_idle: p.idle
+        });
+      }
+
+      const res = await fetch(`${baseUrl}/api/events/${evId}/results`);
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      const rider = data.results[0];
+
+      assert.equal(rider.status, 'FINISHER');
+      assert.equal(rider.distance_km, 40, 'Should fall back to max verified CP km when GPS odometer is 0');
+      assert.equal(rider.elapsed_seconds, 3600, 'Should measure START->FINISH (1h), not 05:30->09:00 (3.5h)');
+      assert.equal(rider.elapsed_time, '01:00:00');
+      assert.equal(rider.moving_seconds, 120, 'Out-of-order timestamps must be sorted by recorded_at ASC (60s + 60s)');
+      assert.equal(rider.idle_seconds, 3480);
+    } finally {
+      db.db.prepare('DELETE FROM events WHERE id = ?').run(evId);
+    }
+  });
+
   await t.test('teardown', async () => {
     const { eventId } = t.context;
     db.db.prepare('DELETE FROM events WHERE id = ?').run(eventId);
