@@ -94,7 +94,7 @@ async function renderAdminEventReports(params = {}) {
         </div>
 
         <!-- Interactive Map Card -->
-        <div class="card" style="margin-bottom:24px;padding:0;overflow:hidden;border:1px solid #E5E7EB;box-shadow:0 4px 12px rgba(0,0,0,0.04)">
+        <div id="reportMapCard" class="card" style="margin-bottom:24px;padding:0;overflow:hidden;border:1px solid #E5E7EB;box-shadow:0 4px 12px rgba(0,0,0,0.04);display:flex;flex-direction:column">
           <div style="padding:14px 18px;background:#F9FAFB;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
             <div style="display:flex;align-items:center;gap:10px">
               <div>
@@ -118,6 +118,11 @@ async function renderAdminEventReports(params = {}) {
                 Reset Zoom
               </button>
 
+              <button id="btnToggleMapFullscreen" type="button" class="btn btn-outline" style="font-size:11px;padding:5px 9px;display:inline-flex;align-items:center;gap:5px" title="Perluas peta ke layar penuh (Esc untuk keluar)">
+                <svg id="iconMapFullscreen" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+                <span id="btnMapFullscreenText">Layar Penuh</span>
+              </button>
+
               <button id="btnToggleReportReplay" class="btn btn-outline" style="font-size:11px;padding:5px 11px;font-weight:800;display:inline-flex;align-items:center;gap:6px;background:#FFFFFF;border:1.5px solid #0D1117;color:#0D1117;cursor:pointer" title="Buka Kontrol Replay Time Machine">
                 <span id="btnReportReplayText">Replay Perjalanan</span>
               </button>
@@ -132,7 +137,7 @@ async function renderAdminEventReports(params = {}) {
             </div>
           </div>
 
-          <div id="reportMapContainer" style="width:100%;height:470px;position:relative;background:#E5E7EB">
+          <div id="reportMapContainer" style="width:100%;height:470px;position:relative;background:#E5E7EB;transition:height 0.18s ease">
             <div id="reportMap" style="width:100%;height:100%"></div>
             
             <div id="mapTrailBadge" style="display:none;position:absolute;bottom:14px;left:14px;z-index:1000;background:rgba(13,17,23,0.92);color:#FFFFFF;padding:6px 12px;border-radius:8px;font-size:11.5px;font-weight:800;border:1px solid rgba(255,255,255,0.2);box-shadow:0 4px 12px rgba(0,0,0,0.3)">
@@ -642,6 +647,7 @@ async function renderAdminEventReports(params = {}) {
   });
 
   // ── 9B. Time Machine Replay Engine for Admin Audit ──
+  let isMapFullscreen = false;
   let isReportReplayActive = false;
   let isReportReplayPlaying = false;
   let reportReplaySpeed = 1;
@@ -677,6 +683,13 @@ async function renderAdminEventReports(params = {}) {
 
     const replayBar = document.getElementById('reportReplayControlBar');
     if (replayBar) replayBar.style.display = 'block';
+
+    const mapContainerEl = document.getElementById('reportMapContainer');
+    if (mapContainerEl && !isMapFullscreen) {
+      mapContainerEl.style.height = '72vh';
+      mapContainerEl.style.minHeight = '520px';
+    }
+    setTimeout(() => { if (map) map.invalidateSize(); }, 200);
 
     const btnReplayText = document.getElementById('btnReportReplayText');
     if (btnReplayText) btnReplayText.textContent = 'Hentikan Replay';
@@ -847,6 +860,13 @@ async function renderAdminEventReports(params = {}) {
 
     const replayBar = document.getElementById('reportReplayControlBar');
     if (replayBar) replayBar.style.display = 'none';
+
+    const mapContainerEl = document.getElementById('reportMapContainer');
+    if (mapContainerEl && !isMapFullscreen) {
+      mapContainerEl.style.height = '470px';
+      mapContainerEl.style.minHeight = '';
+    }
+    setTimeout(() => { if (map) map.invalidateSize(); }, 200);
 
     const btnPlay = document.getElementById('btnReportReplayPlay');
     if (btnPlay) btnPlay.textContent = '▶';
@@ -1066,6 +1086,58 @@ async function renderAdminEventReports(params = {}) {
 
   document.getElementById('btnReportReplayPlay')?.addEventListener('click', toggleReportReplayPlay);
   document.getElementById('btnExitReportReplay')?.addEventListener('click', exitReportReplay);
+
+  function setMapFullscreen(enabled) {
+    isMapFullscreen = !!enabled;
+    const card = document.getElementById('reportMapCard');
+    const container = document.getElementById('reportMapContainer');
+    const btnText = document.getElementById('btnMapFullscreenText');
+    const iconEl = document.getElementById('iconMapFullscreen');
+    if (!card || !container) return;
+
+    if (isMapFullscreen) {
+      card.style.position = 'fixed';
+      card.style.inset = '0';
+      card.style.zIndex = '9999';
+      card.style.margin = '0';
+      card.style.borderRadius = '0';
+      card.style.width = '100vw';
+      card.style.height = '100vh';
+      container.style.flex = '1';
+      container.style.height = 'auto';
+      container.style.minHeight = '0';
+      document.body.style.overflow = 'hidden';
+      if (btnText) btnText.textContent = 'Keluar Layar Penuh';
+      if (iconEl) iconEl.innerHTML = '<polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line>';
+    } else {
+      card.style.position = '';
+      card.style.inset = '';
+      card.style.zIndex = '';
+      card.style.margin = '0 0 24px 0';
+      card.style.borderRadius = '';
+      card.style.width = '';
+      card.style.height = '';
+      container.style.flex = '';
+      container.style.height = isReportReplayActive ? '72vh' : '470px';
+      container.style.minHeight = isReportReplayActive ? '520px' : '';
+      document.body.style.overflow = '';
+      if (btnText) btnText.textContent = 'Layar Penuh';
+      if (iconEl) iconEl.innerHTML = '<polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line>';
+    }
+
+    setTimeout(() => { if (map) map.invalidateSize(); }, 60);
+  }
+
+  document.getElementById('btnToggleMapFullscreen')?.addEventListener('click', () => {
+    setMapFullscreen(!isMapFullscreen);
+  });
+
+  const onReportEscKey = (e) => {
+    if (e.key === 'Escape' && isMapFullscreen) {
+      setMapFullscreen(false);
+    }
+  };
+  document.addEventListener('keydown', onReportEscKey);
 
   document.getElementById('reportReplaySlider')?.addEventListener('input', (e) => {
     const pct = parseFloat(e.target.value) / 100;
