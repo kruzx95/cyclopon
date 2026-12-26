@@ -421,7 +421,17 @@ async function renderLiveMap(params) {
                 <h2 id="sidebarTitle">Leaderboard</h2>
                 <span class="badge badge-yellow" id="sidebarRiderBadge">0 Rider</span>
               </div>
-              <button class="btn-mobile-sidebar-close" id="btnMobileCloseSidebar" title="Tutup Leaderboard (Peta Penuh)">✕</button>
+              <div class="sidebar-mobile-actions">
+                <button type="button" class="btn-mobile-sidebar-action" id="btnMobileExpandSidebar" title="Perluas Leaderboard" aria-label="Perluas Leaderboard">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+                </button>
+                <button type="button" class="btn-mobile-sidebar-action" id="btnMobileShrinkSidebar" title="Kembalikan Ukuran Leaderboard" aria-label="Kembalikan Ukuran Leaderboard">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <button type="button" class="btn-mobile-sidebar-action btn-mobile-sidebar-close" id="btnMobileCloseSidebar" title="Tutup Leaderboard (Peta Penuh)" aria-label="Tutup Leaderboard">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+              </div>
             </div>
             <!-- Sort Toggle Button Group -->
             <div class="sidebar-sort-group">
@@ -888,7 +898,23 @@ async function renderLiveMap(params) {
 
   if (btnMobileCloseSidebar) {
     btnMobileCloseSidebar.addEventListener('click', () => {
+      mapViewport.classList.remove('sidebar-expanded');
       setSidebarCollapsed(true);
+    });
+  }
+
+  const btnMobileExpandSidebar = document.getElementById('btnMobileExpandSidebar');
+  const btnMobileShrinkSidebar = document.getElementById('btnMobileShrinkSidebar');
+  if (btnMobileExpandSidebar) {
+    btnMobileExpandSidebar.addEventListener('click', () => {
+      mapViewport.classList.add('sidebar-expanded');
+      setTimeout(() => { map.invalidateSize(); redrawElevationChart(); }, 280);
+    });
+  }
+  if (btnMobileShrinkSidebar) {
+    btnMobileShrinkSidebar.addEventListener('click', () => {
+      mapViewport.classList.remove('sidebar-expanded');
+      setTimeout(() => { map.invalidateSize(); redrawElevationChart(); }, 280);
     });
   }
 

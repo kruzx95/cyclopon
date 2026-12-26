@@ -1312,6 +1312,8 @@
 }
 
 /* Mobile buttons default hidden on desktop */
+.sidebar-mobile-actions,
+.btn-mobile-sidebar-action,
 .btn-mobile-sidebar-close,
 .btn-mobile-sidebar-float {
   display: none;
@@ -1722,32 +1724,68 @@
     gap: 10px;
   }
 
+  .sidebar-title-row {
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sidebar-title-left {
+    display: flex;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 4px !important;
+    min-width: 0;
+    flex: 1;
+  }
+
   .sidebar-title-row h2 {
     font-size: 15px;
     font-weight: 900;
     color: #0F172A;
+    line-height: 1.15;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  /* Ergonomic Close Drawer Button (Min 44px Touch Target) */
+  .map-viewport.sidebar-open.sidebar-expanded .map-sidebar {
+    max-height: 82dvh;
+    height: 82dvh;
+  }
+
+  .map-viewport.sidebar-open.sidebar-expanded {
+    grid-template-rows: 18dvh 82dvh;
+  }
+
+  .sidebar-mobile-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* Matching circular mobile drawer controls (expand, restore, close) */
+  .btn-mobile-sidebar-action,
   .btn-mobile-sidebar-close {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
     border-radius: 50%;
     background: #F1F5F9;
     border: 1.5px solid #0F172A;
     color: #0F172A;
-    font-size: 15px;
-    font-weight: 800;
     cursor: pointer;
     transition: var(--transition);
     touch-action: manipulation;
   }
 
+  .btn-mobile-sidebar-action:hover,
   .btn-mobile-sidebar-close:hover {
     color: #FFFFFF;
     background: #0F172A;
