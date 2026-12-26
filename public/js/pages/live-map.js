@@ -557,15 +557,23 @@ async function renderLiveMap(params) {
   // ── Fetch event + riders + checkpoints + splits ──
   let event, riders;
   let checkpoints = [];
+  let clusteringEnabled = true;
   const splitsCache = {};
   try {
-    const [evRes, rRes, cpRes, spRes, sponRes] = await Promise.all([
+    const [evRes, rRes, cpRes, spRes, sponRes, mapSetRes] = await Promise.all([
       fetch(`/api/events/${eventId}`),
       eventFetch(`/api/events/${eventId}/riders`),
       eventFetch(`/api/events/${eventId}/checkpoints`),
       eventFetch(`/api/events/${eventId}/splits`),
-      fetch(`/api/events/${eventId}/sponsors`)
+      fetch(`/api/events/${eventId}/sponsors`),
+      fetch('/api/events/settings/map').catch(() => null)
     ]);
+    if (mapSetRes && mapSetRes.ok) {
+      const mapSettings = await mapSetRes.json().catch(() => ({}));
+      if (typeof mapSettings.clustering_enabled === 'boolean') {
+        clusteringEnabled = mapSettings.clustering_enabled;
+      }
+    }
     if (!evRes.ok) {
       if (evRes.status === 404) throw new Error('Event tidak ditemukan.');
       const errData = await evRes.json().catch(() => ({}));
@@ -1502,8 +1510,9 @@ async function renderLiveMap(params) {
 
   // ── Marker cluster group (Peloton pill + Spiderfy at close zoom so packed riders never overlap) ──
   const clusterGroup = L.markerClusterGroup({
-    maxClusterRadius: 42,
-    spiderfyOnMaxZoom: true,
+    maxClusterRadius: clusteringEnabled ? 42 : 1,
+    disableClusteringAtZoom: clusteringEnabled ? undefined : 1,
+    spiderfyOnMaxZoom: clusteringEnabled,
     spiderfyDistanceMultiplier: 2.6,
     spiderLegPolylineOptions: { weight: 2, color: '#1C3E24', opacity: 0.75, dashArray: '4 4' },
     showCoverageOnHover: false,

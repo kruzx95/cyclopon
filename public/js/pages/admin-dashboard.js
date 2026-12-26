@@ -108,9 +108,10 @@ function adminSidebar(activeKey) {
     </a>
   `;
 
-  // Auto-bind drawer after DOM paint
+  // Auto-bind drawer & map clustering button after DOM paint
   setTimeout(() => {
     if (typeof setupAdminDrawer === 'function') setupAdminDrawer();
+    if (typeof syncMapClusteringButton === 'function') syncMapClusteringButton();
   }, 0);
 
   return `
@@ -156,6 +157,10 @@ function adminSidebar(activeKey) {
         ${navItemsHtml}
       </nav>
       <div class="admin-drawer-footer">
+        <button type="button" onclick="toggleMapClustering(this)" class="admin-drawer-share-register btn-cluster-toggle" data-enabled="1" aria-pressed="true" title="Aktifkan/nonaktifkan pengelompokan pin rider (peloton) di Live Map">
+          ${navIcons.groups}
+          <span class="cluster-toggle-label">Grup Rider: ON</span>
+        </button>
         <button type="button" onclick="openRegisterShareQrModal(this)" class="admin-drawer-share-register">
           ${navIcons.qrCode}
           <span>Share QR Pendaftaran</span>
@@ -198,6 +203,10 @@ function adminSidebar(activeKey) {
         ${navItemsHtml}
       </nav>
       <div class="sidebar-footer">
+        <button type="button" onclick="toggleMapClustering(this)" class="btn-share-register btn-cluster-toggle" data-enabled="1" style="margin-bottom:8px" aria-pressed="true" aria-label="Toggle grup rider di Live Map" title="Aktifkan/nonaktifkan pengelompokan pin rider (peloton) di Live Map">
+          ${navIcons.groups}
+          <span class="cluster-toggle-label">Grup Rider: ON</span>
+        </button>
         <button type="button" onclick="openRegisterShareQrModal(this)" class="btn-share-register" style="margin-bottom:8px" aria-label="Bagikan QR Code pendaftaran rider">
           ${navIcons.qrCode}
           <span>Share QR Pendaftaran</span>
@@ -217,6 +226,64 @@ function adminSidebar(activeKey) {
       </div>
     </aside>
   `;
+}
+
+let _mapClusteringEnabledCache = null;
+
+function applyMapClusteringButtonState(enabled) {
+  _mapClusteringEnabledCache = !!enabled;
+  document.querySelectorAll('.btn-cluster-toggle').forEach(btn => {
+    btn.dataset.enabled = enabled ? '1' : '0';
+    btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    const lbl = btn.querySelector('.cluster-toggle-label');
+    if (lbl) lbl.textContent = enabled ? 'Grup Rider: ON' : 'Grup Rider: OFF';
+    btn.style.background = enabled ? '#ECFDF5' : '#F3F4F6';
+    btn.style.color = enabled ? '#047857' : '#4B5563';
+    btn.style.borderColor = enabled ? '#A7F3D0' : '#D1D5DB';
+  });
+}
+
+async function syncMapClusteringButton() {
+  if (_mapClusteringEnabledCache !== null) {
+    applyMapClusteringButtonState(_mapClusteringEnabledCache);
+  }
+  try {
+    const res = await fetch('/api/events/settings/map');
+    if (!res.ok) return;
+    const data = await res.json();
+    applyMapClusteringButtonState(data.clustering_enabled !== false);
+  } catch {}
+}
+
+async function toggleMapClustering(btn) {
+  const curEnabled = btn ? btn.dataset.enabled !== '0' : (_mapClusteringEnabledCache !== false);
+  const nextEnabled = !curEnabled;
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch('/api/events/admin/settings/map', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ clustering_enabled: nextEnabled })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    applyMapClusteringButtonState(data.clustering_enabled !== false);
+    if (typeof showToast === 'function') {
+      showToast(
+        data.clustering_enabled
+          ? 'Grup rider (peloton) di Live Map diaktifkan.'
+          : 'Grup rider (peloton) di Live Map dinonaktifkan.',
+        'success'
+      );
+    }
+  } catch (err) {
+    if (typeof showToast === 'function') {
+      showToast('Gagal mengubah pengaturan grup rider: ' + err.message, 'error');
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 /**

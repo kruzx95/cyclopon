@@ -2466,18 +2466,80 @@ input[type="time"].input {
   body:has(#batchPrintModal) #batchPrintPaper * {
     visibility: visible !important;
   }
-  body:not(.printing-batch-modal):not(:has(#batchPrintModal)) * {
+  body.printing-logs-active .admin-sidebar,
+  body.printing-logs-active .admin-mobile-header,
+  body.printing-logs-active .admin-content > .page-header,
+  body.printing-logs-active .no-print {
+    display: none !important;
+  }
+  body.printing-logs-active .admin-layout,
+  body.printing-logs-active .admin-content,
+  body.printing-logs-active #logsContainer {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #FFFFFF !important;
+    visibility: visible !important;
+  }
+  body.printing-logs-active #logsContainer * {
+    visibility: visible !important;
+  }
+  body.printing-logs-active #logsContainer .card {
+    box-shadow: none !important;
+    border: 1px solid #CBD5E1 !important;
+    padding: 14px 16px !important;
+    margin-bottom: 14px !important;
+    overflow: visible !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  body.printing-logs-active #logsContainer .table-responsive-wrapper {
+    overflow: visible !important;
+    width: 100% !important;
+  }
+  body.printing-logs-active #logsContainer .rider-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    font-size: 9.5px !important;
+    border-collapse: collapse !important;
+  }
+  body.printing-logs-active #logsContainer .rider-table th,
+  body.printing-logs-active #logsContainer .rider-table td {
+    padding: 5px 6px !important;
+    white-space: normal !important;
+    word-break: break-word;
+  }
+  body.printing-logs-active #logsContainer .rider-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  body.printing-logs-active #logsContainer .traffic-metrics-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 8px !important;
+  }
+  body.printing-logs-active .print-only-header,
+  body.printing-logs-active .print-only-footer {
+    display: block !important;
+  }
+  body:not(.printing-batch-modal):not(:has(#batchPrintModal)):not(.printing-logs-active):not(.grp-printing-active) * {
     visibility: hidden;
   }
-  body:not(.printing-batch-modal):not(:has(#batchPrintModal)) #logsContainer,
-  body:not(.printing-batch-modal):not(:has(#batchPrintModal)) #logsContainer * {
+  body:not(.printing-batch-modal):not(:has(#batchPrintModal)):not(.printing-logs-active):not(.grp-printing-active) #logsContainer,
+  body:not(.printing-batch-modal):not(:has(#batchPrintModal)):not(.printing-logs-active):not(.grp-printing-active) #logsContainer * {
     visibility: visible;
   }
   .print-only-header,
   .print-only-footer {
     display: block !important;
   }
-  #logsContainer {
+  body:not(.printing-logs-active) #logsContainer {
     position: absolute;
     left: 0;
     top: 0;

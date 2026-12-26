@@ -8,6 +8,7 @@ const { getActiveViewersCount, getEventViewersCount, getPeakViewersCount, getUps
 const { flushQueue } = require('../lib/traffic-queue');
 const { requireAdminAuth } = require('../lib/admin-auth');
 const { getGa4Metrics } = require('../lib/ga4-analytics');
+const virtualCot = require('../lib/virtual-cot');
 
 // Protect admin traffic metrics with admin auth
 router.use(requireAdminAuth);
@@ -295,8 +296,17 @@ router.get('/event-logs/:id', (req, res) => {
       if (sRow) splitsCount = Number(sRow.c) || 0;
     } catch (e) {}
 
+    // Filter to event day (>= 00:00 WIB) so H-1 test pings do not inflate blank-spot gaps.
+    // Fall back to all pings only when the event has no race-day telemetry yet.
+    const startMinMs = event.date ? virtualCot.wibToEpochMs(event.date, '00:00') : null;
+    const eventDayStartIso = Number.isFinite(startMinMs)
+      ? new Date(startMinMs).toISOString()
+      : '1970-01-01T00:00:00.000Z';
+    const dayCountRow = db.db.prepare('SELECT COUNT(*) as c FROM position_history WHERE event_id = ? AND recorded_at >= ?').get(eventId, eventDayStartIso) || {};
+    const statsStartIso = Number(dayCountRow.c) > 0 ? eventDayStartIso : '1970-01-01T00:00:00.000Z';
+
     // Overall telemetry stats
-    const pSummary = db.db.prepare('SELECT COUNT(*) as total_pings, MIN(recorded_at) as first_ping, MAX(recorded_at) as last_ping, SUM(COALESCE(is_idle, 0)) as idle_pings FROM position_history WHERE event_id = ?').get(eventId) || {};
+    const pSummary = db.db.prepare('SELECT COUNT(*) as total_pings, MIN(recorded_at) as first_ping, MAX(recorded_at) as last_ping, SUM(COALESCE(is_idle, 0)) as idle_pings FROM position_history WHERE event_id = ? AND recorded_at >= ?').get(eventId, statsStartIso) || {};
     const totalPings = Number(pSummary.total_pings) || 0;
     const firstPing = pSummary.first_ping || null;
     const lastPing = pSummary.last_ping || null;
@@ -309,13 +319,13 @@ router.get('/event-logs/:id', (req, res) => {
     let totalBlankSpotIncidents = 0;
     let zeroPingRiders = 0;
     const riderLogs = riders.map(r => {
-      const stats = db.db.prepare('SELECT COUNT(*) as pings, MIN(recorded_at) as first_seen, MAX(recorded_at) as last_seen, MAX(distance_km) as max_dist FROM position_history WHERE event_id = ? AND rider_id = ?').get(eventId, r.id) || {};
+      const stats = db.db.prepare('SELECT COUNT(*) as pings, MIN(recorded_at) as first_seen, MAX(recorded_at) as last_seen, MAX(distance_km) as max_dist FROM position_history WHERE event_id = ? AND rider_id = ? AND recorded_at >= ?').get(eventId, r.id, statsStartIso) || {};
       const pingsCount = Number(stats.pings) || 0;
 
       let longestGapMinutes = 0;
       let idleSeconds = 0;
       if (pingsCount > 1) {
-        const pingRows = db.db.prepare('SELECT recorded_at, is_idle FROM position_history WHERE event_id = ? AND rider_id = ? ORDER BY recorded_at ASC').all(eventId, r.id);
+        const pingRows = db.db.prepare('SELECT recorded_at, is_idle FROM position_history WHERE event_id = ? AND rider_id = ? AND recorded_at >= ? ORDER BY recorded_at ASC').all(eventId, r.id, statsStartIso);
         let maxGapMs = 0;
         for (let i = 1; i < pingRows.length; i++) {
           const diff = new Date(pingRows[i].recorded_at).getTime() - new Date(pingRows[i - 1].recorded_at).getTime();

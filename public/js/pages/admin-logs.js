@@ -5,7 +5,7 @@
  */
 
 async function renderAdminLogs(params = {}) {
-  loadCss('/css/admin.css?v=88');
+  loadCss('/css/admin.css?v=89');
 
   // Route guard: check if admin is logged in
   const adminUser = sessionStorage.getItem('adminUser') || localStorage.getItem('adminUser');
@@ -101,10 +101,40 @@ async function renderAdminLogs(params = {}) {
     }, 100);
   }
 
-  // 1. Print / Save as PDF handler
+  // Helper to format ISO timestamps in WIB (Asia/Jakarta)
+  function formatLogTimeWib(val) {
+    if (!val) return '—';
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) return String(val).replace('T', ' ').slice(0, 19);
+    try {
+      return d.toLocaleString('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      }) + ' WIB';
+    } catch {
+      return String(val).replace('T', ' ').slice(0, 19);
+    }
+  }
+
+  // 1. Print / Save as PDF handler (isolated layout so multi-page PDF flows cleanly without clipping)
   if (btnPrint) {
     btnPrint.addEventListener('click', () => {
-      window.print();
+      document.body.classList.add('printing-logs-active');
+      const cleanup = () => {
+        document.body.classList.remove('printing-logs-active');
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      setTimeout(() => {
+        window.print();
+        setTimeout(cleanup, 1000);
+      }, 60);
     });
   }
 
@@ -476,7 +506,7 @@ async function renderAdminLogs(params = {}) {
                 ${alerts.map(a => `
                   <tr>
                     <td style="font-family:var(--font-mono);color:#4B5563">
-                      ${a.created_at ? a.created_at.replace('T', ' ').slice(0, 19) : '—'}
+                      ${escapeHtml(formatLogTimeWib(a.created_at))}
                     </td>
                     <td>
                       <strong>#${escapeHtml(a.bib || '?')}</strong> ${escapeHtml(a.rider_name || 'Rider')}
@@ -617,7 +647,7 @@ async function renderAdminLogs(params = {}) {
       md += `| Waktu | Rider | Jenis | Pesan / Keterangan | Koordinat | Status Penanganan |\n`;
       md += `| :--- | :--- | :--- | :--- | :--- | :--- |\n`;
       alerts.forEach(a => {
-        const time = a.created_at ? a.created_at.replace('T', ' ').slice(0, 19) : '—';
+        const time = formatLogTimeWib(a.created_at);
         const coords = a.latitude && a.longitude ? `${Number(a.latitude).toFixed(5)}, ${Number(a.longitude).toFixed(5)}` : '—';
         md += `| ${time} | #${a.bib || '?'} ${a.rider_name || 'Rider'} | ${a.type} | ${a.message || '—'} | ${coords} | ${a.resolved ? 'Selesai' : 'Belum Selesai'} |\n`;
       });

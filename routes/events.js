@@ -240,6 +240,30 @@ router.get('/', (_req, res) => {
   res.json(events);
 });
 
+// GET /api/events/settings/map — public map display settings
+router.get('/settings/map', (_req, res) => {
+  try {
+    const row = db.getSetting.get('map_clustering_enabled');
+    const enabled = row == null ? true : row.value !== '0' && row.value !== 'false';
+    res.json({ clustering_enabled: enabled });
+  } catch (err) {
+    res.json({ clustering_enabled: true });
+  }
+});
+
+// PUT /api/events/admin/settings/map — toggle live map rider clustering (Admin only)
+router.put('/admin/settings/map', requireAdminAuth, (req, res) => {
+  try {
+    const enabled = req.body && req.body.clustering_enabled !== undefined
+      ? Boolean(req.body.clustering_enabled)
+      : true;
+    db.setSetting.run('map_clustering_enabled', enabled ? '1' : '0');
+    res.json({ success: true, clustering_enabled: enabled });
+  } catch (err) {
+    res.status(500).json({ error: 'Gagal menyimpan pengaturan peta: ' + err.message });
+  }
+});
+
 // GET /api/events/:id — event detail
 router.get('/:id', (req, res) => {
   const event = db.getEventById.get(req.params.id);
