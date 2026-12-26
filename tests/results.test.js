@@ -591,6 +591,18 @@ test('Official Results & CSV Export API', async (t) => {
     }
   });
 
+  await t.test('GET /api/events/admin/:id/export/xlsx returns a valid Excel workbook', async () => {
+    const { eventId } = t.context;
+    const res = await fetch(`${baseUrl}/api/events/admin/${eventId}/export/xlsx`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type') || '', /spreadsheetml\.sheet/);
+    assert.match(res.headers.get('content-disposition') || '', /\.xlsx"/);
+    const buf = Buffer.from(await res.arrayBuffer());
+    assert.equal(buf[0], 0x50); // 'P'
+    assert.equal(buf[1], 0x4b); // 'K'
+    assert.ok(buf.length > 500);
+  });
+
   await t.test('teardown', async () => {
     const { eventId } = t.context;
     db.db.prepare('DELETE FROM events WHERE id = ?').run(eventId);

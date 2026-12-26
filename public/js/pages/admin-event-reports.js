@@ -50,8 +50,8 @@ async function renderAdminEventReports(params = {}) {
               Refresh
             </button>
 
-            <button id="btnExportCsv" class="btn btn-primary" style="font-size:12px;padding:7px 14px;display:flex;align-items:center;gap:6px" title="Unduh Rekapitulasi CSV">
-              Unduh CSV
+            <button id="btnExportCsv" class="btn btn-primary" style="font-size:12px;padding:7px 14px;display:flex;align-items:center;gap:6px" title="Unduh Laporan Excel (.xlsx) yang rapi">
+              Unduh Excel
             </button>
 
             <a id="btnLiveMapLink" href="/watch/1" data-link class="btn btn-outline" style="font-size:12px;padding:7px 12px;display:flex;align-items:center;gap:6px" title="Buka Live Map">
@@ -1190,55 +1190,34 @@ async function renderAdminEventReports(params = {}) {
     }
   });
 
-  // ── 15. Export CSV Feature ──
-  document.getElementById('btnExportCsv')?.addEventListener('click', () => {
-    if (!currentEvent || !Object.keys(riderTelemetryMap).length) {
-      showToast('Tidak ada data yang dapat diekspor.', 'warning');
+  // ── 15. Export Excel (.xlsx) Feature ──
+  document.getElementById('btnExportCsv')?.addEventListener('click', async () => {
+    if (!currentEvent) {
+      showToast('Pilih event terlebih dahulu.', 'warning');
       return;
     }
 
-    const headers = [
-      'BIB',
-      'Nama Rider',
-      'Role',
-      'Status Terkini',
-      'Jarak Tempuh (KM)',
-      'Waktu Kontak Terakhir',
-      'Latitude Terakhir',
-      'Longitude Terakhir',
-      'Tautan Google Maps'
-    ];
-
-    const rows = Object.values(riderTelemetryMap).map(item => {
-      const { rider, lastPoint, statusText } = item;
-      const lat = lastPoint ? Number(lastPoint.latitude) : '';
-      const lng = lastPoint ? Number(lastPoint.longitude) : '';
-      const mapsUrl = lat && lng ? `https://www.google.com/maps?q=${lat},${lng}` : '';
-
-      return [
-        `"${rider.bib}"`,
-        `"${(rider.name || '').replace(/"/g, '""')}"`,
-        `"${rider.role || 'Peserta'}"`,
-        `"${statusText}"`,
-        lastPoint ? (lastPoint.distance_km || 0).toFixed(2) : '0',
-        lastPoint ? `"${lastPoint.recorded_at}"` : '""',
-        lat || '',
-        lng || '',
-        `"${mapsUrl}"`
-      ].join(',');
-    });
-
-    const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), ...rows].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    const cleanName = currentEvent.name.toLowerCase().replace(/[^a-z0-9]/g, '-');
-    link.setAttribute('download', `laporan-telemetri-${cleanName}-${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    showToast('✓ Laporan CSV berhasil diunduh.', 'success');
+    try {
+      const res = await fetch(`/api/events/admin/${currentEvent.id}/export/xlsx`, {
+        credentials: 'same-origin'
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      const cleanName = currentEvent.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'event';
+      link.download = `laporan-telemetri-${cleanName}-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Laporan Excel (.xlsx) berhasil diunduh.', 'success');
+    } catch (err) {
+      showToast('Gagal mengunduh Excel: ' + err.message, 'error');
+    }
   });
 
   // ── 16. Unmount & Cleanup Hook ──
@@ -1248,6 +1227,10 @@ async function renderAdminEventReports(params = {}) {
         clearInterval(reportReplayTimer);
         reportReplayTimer = null;
       }
+      if (isMapFullscreen) {
+        setMapFullscreen(false);
+      }
+      document.removeEventListener('keydown', onReportEscKey);
     });
   }
 

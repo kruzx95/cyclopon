@@ -4,6 +4,7 @@ const db      = require('../db/database');
 const { sanitizeEvent, requireEventAccess } = require('../lib/event-access');
 const { requireAdminAuth } = require('../lib/admin-auth');
 const virtualCot = require('../lib/virtual-cot');
+const xlsx = require('../lib/xlsx');
 
 const VALID_MANUAL_STATUSES = new Set(['IN_PROGRESS', 'FINISHER', 'OVER_COT', 'DNF']);
 
@@ -455,6 +456,124 @@ router.get('/events/:id/results', requireEventAccessForResults, (req, res) => {
   }
 
   res.json(data);
+});
+
+// ── GET /api/events/admin/:id/export/xlsx ── (Formatted Excel telemetry report)
+router.get('/events/admin/:id/export/xlsx', requireAdminAuth, (req, res) => {
+  const eventId = Number(req.params.id);
+  const event = db.getEventById.get(eventId);
+  if (!event) {
+    return res.status(404).json({ error: 'Event tidak ditemukan' });
+  }
+
+  const riders = db.getRidersByEvent.all(eventId);
+  const latestRows = db.db.prepare(`
+    SELECT h.rider_id, h.latitude, h.longitude, h.distance_km, h.is_idle, h.recorded_at, agg.max_distance_km
+    FROM position_history h
+    JOIN (
+      SELECT rider_id, MAX(id) AS max_id, MAX(COALESCE(distance_km, 0)) AS max_distance_km
+      FROM position_history
+      WHERE event_id = ?
+      GROUP BY rider_id
+    ) agg ON agg.max_id = h.id
+  `).all(eventId);
+  const latestByRider = new Map(latestRows.map(r => [r.rider_id, r]));
+
+  const wb = new xlsx.Workbook({ creator: 'CycloPon', title: `Laporan Telemetri - ${event.name}` });
+  const cols = [
+    { width: 10 }, // BIB
+    { width: 28 }, // Nama Rider
+    { width: 13 }, // Role
+    { width: 24 }, // Status Terkini
+    { width: 16 }, // Jarak GPS (km)
+    { width: 22 }, // Kontak Terakhir (WIB)
+    { width: 14 }, // Latitude
+    { width: 14 }, // Longitude
+    { width: 46 }  // Tautan Google Maps
+  ];
+  const sheet = wb.addSheet('Laporan Telemetri', {
+    columns: cols,
+    freeze: { row: 4, col: 0 },
+    autoFilter: 'A4:I4',
+    showGridLines: true
+  });
+
+  const thin = { style: 'thin', color: 'FFCBD5E1' };
+  const borderAll = { all: thin };
+  const titleStyle = {
+    font: { bold: true, size: 13, color: 'FFFFFFFF' },
+    fill: 'FF0F172A',
+    align: { horizontal: 'left', vertical: 'center' }
+  };
+  const subStyle = {
+    font: { size: 10, color: 'FF475569' },
+    align: { horizontal: 'left', vertical: 'center' }
+  };
+  const headStyle = {
+    font: { bold: true, size: 10, color: 'FFFFFFFF' },
+    fill: 'FF0F172A',
+    align: { horizontal: 'center', vertical: 'center' },
+    border: borderAll
+  };
+
+  sheet.addRow({ height: 28, cells: [{ value: 'LAPORAN TELEMETRI & RIWAYAT EVENT', style: titleStyle }, ...Array(8).fill({ value: '', style: titleStyle })] });
+  sheet.addRow({ height: 20, cells: [{ value: `${event.name} · ${event.date || '-'} · Diekspor ${xlsx.formatJakartaDateTime(new Date())}`, style: subStyle }] });
+  sheet.addRow({ height: 8, cells: [] });
+  sheet.addRow({
+    height: 24,
+    cells: ['BIB', 'Nama Rider', 'Role', 'Status Terkini', 'Jarak GPS (km)', 'Kontak Terakhir (WIB)', 'Latitude', 'Longitude', 'Tautan Google Maps']
+      .map(h => ({ value: h, style: headStyle }))
+  });
+
+  riders.forEach((rider, idx) => {
+    const pt = latestByRider.get(rider.id) || null;
+    const fill = idx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+    const base = { font: { size: 10, color: 'FF0F172A' }, fill, align: { horizontal: 'left', vertical: 'center' }, border: borderAll };
+    const center = { ...base, align: { horizontal: 'center', vertical: 'center' } };
+    const num = { ...base, align: { horizontal: 'right', vertical: 'center' }, numFmt: '0.0' };
+    const coord = { ...base, align: { horizontal: 'right', vertical: 'center' }, numFmt: '0.00000' };
+
+    let statusText = 'Belum Ada Sinyal';
+    if (pt) {
+      const elapsedSec = Math.max(0, Math.floor((Date.now() - new Date(pt.recorded_at).getTime()) / 1000));
+      if (elapsedSec <= 90) statusText = Number(pt.is_idle) === 1 ? 'Berhenti / Diam' : 'Gowes';
+      else if (elapsedSec <= 300) statusText = `Idle (${Math.round(elapsedSec / 60)}m lalu)`;
+      else statusText = 'Hilang Kontak';
+    }
+
+    const lat = pt ? Number(pt.latitude) : null;
+    const lng = pt ? Number(pt.longitude) : null;
+    const distKm = pt ? Math.round(Number(pt.max_distance_km || pt.distance_km || 0) * 10) / 10 : 0;
+    const mapsUrl = (Number.isFinite(lat) && Number.isFinite(lng)) ? `https://www.google.com/maps?q=${lat},${lng}` : '';
+
+    sheet.addRow({
+      height: 20,
+      cells: [
+        { value: String(rider.bib || ''), style: center },
+        { value: xlsx.sanitizeCellText(rider.name || ''), style: base },
+        { value: xlsx.sanitizeCellText(rider.role || 'rider'), style: center },
+        { value: statusText, style: center },
+        { value: distKm, style: num },
+        { value: pt ? xlsx.formatJakartaDateTime(pt.recorded_at) : '-', style: center },
+        { value: Number.isFinite(lat) ? lat : '', style: Number.isFinite(lat) ? coord : center },
+        { value: Number.isFinite(lng) ? lng : '', style: Number.isFinite(lng) ? coord : center },
+        { value: mapsUrl, style: base }
+      ]
+    });
+  });
+
+  if (typeof sheet.mergeCells === 'function') {
+    sheet.mergeCells(1, 0, 1, 8);
+    sheet.mergeCells(2, 0, 2, 8);
+  }
+
+  const slug = String(event.name || 'event').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'event';
+  const filename = `laporan-telemetri-${slug}-${xlsx.getJakartaDateYmd(new Date())}.xlsx`;
+  const buf = wb.toBuffer();
+
+  res.setHeader('Content-Type', xlsx.XLSX_MIME);
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.status(200).send(buf);
 });
 
 // ── GET /api/events/:id/export/csv ──
