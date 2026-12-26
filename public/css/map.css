@@ -1714,9 +1714,16 @@
 
   .map-sidebar {
     max-height: 48vh;
+    min-height: 0;
     border-left: none;
     border-top: 2px solid #0F172A;
     transition: max-height 0.25s ease, opacity 0.2s ease;
+  }
+
+  .leaderboard {
+    min-height: 0;
+    padding-bottom: max(64px, calc(48px + env(safe-area-inset-bottom, 0px)));
+    -webkit-overflow-scrolling: touch;
   }
 
   .map-sidebar-header {
