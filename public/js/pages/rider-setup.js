@@ -239,8 +239,8 @@ function renderRiderSetup() {
             </div>
           </div>
 
-          <!-- Action 4: Download GPX Route -->
-          <div class="hub-action-card fade-in">
+          <!-- Action 4: Download GPX Route (temporarily hidden) -->
+          <div class="hub-action-card fade-in" style="display:none">
             <div class="hub-action-top">
               <div class="hub-action-header-row">
                 <div class="hub-action-badge earth">
@@ -287,8 +287,8 @@ function renderRiderSetup() {
             </button>
           </div>
 
-          <!-- Action 6: Ride Card -->
-          <div class="hub-action-card fade-in">
+          <!-- Action 6: Ride Card (temporarily hidden) -->
+          <div class="hub-action-card fade-in" style="display:none">
             <div class="hub-action-top">
               <div class="hub-action-header-row">
                 <div class="hub-action-badge">
