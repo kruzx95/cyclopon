@@ -4,6 +4,8 @@
  * Works seamlessly on Windows, Linux, and macOS without PowerShell/WSL quirks.
  */
 
+const fs = require('fs');
+const path = require('path');
 const { spawnSync, spawn } = require('child_process');
 
 const VPS_USER = process.env.VPS_USER || 'ubuntu';
@@ -11,10 +13,42 @@ const VPS_IP   = process.env.VPS_IP   || '43.173.51.161';
 const VPS_PORT = process.env.VPS_PORT || '22';
 const VPS_DIR  = process.env.VPS_DIR  || '/home/ubuntu/cyclopon';
 
+/**
+ * Auto-bump Service Worker CACHE_NAME only when UI files under public/ changed
+ * more recently than public/sw.js so browsers refresh cleanly after deploy
+ * without creating noise commits on backend-only deploys.
+ */
+function maybeBumpSwCache() {
+  const swPath = path.join(__dirname, '..', 'public', 'sw.js');
+  if (!fs.existsSync(swPath)) return;
+
+  const dirtyUi = spawnSync('git', ['status', '--porcelain', '--', 'public/js', 'public/css', 'public/index.html'], { encoding: 'utf8' });
+  const hasDirtyUi = Boolean(dirtyUi.stdout && dirtyUi.stdout.trim());
+
+  const swTimeRes = spawnSync('git', ['log', '-1', '--format=%ct', '--', 'public/sw.js'], { encoding: 'utf8' });
+  const uiTimeRes = spawnSync('git', ['log', '-1', '--format=%ct', '--', 'public/js', 'public/css', 'public/index.html'], { encoding: 'utf8' });
+  const swTime = Number((swTimeRes.stdout || '').trim()) || 0;
+  const uiTime = Number((uiTimeRes.stdout || '').trim()) || 0;
+
+  if (!hasDirtyUi && uiTime <= swTime) return;
+
+  const content = fs.readFileSync(swPath, 'utf8');
+  const match = /const\s+CACHE_NAME\s*=\s*'cyclopon-v(\d+)';/.exec(content);
+  if (!match) return;
+
+  const nextVer = Number(match[1]) + 1;
+  const updated = content.replace(match[0], `const CACHE_NAME = 'cyclopon-v${nextVer}';`);
+  fs.writeFileSync(swPath, updated, 'utf8');
+  console.log(`\x1b[32m✓ Auto-bump Service Worker cache ke cyclopon-v${nextVer}.\x1b[0m`);
+}
+
 console.log('\x1b[36m====================================================\x1b[0m');
 console.log('\x1b[36m🚀 [CycloPon] Automated VPS Deployment\x1b[0m');
 console.log('\x1b[36m====================================================\x1b[0m');
 console.log(`Target Server : \x1b[33m${VPS_USER}@${VPS_IP}:${VPS_DIR}\x1b[0m`);
+
+// Step 0: Auto-bump SW cache if UI assets changed
+maybeBumpSwCache();
 
 // Step 1: Git Status & Auto-commit if any dirty files exist
 console.log('\n\x1b[36m[1/3] Memeriksa status Git lokal...\x1b[0m');
