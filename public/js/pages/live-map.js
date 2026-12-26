@@ -566,7 +566,7 @@ async function renderLiveMap(params) {
       eventFetch(`/api/events/${eventId}/checkpoints`),
       eventFetch(`/api/events/${eventId}/splits`),
       fetch(`/api/events/${eventId}/sponsors`),
-      fetch('/api/events/settings/map').catch(() => null)
+      fetch('/api/events/settings/map', { cache: 'no-store' }).catch(() => null)
     ]);
     if (mapSetRes && mapSetRes.ok) {
       const mapSettings = await mapSetRes.json().catch(() => ({}));
@@ -1509,9 +1509,8 @@ async function renderLiveMap(params) {
   });
 
   // ── Marker cluster group (Peloton pill + Spiderfy at close zoom so packed riders never overlap) ──
-  const clusterGroup = L.markerClusterGroup({
-    maxClusterRadius: clusteringEnabled ? 42 : 1,
-    disableClusteringAtZoom: clusteringEnabled ? undefined : 1,
+  const clusterOptions = {
+    maxClusterRadius: clusteringEnabled ? 48 : 1,
     spiderfyOnMaxZoom: clusteringEnabled,
     spiderfyDistanceMultiplier: 2.6,
     spiderLegPolylineOptions: { weight: 2, color: '#1C3E24', opacity: 0.75, dashArray: '4 4' },
@@ -1555,7 +1554,11 @@ async function renderLiveMap(params) {
         iconAnchor: [0, 0]
       });
     }
-  });
+  };
+  if (!clusteringEnabled) {
+    clusterOptions.disableClusteringAtZoom = 1;
+  }
+  const clusterGroup = L.markerClusterGroup(clusterOptions);
 
   clusterGroup.on('clustermouseover', e => {
     const cluster = e.layer;

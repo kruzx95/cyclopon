@@ -242,6 +242,7 @@ router.get('/', (_req, res) => {
 
 // GET /api/events/settings/map — public map display settings
 router.get('/settings/map', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   try {
     const row = db.getSetting.get('map_clustering_enabled');
     const enabled = row == null ? true : row.value !== '0' && row.value !== 'false';

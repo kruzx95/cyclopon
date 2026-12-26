@@ -248,7 +248,7 @@ async function syncMapClusteringButton() {
     applyMapClusteringButtonState(_mapClusteringEnabledCache);
   }
   try {
-    const res = await fetch('/api/events/settings/map');
+    const res = await fetch('/api/events/settings/map', { cache: 'no-store' });
     if (!res.ok) return;
     const data = await res.json();
     applyMapClusteringButtonState(data.clustering_enabled !== false);
