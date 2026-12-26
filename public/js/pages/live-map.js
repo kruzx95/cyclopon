@@ -1882,8 +1882,8 @@ async function renderLiveMap(params) {
 
     // Riders overtaken by Virtual COT turn muted gray with a DNF badge until they catch back up
     const baseColor = isCotDnf ? '#64748B' : (isOffRoute ? '#EF4444' : (isOffline ? '#94A3B8' : meta.color));
-    const markerOpacity = isCotDnf ? '0.78' : (isOffline ? '0.50' : (isIdle ? '0.85' : '1.0'));
-    const markerFilter = isCotDnf ? 'grayscale(85%)' : (isOffline ? 'grayscale(40%)' : 'none');
+    const markerOpacity = isCotDnf ? '0.88' : (isOffline ? '0.92' : (isIdle ? '0.95' : '1.0'));
+    const markerFilter = isCotDnf ? 'grayscale(65%)' : (isOffline ? 'none' : 'none');
 
     let statusTag = '';
     if (isCotDnf) {
