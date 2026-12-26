@@ -1722,7 +1722,7 @@
 
   .leaderboard {
     min-height: 0;
-    padding-bottom: max(64px, calc(48px + env(safe-area-inset-bottom, 0px)));
+    padding-bottom: max(92px, calc(72px + env(safe-area-inset-bottom, 0px)));
     -webkit-overflow-scrolling: touch;
   }
 
@@ -1830,12 +1830,12 @@
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 860;
+    z-index: 900;
     background: #FFFFFF;
     border-top: 2px solid #0D1117;
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -8px 28px rgba(13, 17, 23, 0.18);
-    padding: 8px 14px max(12px, calc(10px + env(safe-area-inset-bottom, 0px))) 14px;
+    padding: 8px 14px max(34px, calc(24px + env(safe-area-inset-bottom, 0px))) 14px;
     max-height: 62vh;
     overflow-y: auto;
     transform: translateY(105%);
