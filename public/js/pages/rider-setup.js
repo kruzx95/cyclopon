@@ -189,26 +189,29 @@ function renderRiderSetup() {
             </div>
           </div>
 
-          <!-- Action 2: Cockpit HUD -->
+          <!-- Action 2: Check-In QR Checkpoint -->
           <div class="hub-action-card fade-in">
             <div class="hub-action-top">
               <div class="hub-action-header-row">
-                <div class="hub-action-badge sky">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"/>
-                    <polyline points="12 6 12 12 16 14"/>
+                <div class="hub-action-badge emerald">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7"/>
+                    <rect x="14" y="3" width="7" height="7"/>
+                    <rect x="3" y="14" width="7" height="7"/>
+                    <path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h2"/>
                   </svg>
                 </div>
-                <span class="hub-action-tag sky">LAYAR STANG (HANDLEBAR HUD)</span>
+                <span class="hub-action-tag emerald" id="hubCpProgressTag">SELF CHECK-IN</span>
               </div>
-              <div class="hub-action-title">Cockpit HUD</div>
+              <div class="hub-action-title">Scan QR Checkpoint</div>
               <p class="hub-action-desc">
-                Layar speedometer stang sepeda: timer batas Cut-Off Time (COT), peringatan off-route, dan anti-layar mati.
+                Pindai poster QR di setiap pos kontrol (CP) untuk mencatat waktu tiba dan status Cut-Off Time secara mandiri.
               </p>
+              <div class="hub-cp-status-strip" id="hubCpStatusStrip" style="display:none" aria-label="Status check-in pos"></div>
             </div>
-            <a href="/rider/cockpit" data-link class="btn-hub-primary">
-              <span>Buka Layar Kemudi →</span>
-            </a>
+            <button type="button" id="btnOpenHubCpScanner" class="btn-hub-primary" style="min-height:44px;cursor:pointer">
+              Buka Pemindai QR CP
+            </button>
           </div>
 
           <!-- Action 3: Live Map -->
@@ -262,29 +265,26 @@ function renderRiderSetup() {
             </a>
           </div>
 
-          <!-- Action 5: Check-In QR Checkpoint -->
+          <!-- Action 5: Cockpit HUD -->
           <div class="hub-action-card fade-in">
             <div class="hub-action-top">
               <div class="hub-action-header-row">
-                <div class="hub-action-badge emerald">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="3" y="3" width="7" height="7"/>
-                    <rect x="14" y="3" width="7" height="7"/>
-                    <rect x="3" y="14" width="7" height="7"/>
-                    <path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h2"/>
+                <div class="hub-action-badge sky">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <polyline points="12 6 12 12 16 14"/>
                   </svg>
                 </div>
-                <span class="hub-action-tag emerald" id="hubCpProgressTag">SELF CHECK-IN</span>
+                <span class="hub-action-tag sky">LAYAR STANG (HANDLEBAR HUD)</span>
               </div>
-              <div class="hub-action-title">Scan QR Checkpoint</div>
+              <div class="hub-action-title">Cockpit HUD</div>
               <p class="hub-action-desc">
-                Pindai poster QR di setiap pos kontrol (CP) untuk mencatat waktu tiba dan status Cut-Off Time secara mandiri.
+                Layar speedometer stang sepeda: timer batas Cut-Off Time (COT), peringatan off-route, dan anti-layar mati.
               </p>
-              <div class="hub-cp-status-strip" id="hubCpStatusStrip" style="display:none" aria-label="Status check-in pos"></div>
             </div>
-            <button type="button" id="btnOpenHubCpScanner" class="btn-hub-primary" style="min-height:44px;cursor:pointer">
-              Buka Pemindai QR CP
-            </button>
+            <a href="/rider/cockpit" data-link class="btn-hub-primary">
+              <span>Buka Layar Kemudi →</span>
+            </a>
           </div>
 
           <!-- Action 6: Ride Card (temporarily hidden) -->
