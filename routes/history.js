@@ -68,21 +68,23 @@ router.get('/events/:id/positions/latest', requireEventAccessForHistory, (req, r
       ) agg ON agg.max_id = h.id
     `).all(eventId);
 
-    const passedStartRiderIds = new Set();
+    const startMinMs = event.date ? virtualCot.wibToEpochMs(event.date, '00:00') : null;
+    const startBoundaryIso = Number.isFinite(startMinMs)
+      ? new Date(startMinMs).toISOString()
+      : '1970-01-01T00:00:00.000Z';
+
+    const startTimeByRiderId = new Map();
     if (startPoint) {
-      const startMinMs = event.date ? virtualCot.wibToEpochMs(event.date, '00:00') : null;
-      const startBoundaryIso = Number.isFinite(startMinMs)
-        ? new Date(startMinMs).toISOString()
-        : '1970-01-01T00:00:00.000Z';
       const latPad = 0.5 / 111;
       const lonPad = 0.5 / 100;
       const startCandidates = db.db.prepare(`
-        SELECT rider_id, latitude, longitude
+        SELECT rider_id, latitude, longitude, recorded_at
         FROM position_history
         WHERE event_id = ?
           AND recorded_at >= ?
           AND latitude BETWEEN ? AND ?
           AND longitude BETWEEN ? AND ?
+        ORDER BY recorded_at ASC, id ASC
       `).all(
         eventId,
         startBoundaryIso,
@@ -93,9 +95,45 @@ router.get('/events/:id/positions/latest', requireEventAccessForHistory, (req, r
       );
 
       for (const row of startCandidates) {
-        if (passedStartRiderIds.has(row.rider_id)) continue;
+        if (startTimeByRiderId.has(row.rider_id)) continue;
         if (haversineKm(Number(row.latitude), Number(row.longitude), Number(startPoint.lat), Number(startPoint.lon)) <= 0.5) {
-          passedStartRiderIds.add(row.rider_id);
+          startTimeByRiderId.set(row.rider_id, row.recorded_at || startBoundaryIso);
+        }
+      }
+    }
+
+    const finishTimeByRiderId = new Map();
+    if (finishPoint && eventDist > 0) {
+      const minFinishDistKm = eventDist > 1.0 ? (eventDist * 0.5) : (eventDist * 0.35);
+      const latPad = 0.25 / 111;
+      const lonPad = 0.25 / 100;
+      const finishCandidates = db.db.prepare(`
+        SELECT rider_id, latitude, longitude, distance_km, recorded_at
+        FROM position_history
+        WHERE event_id = ?
+          AND recorded_at >= ?
+          AND COALESCE(distance_km, 0) >= ?
+          AND latitude BETWEEN ? AND ?
+          AND longitude BETWEEN ? AND ?
+        ORDER BY recorded_at ASC, id ASC
+      `).all(
+        eventId,
+        startBoundaryIso,
+        minFinishDistKm,
+        Number(finishPoint.lat) - latPad,
+        Number(finishPoint.lat) + latPad,
+        Number(finishPoint.lon) - lonPad,
+        Number(finishPoint.lon) + lonPad
+      );
+
+      for (const row of finishCandidates) {
+        if (finishTimeByRiderId.has(row.rider_id)) continue;
+        if (startPoint) {
+          const startTime = startTimeByRiderId.get(row.rider_id);
+          if (!startTime || (row.recorded_at && row.recorded_at < startTime)) continue;
+        }
+        if (haversineKm(Number(row.latitude), Number(row.longitude), Number(finishPoint.lat), Number(finishPoint.lon)) <= 0.25) {
+          finishTimeByRiderId.set(row.rider_id, row.recorded_at || null);
         }
       }
     }
@@ -104,28 +142,22 @@ router.get('/events/:id/positions/latest', requireEventAccessForHistory, (req, r
 
     const enriched = latestRows.map(row => {
       const maxKm = Number(row.max_distance_km || row.distance_km || 0);
-      const hasPassedStart = startPoint ? passedStartRiderIds.has(row.rider_id) : true;
+      const hasPassedStart = startPoint ? startTimeByRiderId.has(row.rider_id) : true;
+      const hasReachedFinish = (finishPoint && eventDist > 0)
+        ? finishTimeByRiderId.has(row.rider_id)
+        : true;
+      const finishTime = (finishPoint && eventDist > 0)
+        ? (finishTimeByRiderId.get(row.rider_id) || null)
+        : null;
       let isFinished = false;
-
-      const atFinishLine = (() => {
-        if (!finishPoint || eventDist <= 0) return true;
-        const distToFinishKm = haversineKm(
-          Number(row.latitude),
-          Number(row.longitude),
-          Number(finishPoint.lat),
-          Number(finishPoint.lon)
-        );
-        const minFinishDistKm = eventDist > 1.0 ? (eventDist * 0.5) : (eventDist * 0.35);
-        return maxKm >= minFinishDistKm && distToFinishKm <= 0.25;
-      })();
 
       if (totalCps > 0) {
         const clearedCps = splits.filter(s => s.rider_id === row.rider_id && s.verification_status !== 'PENDING_VERIFY').length;
-        if (clearedCps >= totalCps && hasPassedStart && atFinishLine) {
+        if (clearedCps >= totalCps && hasPassedStart && hasReachedFinish) {
           isFinished = true;
         }
       } else if (eventDist > 0 && finishPoint) {
-        if (hasPassedStart && atFinishLine) {
+        if (hasPassedStart && hasReachedFinish) {
           isFinished = true;
         }
       }
@@ -134,7 +166,8 @@ router.get('/events/:id/positions/latest', requireEventAccessForHistory, (req, r
         ...row,
         max_distance_km: maxKm,
         has_passed_start: hasPassedStart,
-        is_finished: isFinished
+        is_finished: isFinished,
+        finish_time: isFinished ? finishTime : null
       };
     });
 

@@ -678,8 +678,7 @@ async function renderLiveMap(params) {
     }
 
     const isZoomedOut = step >= 5;
-    const badgeSize = isZoomedOut ? 29 : 25;
-    const anchor = Math.round(badgeSize / 2);
+    const badgeHeight = isZoomedOut ? 22 : 20;
 
     const bounds = map.getBounds().pad(0.25);
     for (let i = 0; i < kmMilestonesData.length; i++) {
@@ -688,12 +687,19 @@ async function renderLiveMap(params) {
       if (!bounds.contains([item.lat, item.lng])) continue;
 
       const isTriple = item.km >= 100;
+      const digits = String(item.km).length;
+      const badgeWidth = isZoomedOut
+        ? Math.max(28, digits * 9 + 14)
+        : Math.max(24, digits * 8 + 12);
+      const anchorX = Math.round(badgeWidth / 2);
+      const anchorY = Math.round(badgeHeight / 2);
+
       const marker = L.marker([item.lat, item.lng], {
         icon: L.divIcon({
           className: 'km-milestone-marker',
           html: `<div class="km-milestone-badge${isZoomedOut ? ' km-major' : ''}${isTriple ? ' km-3digits' : ''}">${item.km}</div>`,
-          iconSize: [badgeSize, badgeSize],
-          iconAnchor: [anchor, anchor]
+          iconSize: [badgeWidth, badgeHeight],
+          iconAnchor: [anchorX, anchorY]
         }),
         interactive: true,
         zIndexOffset: 350
@@ -701,7 +707,7 @@ async function renderLiveMap(params) {
 
       marker.bindTooltip(`Kilometer ${item.km}`, {
         direction: 'top',
-        offset: [0, -anchor - 1],
+        offset: [0, -anchorY - 2],
         className: 'km-milestone-tooltip'
       });
 
@@ -2270,8 +2276,10 @@ async function renderLiveMap(params) {
     // Never reset to false even if rider turns around and rides back home along the course!
     if (meetsFinishCriteria || telem.isFinished) {
       if (!telem.isFinished) {
-        telem.finishTime = fixTime || new Date().toISOString();
+        telem.finishTime = pos.finish_time || fixTime || new Date().toISOString();
         telem.finishDist = displayKm;
+      } else if (pos.finish_time && (!telem.finishTime || new Date(pos.finish_time).getTime() < new Date(telem.finishTime).getTime())) {
+        telem.finishTime = pos.finish_time;
       }
       telem.isFinished = true;
     }
@@ -5332,6 +5340,7 @@ async function renderLiveMap(params) {
           is_idle: pt.is_idle,
           has_passed_start: !!pt.has_passed_start,
           is_finished: !!pt.is_finished,
+          finish_time: pt.finish_time || null,
           fixTime: pt.recorded_at,
           attributes: {}
         });

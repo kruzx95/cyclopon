@@ -335,6 +335,30 @@ test('Telemetry History Logger & API', async (t) => {
       r1 = latest.find(r => r.rider_id === rider1Id);
       assert.equal(r1.has_passed_start, true);
       assert.equal(r1.is_finished, true);
+      assert.equal(r1.finish_time, '2026-10-20T07:35:00.000Z');
+
+      // 4. Rider rides > 4 km away from finish heading home -> MUST stay finished with original finish_time
+      await fetch(`${baseUrl}/api/events/${eventId}/history`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rider_id: rider1Id,
+          latitude: -6.9600,
+          longitude: 107.6000,
+          speed: 24,
+          distance_km: 6.7,
+          recorded_at: '2026-10-20T07:50:00.000Z'
+        })
+      });
+
+      res = await fetch(`${baseUrl}/api/events/${eventId}/positions/latest`);
+      assert.equal(res.status, 200);
+      latest = await res.json();
+      r1 = latest.find(r => r.rider_id === rider1Id);
+      assert.equal(r1.has_passed_start, true);
+      assert.equal(r1.is_finished, true);
+      assert.equal(r1.finish_time, '2026-10-20T07:35:00.000Z');
+      assert.ok(r1.max_distance_km >= 6.7);
     } finally {
       try { fs.unlinkSync(gpxFile); } catch (_) {}
     }
