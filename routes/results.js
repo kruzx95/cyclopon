@@ -213,8 +213,18 @@ function calculateEventResults(eventId) {
     const startSplit = rSplits.find(s => isStartSplit(s)) || null;
     const lastSplit = rSplits[rSplits.length - 1];
     const finishSplit = isFinishSplit(lastSplit, totalCps, rSplits.length) ? lastSplit : null;
-    const startMs = startSplit ? parseSplitEpochMs(startSplit.arrival_time, event.date) : null;
+    const startMsRaw = startSplit ? parseSplitEpochMs(startSplit.arrival_time, event.date) : null;
     const endMs = finishSplit ? parseSplitEpochMs(finishSplit.arrival_time, event.date) : null;
+    const hStats = historyStatsByRider.get(rider.id);
+    const estDistKm = Math.max(
+      hStats ? Number(hStats.max_distance_km || 0) : 0,
+      Math.max(...rSplits.map(s => Number(s.checkpoint_km) || 0))
+    );
+    // Ignore implausibly short START->FINISH split spans (< 5 min for >= 1 km),
+    // e.g. when a rider forgets to scan START and scans all QR codes at FINISH.
+    const isImplausibleSplitWindow = startMsRaw != null && endMs != null &&
+      endMs >= startMsRaw && estDistKm >= 1.0 && ((endMs - startMsRaw) / 1000) < 300;
+    const startMs = isImplausibleSplitWindow ? null : startMsRaw;
     if (startMs != null || endMs != null) {
       riderWindows.set(rider.id, { startMs, endMs });
     }
