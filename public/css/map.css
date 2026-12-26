@@ -1447,6 +1447,10 @@
 
 /* ── Mobile Placement & Sizing (max-width: 768px) ── */
 @media (max-width: 768px) {
+  .sidebar-filter-pills {
+    display: none !important;
+  }
+
   .map-container .supporter-strip,
   .map-container:not(.elev-open) .supporter-strip,
   .supporter-strip {
