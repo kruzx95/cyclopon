@@ -1605,60 +1605,6 @@ async function renderLiveMap(params) {
 
   map.addLayer(clusterGroup);
 
-  // ── Smart compact BIB-only mode for crowded riders when clustering is OFF ──
-  let compactRefreshTimer = null;
-  function refreshCompactCrowdedMarkers() {
-    if (clusteringEnabled || !map) return;
-    const seen = new Set();
-    const entries = [];
-    Object.values(markerById).forEach(m => {
-      if (!m || seen.has(m) || !m._riderId) return;
-      seen.add(m);
-      const rider = riderById[m._riderId];
-      if (!rider) return;
-      const ll = m.getLatLng && m.getLatLng();
-      if (!ll) return;
-      entries.push({ m, rider, pt: map.latLngToContainerPoint(ll) });
-    });
-
-    const isFocused = (r) => targetRider && String(targetRider.bib).toLowerCase() === String(r.bib).toLowerCase();
-
-    for (let i = 0; i < entries.length; i++) {
-      const a = entries[i];
-      let crowded = false;
-      if (!isFocused(a.rider)) {
-        for (let j = 0; j < entries.length; j++) {
-          if (i === j) continue;
-          const b = entries[j];
-          if (Math.abs(a.pt.x - b.pt.x) < 68 && Math.abs(a.pt.y - b.pt.y) < 46) {
-            crowded = true;
-            break;
-          }
-        }
-      }
-      const telem = telemetryById[a.rider.id] || {};
-      const prog = progressById[a.rider.id] || {};
-      const st = getRiderStatus(prog.lastTime || null, telem.lastIsIdle ?? prog.isIdle);
-      const isCotDnf = cotDnfRiderIds.has(a.rider.id) || (a.rider.traccar_device_id && cotDnfRiderIds.has(a.rider.traccar_device_id));
-      const meta = getRiderMarkerMeta(a.rider || {});
-      const key = `${meta.label}_${meta.color}_${telem.isOffRoute ? 1 : 0}_${st ? `${st.text}_${st.badge || ''}` : ''}_${isCotDnf ? 1 : 0}_${crowded ? 'C' : 'F'}`;
-      if (a.m._iconKey !== key) {
-        a.m.setIcon(createRiderIcon(a.rider, !!telem.isOffRoute, st, isCotDnf, crowded));
-        a.m._iconKey = key;
-      }
-    }
-  }
-
-  function scheduleCompactRefresh() {
-    if (clusteringEnabled) return;
-    clearTimeout(compactRefreshTimer);
-    compactRefreshTimer = setTimeout(refreshCompactCrowdedMarkers, 80);
-  }
-
-  if (!clusteringEnabled) {
-    map.on('zoomend moveend', scheduleCompactRefresh);
-  }
-
   // ── Virtual COT: moving cut-off marker ─────────────────────────
   let cotMarker = null;
   let cotTimer = null;
@@ -1926,43 +1872,15 @@ async function renderLiveMap(params) {
     return { label, color, isRole: false };
   }
 
-  function createRiderIcon(rider, isOffRoute, status = null, isCotDnf = false, isCompact = false) {
+  function createRiderIcon(rider, isOffRoute, status = null, isCotDnf = false) {
     const meta = getRiderMarkerMeta(rider || {});
     const isOffline = status && (status.isSignalLost || status.text === 'Offline' || status.text === 'Blank Spot');
     const isIdle = status && (status.isStopped || status.text === 'Idle' || status.text === 'Diam' || status.text === 'Istirahat / Diam');
 
     // Riders overtaken by Virtual COT turn muted gray with a DNF badge until they catch back up
     const baseColor = isCotDnf ? '#64748B' : (isOffRoute ? '#EF4444' : (isOffline ? '#94A3B8' : meta.color));
-    const markerOpacity = isCotDnf ? '0.82' : (isOffline ? '0.78' : (isIdle ? '0.92' : '1.0'));
-    const markerFilter = isCotDnf ? 'grayscale(85%)' : (isOffline ? 'grayscale(35%)' : 'none');
-
-    // Compact BIB-only dot when multiple riders sit close together (prevents overlapping name/status towers)
-    if (isCompact) {
-      const shortBib = String((rider && rider.bib) || '?').slice(0, 4);
-      let fg = '#FFFFFF';
-      if (baseColor.startsWith('#') && baseColor.length === 7) {
-        const r = parseInt(baseColor.slice(1, 3), 16) || 0;
-        const g = parseInt(baseColor.slice(3, 5), 16) || 0;
-        const b = parseInt(baseColor.slice(5, 7), 16) || 0;
-        if ((r * 299 + g * 587 + b * 114) / 1000 >= 165) fg = '#0D1117';
-      }
-      const statusLabel = isCotDnf ? 'DNF' : (isOffRoute ? 'NYASAR' : ((status && status.badge) || (status && status.text) || ''));
-      const hoverTitle = `${meta.label}${statusLabel ? ` · ${statusLabel}` : ''}`;
-      return L.divIcon({
-        html: `
-          <div title="${escapeHtml(hoverTitle)}" style="
-            min-width:26px;height:26px;padding:0 5px;border-radius:999px;
-            background:${baseColor};color:${fg};
-            border:2px solid rgba(255,255,255,0.95);
-            box-shadow:0 2px 7px rgba(0,0,0,0.38);
-            display:flex;align-items:center;justify-content:center;
-            font-family:var(--font-mono);font-size:10px;font-weight:900;line-height:1;
-            opacity:${markerOpacity};filter:${markerFilter};box-sizing:border-box;
-          ">${escapeHtml(shortBib)}</div>
-        `,
-        className: 'rider-marker-pin rider-marker-compact', iconSize: [26, 26], iconAnchor: [13, 13]
-      });
-    }
+    const markerOpacity = isCotDnf ? '0.78' : (isOffline ? '0.50' : (isIdle ? '0.85' : '1.0'));
+    const markerFilter = isCotDnf ? 'grayscale(85%)' : (isOffline ? 'grayscale(40%)' : 'none');
 
     let statusTag = '';
     if (isCotDnf) {
@@ -2629,9 +2547,6 @@ async function renderLiveMap(params) {
     };
 
     handleTargetRiderFocus(rider, latlng, telem, calc);
-    if (!clusteringEnabled) {
-      scheduleCompactRefresh();
-    }
     if (activeMobileSheetRiderId === canonicalId && isMobileViewport()) {
       renderMobileRiderSheet(canonicalId);
     }
