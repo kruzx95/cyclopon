@@ -1256,3 +1256,44 @@ body.cockpit-active.night-mode #cockpitSosMsgInput {
   color: #E5E7EB;
 }
 
+.cockpit-sos-status {
+  margin: 14px 0;
+  padding: 16px;
+  border: 1px solid #FCA5A5;
+  border-left: 4px solid #B91C1C;
+  border-radius: 14px;
+  background: #FFF7F7;
+  color: #3F1515;
+}
+.cockpit-sos-status[hidden], .cockpit-sos-status [hidden] { display: none !important; }
+.cockpit-sos-status[data-status="RESOLVED"] {
+  border-color: #86CDB0;
+  border-left-color: #047857;
+  background: #F0FDF4;
+  color: #064E3B;
+}
+.sos-status-heading { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+.cockpit-sos-status strong { font-size: 17px; }
+.cockpit-sos-status p { margin: 8px 0; font-size: 13px; line-height: 1.5; }
+.cockpit-sos-status ol { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; list-style: none; margin: 12px 0; }
+.cockpit-sos-status li { border: 1px solid #CBD5E1; border-radius: 8px; padding: 5px 8px; font-size: 11px; color: #475569; }
+.cockpit-sos-status li[data-reached="true"] { background: #FEE2E2; color: #7F1D1D; border-color: #FCA5A5; font-weight: 700; }
+.cockpit-sos-status a, .cockpit-sos-status button {
+  display: inline-block;
+  margin: 6px 6px 0 0;
+  padding: 10px 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  color: inherit;
+  background: transparent;
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.cockpit-sos-status form:not([hidden]) { display: grid; gap: 6px; margin-top: 12px; }
+.cockpit-sos-status input {
+  width: 100%; min-height: 42px; padding: 8px 10px;
+  border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF; color: #0F172A;
+}
+.cockpit-sos-status form button { justify-self: start; }
+

@@ -3441,3 +3441,32 @@ input[type="time"].input {
   }
 }
 
+
+.sos-response-dialog {
+  width: min(440px, calc(100% - 32px));
+  max-height: 90vh;
+  overflow: auto;
+  border: 1px solid #CBD5E1;
+  border-radius: 16px;
+  background: #FFFFFF;
+  color: #0F172A;
+  padding: 22px;
+}
+.sos-response-dialog::backdrop { background: rgba(15, 23, 42, .5); }
+.sos-response-dialog form, .sos-response-dialog label { display: grid; gap: 8px; }
+.sos-response-dialog form { gap: 14px; }
+.sos-response-dialog select, .sos-response-dialog textarea, .sos-response-dialog input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #0F172A;
+  font: inherit;
+}
+.sos-response-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.sos-response-quick button { cursor: pointer; }
+.sos-response-error { color: #B91C1C; }
+.sos-response-status { font-size: 13px; font-weight: 600; }
+.sos-response-history { max-height: 180px; overflow: auto; font-size: 13px; }
+.sos-response-history p { padding: 6px 0; border-bottom: 1px solid #E2E8F0; }

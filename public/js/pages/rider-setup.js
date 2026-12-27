@@ -501,13 +501,12 @@ function renderRiderSetup() {
 
   // ── Logout rider ──
   document.getElementById('btnRiderLogout').addEventListener('click', () => {
-    if (confirm('Keluar dari sesi rider?')) {
-      sessionStorage.removeItem('riderConfig');
-      localStorage.removeItem('riderConfig');
-      sessionStorage.removeItem('posterRiderToken');
-      showToast('Berhasil logout rider.', 'info');
-      Router.navigate('/rider');
-    }
+    sessionStorage.removeItem('riderConfig');
+    localStorage.removeItem('riderConfig');
+    sessionStorage.removeItem('posterRiderToken');
+    sessionStorage.setItem('cycloponRiderLoggedOut', '1');
+    showToast('Berhasil logout rider.', 'info');
+    Router.navigate('/rider');
   });
 
 

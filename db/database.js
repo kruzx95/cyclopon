@@ -408,6 +408,20 @@ try { db.exec("ALTER TABLE ala_ultra_registrations ADD COLUMN partner_data_conse
 try { db.exec("ALTER TABLE riders ADD COLUMN manual_status TEXT;"); } catch (e) {}
 try { db.exec("ALTER TABLE riders ADD COLUMN manual_status_note TEXT;"); } catch (e) {}
 try { db.exec("ALTER TABLE riders ADD COLUMN manual_status_at TEXT;"); } catch (e) {}
+try { db.exec("ALTER TABLE alerts ADD COLUMN response_status TEXT NOT NULL DEFAULT 'SENT';"); } catch (e) {}
+try { db.exec("ALTER TABLE alerts ADD COLUMN response_message TEXT;"); } catch (e) {}
+try { db.exec("ALTER TABLE alerts ADD COLUMN response_at TEXT;"); } catch (e) {}
+try { db.exec("ALTER TABLE alerts ADD COLUMN response_contact TEXT;"); } catch (e) {}
+try { db.exec("ALTER TABLE alerts ADD COLUMN client_request_id TEXT;"); } catch (e) {}
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_alerts_client_request ON alerts(event_id, rider_id, client_request_id) WHERE client_request_id IS NOT NULL');
+db.exec(`CREATE TABLE IF NOT EXISTS alert_responses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  alert_id INTEGER NOT NULL REFERENCES alerts(id) ON DELETE CASCADE,
+  status TEXT NOT NULL,
+  message TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+); CREATE INDEX IF NOT EXISTS idx_alert_responses_alert ON alert_responses(alert_id, id);`);
+try { db.exec("ALTER TABLE alert_responses ADD COLUMN sender TEXT NOT NULL DEFAULT 'PANITIA';"); } catch (e) {}
 
 // Populate tokens for any existing riders and checkpoints that lack tokens
 try {

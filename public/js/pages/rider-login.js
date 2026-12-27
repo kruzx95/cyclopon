@@ -15,17 +15,7 @@ function renderRiderLogin() {
     try {
       const savedConfig = JSON.parse(savedConfigStr);
       if (savedConfig && savedConfig.rider && savedConfig.event) {
-        renderExistingSession(savedConfig);
-        if (typeof verifyStoredRiderSession === 'function') {
-          verifyStoredRiderSession().then((check) => {
-            if (check && !check.ok && window.location.pathname === '/rider') {
-              if (typeof showToast === 'function') {
-                showToast('Sesi rider sebelumnya telah diakhiri oleh panitia.', 'info');
-              }
-              renderLoginForm();
-            }
-          });
-        }
+        Router.navigate('/rider/cockpit');
         return;
       }
     } catch {
@@ -35,78 +25,6 @@ function renderRiderLogin() {
   }
 
   renderLoginForm();
-}
-
-function renderExistingSession(config) {
-  const { rider, event } = config;
-  const app = document.getElementById('app');
-
-  const roleBadge = rider.role === 'sweeper'
-    ? '<span class="badge" style="background:rgba(249,115,22,0.18);color:#C2410C;border:1px solid #F97316">Sweeper</span>'
-    : (rider.role === 'marshall'
-      ? '<span class="badge" style="background:rgba(59,130,246,0.18);color:#1D4ED8;border:1px solid #3B82F6">Marshall</span>'
-      : (rider.role === 'medic'
-        ? '<span class="badge" style="background:rgba(239,68,68,0.18);color:#B91C1C;border:1px solid #EF4444">Medis</span>'
-        : ''));
-
-  app.innerHTML = `
-    <div class="rider-login-wrapper">
-      <div class="rider-login-card fade-in" style="text-align:center">
-        <div class="login-nav-bar" style="margin-bottom:14px">
-          <a href="/" data-link class="login-back-btn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-            <span>Beranda</span>
-          </a>
-          <span class="login-live-pill"><span class="pulse-dot"></span> SESI AKTIF</span>
-        </div>
-        
-        <div style="margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:8px">
-          <img src="/icons/cyclopon-mark.svg" alt="" width="24" height="24" style="display:block;flex-shrink:0">
-          <span style="font-family:'Barlow','Plus Jakarta Sans',system-ui,sans-serif;font-size:24px;font-weight:900;letter-spacing:-0.03em;color:#0D1117">CYCLOPON</span>
-        </div>
-        <h1 class="login-title">Sesi Aktif Ditemukan</h1>
-        <p class="login-subtitle" style="margin-bottom:20px">Anda sudah login pada perangkat ini</p>
-
-        <div style="background:#FFFFFF;border:1.5px solid #0D1117;border-radius:10px;padding:16px 18px;text-align:left;margin-bottom:20px;box-shadow:0 8px 20px rgba(13,17,23,0.06)">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-            <span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;font-weight:800;color:#6B7280;text-transform:uppercase;letter-spacing:0.06em">// EVENT RESMI</span>
-            <span class="badge" style="background:#EEF4EE;border:1px solid #C8DEC9;color:#1C3E24;font-weight:800;font-family:ui-monospace,monospace">${escapeHtml(event.name)}</span>
-          </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-            <span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;font-weight:800;color:#6B7280;text-transform:uppercase;letter-spacing:0.06em">// NAMA PESERTA</span>
-            <strong style="font-size:14px;color:#0D1117;font-weight:800">${escapeHtml(rider.name)} ${roleBadge}</strong>
-          </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px dashed #E5E7EB">
-            <span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;font-weight:800;color:#6B7280;text-transform:uppercase;letter-spacing:0.06em">// NOMOR BIB / PLAT</span>
-            <strong style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:18px;color:#0D1117;font-weight:900">#${escapeHtml(rider.bib)}</strong>
-          </div>
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:10px">
-          <button id="btnContinueHub" class="btn" style="padding:12px;font-size:13px;border-radius:8px;background:#0D1117;color:#FFF;font-weight:800;letter-spacing:0.04em">
-            LANJUTKAN KE RIDER HUB →
-          </button>
-          <button id="btnSwitchAccount" class="btn" style="padding:10px;font-size:12px;border-radius:8px;background:#FFF;border:1.5px solid #E5E7EB;color:#B91C1C;font-weight:800">
-            GANTI AKUN / LOGOUT
-          </button>
-        </div>
-      </div>
-    </div>
-  `;
-
-  document.getElementById('btnContinueHub').addEventListener('click', () => {
-    Router.navigate('/rider/setup');
-  });
-
-  document.getElementById('btnSwitchAccount').addEventListener('click', () => {
-    sessionStorage.removeItem('riderConfig');
-    localStorage.removeItem('riderConfig');
-    sessionStorage.removeItem('posterRiderToken');
-    renderLoginForm();
-  });
 }
 
 async function renderLoginForm() {
@@ -301,6 +219,62 @@ async function renderLoginForm() {
   }
 
   document.getElementById('eventSelect')?.addEventListener('change', syncEventPinVisibility);
+  const eventSelect = document.getElementById('eventSelect');
+  if (eventSelect && displayEvents.length) {
+    const box = eventSelect.closest('.modern-select-box');
+    const dropdown = document.createElement('details');
+    dropdown.className = 'event-inline-dropdown';
+    const summary = document.createElement('summary');
+    summary.id = 'eventDropdownSummary';
+    const selected = document.createElement('span');
+    const chevron = document.createElement('span');
+    chevron.className = 'event-dropdown-chevron';
+    chevron.textContent = '⌄';
+    chevron.setAttribute('aria-hidden', 'true');
+    summary.append(selected, chevron);
+    const list = document.createElement('div');
+    list.className = 'event-dropdown-options';
+    const buttons = Array.from(eventSelect.options, option => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = option.textContent.trim();
+      button.addEventListener('click', () => {
+        eventSelect.value = option.value;
+        eventSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        dropdown.open = false;
+        summary.focus();
+      });
+      list.append(button);
+      return button;
+    });
+    const syncSelection = () => {
+      selected.textContent = eventSelect.selectedOptions[0]?.textContent.trim() || 'Pilih event';
+      buttons.forEach((button, index) => {
+        button.setAttribute('aria-pressed', String(index === eventSelect.selectedIndex));
+      });
+    };
+    dropdown.append(summary, list);
+    box.append(dropdown);
+    eventSelect.hidden = true;
+    box.querySelector('.select-chevron-icon')?.setAttribute('hidden', '');
+    box.classList.add('has-inline-dropdown');
+    const label = document.querySelector('label[for="eventSelect"]');
+    if (label) {
+      label.id = 'eventDropdownLabel';
+      label.removeAttribute('for');
+      selected.id = 'eventDropdownSelection';
+      summary.setAttribute('aria-labelledby', `${label.id} ${selected.id}`);
+    }
+    box.addEventListener('focusout', e => {
+      if (e.relatedTarget && !box.contains(e.relatedTarget)) dropdown.open = false;
+    });
+    eventSelect.addEventListener('change', syncSelection);
+    dropdown.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { dropdown.open = false; summary.focus(); e.preventDefault(); }
+      e.stopPropagation();
+    });
+    syncSelection();
+  }
   syncEventPinVisibility();
 
   function updateDots() {
@@ -379,7 +353,7 @@ async function renderLoginForm() {
         localStorage.setItem('riderConfig', JSON.stringify(data));
         if (eventPin) sessionStorage.setItem('event_pin_' + eventId, eventPin);
         showToast(`Selamat datang, ${data.rider.name}!`, 'success');
-        Router.navigate('/rider/setup');
+        Router.navigate('/rider/cockpit');
       } else {
         errEl.textContent = data.error || 'Login gagal. Periksa nomor BIB dan PIN.';
         pin = '';
@@ -430,6 +404,7 @@ async function renderLoginForm() {
   });
 
   function handleKeyDown(e) {
+    if (e.target?.closest?.('.event-inline-dropdown')) return;
     if (e.target && (e.target.id === 'bibInput' || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) {
       return;
     }

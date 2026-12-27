@@ -176,6 +176,75 @@
   outline: none;
 }
 
+.has-inline-dropdown .modern-select[hidden],
+.has-inline-dropdown .select-chevron-icon[hidden] {
+  display: none;
+}
+
+.event-inline-dropdown {
+  width: 100%;
+  min-width: 0;
+}
+
+.event-inline-dropdown summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid #CBD5E1;
+  border-radius: 12px;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.event-inline-dropdown summary::-webkit-details-marker { display: none; }
+.event-inline-dropdown[open] summary { border-color: #047857; }
+.event-dropdown-chevron { color: #047857; font-size: 20px; line-height: 1; }
+.event-inline-dropdown[open] .event-dropdown-chevron { transform: rotate(180deg); }
+
+.event-dropdown-options {
+  display: grid;
+  gap: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+  margin-top: 6px;
+  padding: 6px;
+  border: 1px solid #DCE5E0;
+  border-radius: 12px;
+  background: #F8FAFC;
+}
+
+.event-dropdown-options button {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #0F172A;
+  text-align: left;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.event-dropdown-options button[aria-pressed="true"] {
+  background: #D1FAE5;
+  color: #064E3B;
+  font-weight: 700;
+}
+
+.event-inline-dropdown :focus-visible {
+  outline: 2px solid #047857;
+  outline-offset: 2px;
+}
+
 /* Styled BIB Input Group */
 .modern-bib-box {
   display: flex;

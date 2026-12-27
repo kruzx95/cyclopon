@@ -88,6 +88,112 @@ async function renderAdminSos() {
   let elapsedTimer = null;
   let unsubscribe = null;
 
+  const responseLabels = {
+    SENT: 'Menunggu konfirmasi', ACKNOWLEDGED: 'Dikonfirmasi',
+    DISPATCHED: 'Bantuan menuju lokasi', RESOLVED: 'Selesai'
+  };
+  const responseDialog = document.createElement('dialog');
+  responseDialog.className = 'sos-response-dialog';
+  responseDialog.innerHTML = `
+    <form>
+      <h2>Respons SOS</h2>
+      <p class="sos-response-rider"></p>
+      <div class="sos-response-history" aria-label="Riwayat percakapan"></div>
+      <label>Status penanganan
+        <select name="status">
+          <option value="ACKNOWLEDGED">Konfirmasi laporan</option>
+          <option value="DISPATCHED">Bantuan menuju lokasi</option>
+          <option value="RESOLVED">Tandai selesai</option>
+        </select>
+      </label>
+      <label>Pesan untuk rider
+        <textarea name="message" maxlength="500" rows="4" placeholder="Tulis informasi penanganan"></textarea>
+      </label>
+      <label>Nomor telepon panitia (opsional)
+        <input name="contact" type="tel" placeholder="+62..." maxlength="16">
+      </label>
+      <div class="sos-response-quick">
+        <button type="button" data-message="Laporan Anda sudah kami terima.">Laporan diterima</button>
+        <button type="button" data-message="Tim bantuan sedang menuju lokasi Anda.">Bantuan dikirim</button>
+        <button type="button" data-message="Mohon hubungi panitia untuk informasi lokasi terbaru.">Minta kontak</button>
+      </div>
+      <p class="sos-response-error" role="alert"></p>
+      <div class="sos-response-quick">
+        <button type="button" data-cancel>Batal</button>
+        <button type="submit" class="btn btn-primary">Kirim respons</button>
+      </div>
+    </form>`;
+  document.body.append(responseDialog);
+  const responseForm = responseDialog.querySelector('form');
+  let responseAlertId = null;
+  responseDialog.addEventListener('click', e => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    if (button.hasAttribute('data-cancel')) responseDialog.close();
+    if (button.dataset.message) responseForm.elements.message.value = button.dataset.message;
+  });
+  activeListEl.addEventListener('click', e => {
+    const button = e.target.closest('[data-response-id]');
+    if (!button) return;
+    const alert = (window.AdminSosMonitor?.activeAlerts || []).find(a => Number(a.id) === Number(button.dataset.responseId));
+    if (!alert) return;
+    responseAlertId = alert.id;
+    responseForm.reset();
+    responseDialog.querySelector('.sos-response-rider').textContent = `BIB #${alert.rider_bib || '-'} · ${alert.rider_name || 'Rider'}`;
+    const current = alert.response_status || 'SENT';
+    const order = ['SENT', 'ACKNOWLEDGED', 'DISPATCHED', 'RESOLVED'];
+    Array.from(responseForm.elements.status.options).forEach(opt => {
+      opt.disabled = order.indexOf(opt.value) < order.indexOf(current);
+    });
+    responseForm.elements.status.value = current === 'SENT' ? 'ACKNOWLEDGED' : current;
+    responseForm.elements.message.value = alert.response_message || '';
+    responseForm.elements.contact.value = alert.response_contact || '';
+    responseDialog.querySelector('.sos-response-error').textContent = '';
+    responseDialog.querySelector('.sos-response-history').textContent = 'Memuat percakapan...';
+    responseDialog.showModal();
+    loadResponseConversation(alert.id);
+  });
+  function loadResponseConversation(requestedId) {
+    const history = responseDialog.querySelector('.sos-response-history');
+    fetch(`/api/alerts/${requestedId}/responses`, { credentials: 'include' })
+      .then(res => { if (!res.ok) throw new Error(); return res.json(); })
+      .then(data => {
+        if (responseAlertId !== requestedId) return;
+        history.replaceChildren();
+        const messages = (data.responses || []).filter(r => r.message);
+        if (!messages.length) history.textContent = 'Belum ada pesan.';
+        messages.forEach(r => {
+          const p = document.createElement('p');
+          p.textContent = `${r.sender === 'RIDER' ? 'Rider' : 'Panitia'}: ${r.message}`;
+          history.append(p);
+        });
+      }).catch(() => { if (responseAlertId === requestedId) history.textContent = 'Percakapan gagal dimuat.'; });
+  }
+  const conversationTimer = setInterval(() => {
+    if (responseDialog.open && responseAlertId != null) loadResponseConversation(responseAlertId);
+  }, 5000);
+  responseForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const submit = responseForm.querySelector('[type="submit"]');
+    const error = responseDialog.querySelector('.sos-response-error');
+    submit.disabled = true;
+    error.textContent = '';
+    try {
+      const res = await fetch(`/api/alerts/${responseAlertId}/response`, {
+        method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: responseForm.elements.status.value, message: responseForm.elements.message.value,
+          contact: responseForm.elements.contact.value })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Respons gagal dikirim.');
+      responseDialog.close();
+      showToast('Respons SOS tersimpan.', 'success');
+      await window.AdminSosMonitor?.poll();
+      await loadHistory();
+    } catch (err) { error.textContent = err.message || 'Periksa koneksi dan coba lagi.'; }
+    finally { submit.disabled = false; }
+  });
+
   // ── Helpers ──────────────────────────────────────────────────────────────
   function parseAlertDate(value) {
     if (!value) return null;
@@ -253,6 +359,7 @@ async function renderAdminSos() {
             </span>
           </div>
           <p class="sos-item-message">${message}</p>
+          <p class="sos-response-status">${escapeHtml(responseLabels[alert.response_status] || responseLabels.SENT)}${alert.response_message ? ` · ${escapeHtml(alert.response_message)}` : ''}</p>
           <div class="sos-item-meta">
             <span>Telp: ${phone}</span>
             <span>GPS: ${escapeHtml(gpsText(alert))}</span>
@@ -261,7 +368,7 @@ async function renderAdminSos() {
             ${wa ? `<a href="${wa}" target="_blank" rel="noopener" class="btn-sos-action wa">Hubungi Rider</a>` : ''}
             ${map ? `<a href="${map}" target="_blank" rel="noopener" class="btn-sos-action map">Live Map</a>` : ''}
             ${gps ? `<a href="${gps}" target="_blank" rel="noopener" class="btn-sos-action gps">Lokasi GPS</a>` : ''}
-            <button type="button" onclick="AdminSosMonitor.resolveAlert(${Number(alert.id)})" class="btn-sos-action resolve">✓ Tandai Selesai</button>
+            <button type="button" data-response-id="${Number(alert.id)}" class="btn-sos-action resolve">Kelola respons</button>
           </div>
         </article>
       `;
@@ -410,6 +517,8 @@ async function renderAdminSos() {
   // ── Cleanup ──────────────────────────────────────────────────────────────
   if (typeof Router !== 'undefined' && typeof Router.onUnmount === 'function') {
     Router.onUnmount(() => {
+      clearInterval(conversationTimer);
+      responseDialog.remove();
       if (unsubscribe) {
         unsubscribe();
         unsubscribe = null;

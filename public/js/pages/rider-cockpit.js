@@ -259,27 +259,24 @@ async function renderRiderCockpit() {
       </div>
 
       <!-- Primary Metrics Grid (4-box High Contrast) -->
+      <section id="cockpitSosStatus" class="cockpit-sos-status" aria-live="polite" hidden>
+        <div class="sos-status-heading">Status SOS</div>
+        <strong id="cockpitSosStatusTitle"></strong>
+        <p id="cockpitSosStatusTime"></p>
+        <ol id="cockpitSosSteps"></ol>
+        <div id="cockpitSosMessages"></div>
+        <form id="cockpitSosReply">
+          <label for="cockpitSosReplyText">Pesan untuk panitia</label>
+          <input id="cockpitSosReplyText" maxlength="500" placeholder="Tambahkan informasi lokasi atau kondisi" required>
+          <button type="submit">Kirim pesan</button>
+          <span id="cockpitSosReplyResult" role="status"></span>
+        </form>
+        <p id="cockpitSosConnection" role="status"></p>
+        <a id="cockpitSosCall" hidden>Hubungi panitia</a>
+        <button id="cockpitSosDismiss" type="button" hidden>Tutup status selesai</button>
+        <button id="cockpitSosAgain" type="button" hidden>Masih butuh bantuan</button>
+      </section>
       <div class="cockpit-grid">
-        <div class="cockpit-stat-box">
-          <div class="cockpit-stat-label">
-            Jarak Tempuh
-          </div>
-          <div class="cockpit-stat-value">
-            <span id="cockpitDistCovered">0.0</span><span class="cockpit-stat-unit">km</span>
-          </div>
-          <div class="cockpit-stat-sub" id="cockpitTotalDistSub">Total Rute: -- km</div>
-        </div>
-
-        <div class="cockpit-stat-box">
-          <div class="cockpit-stat-label">
-            Sisa Jarak
-          </div>
-          <div class="cockpit-stat-value">
-            <span id="cockpitDistRemaining">--</span><span class="cockpit-stat-unit">km</span>
-          </div>
-          <div class="cockpit-stat-sub" id="cockpitProgressPct">Progress: 0%</div>
-        </div>
-
         <div class="cockpit-stat-box">
           <div class="cockpit-stat-label">
             Waktu Bergerak
@@ -392,7 +389,7 @@ async function renderRiderCockpit() {
           <input type="text" id="cockpitSosMsgInput" placeholder="Contoh: Pingsan, sesak napas, lutut berdarah"
                  style="width:100%;padding:10px 12px;background:#FFFFFF;border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-primary);font-size:13px">
           <small style="display:block;margin-top:6px;font-size:10.5px;color:var(--cockpit-muted)">
-            Boleh dikosongkan. Panitia tetap menerima jenis situasi dan lokasi GPS Anda.
+            Boleh dikosongkan. Lokasi GPS terakhir dikirim jika tersedia.
           </small>
         </div>
 
@@ -402,9 +399,109 @@ async function renderRiderCockpit() {
             KIRIM SEKARANG
           </button>
         </div>
+        <p id="cockpitSosSendError" role="alert" style="color:#B91C1C" hidden></p>
       </div>
     </div>
   `;
+
+  const sosPanel = document.getElementById('cockpitSosStatus');
+  const sosConnection = document.getElementById('cockpitSosConnection');
+  const sosLabels = ['Terkirim', 'Dikonfirmasi panitia', 'Bantuan menuju lokasi', 'Selesai'];
+  const sosStates = ['SENT', 'ACKNOWLEDGED', 'DISPATCHED', 'RESOLVED'];
+  let currentSos = null;
+  let lastSosSnapshot = '';
+  let sosPolling = false;
+  let sosDisposed = false;
+  function renderSosStatus(alert, responses = []) {
+    if (sosDisposed || !alert) return;
+    if (currentSos && Number(alert.id) < Number(currentSos.id)) return;
+    const snapshot = JSON.stringify([alert, responses]);
+    if (snapshot === lastSosSnapshot) return;
+    lastSosSnapshot = snapshot;
+    currentSos = alert;
+    const status = alert.resolved ? 'RESOLVED' : (alert.response_status || 'SENT');
+    const index = Math.max(0, sosStates.indexOf(status));
+    if (status === 'RESOLVED' && localStorage.getItem(`sosDismissed_${alert.id}`)) {
+      sosPanel.hidden = true;
+      return;
+    }
+    sosPanel.hidden = false;
+    sosPanel.dataset.status = status;
+    document.getElementById('cockpitSosStatusTitle').textContent = index === 0
+      ? 'Laporan terkirim, menunggu respons panitia' : sosLabels[index];
+    const date = new Date(String(alert.response_at || alert.created_at).replace(' ', 'T') +
+      (String(alert.response_at || alert.created_at).includes('T') ? '' : 'Z'));
+    document.getElementById('cockpitSosStatusTime').textContent = Number.isNaN(date.getTime()) ? '' :
+      `Pembaruan ${date.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB`;
+    const steps = document.getElementById('cockpitSosSteps');
+    steps.replaceChildren();
+    sosLabels.forEach((label, i) => {
+      const li = document.createElement('li');
+      li.textContent = label;
+      li.dataset.reached = String(i === 0 || i === index || responses.some(r => r.status === sosStates[i]));
+      steps.append(li);
+    });
+    const messages = document.getElementById('cockpitSosMessages');
+    messages.replaceChildren();
+    const notes = responses.filter(r => r.message).slice(-5);
+    if (!notes.length && alert.response_message) notes.push({ message: alert.response_message });
+    notes.forEach(note => {
+      const p = document.createElement('p');
+      p.textContent = `${note.sender === 'RIDER' ? 'Anda' : 'Panitia'}: ${note.message}`;
+      messages.append(p);
+    });
+    const call = document.getElementById('cockpitSosCall');
+    const contact = String(alert.response_contact || '');
+    call.hidden = !/^\+?[0-9]{8,15}$/.test(contact);
+    if (!call.hidden) call.href = `tel:${contact}`;
+    document.getElementById('cockpitSosDismiss').hidden = status !== 'RESOLVED';
+    document.getElementById('cockpitSosAgain').hidden = status !== 'RESOLVED';
+    document.getElementById('cockpitSosReply').hidden = status === 'RESOLVED';
+  }
+  async function pollSosStatus() {
+    if (sosPolling || sosDisposed || !rider.token) return;
+    sosPolling = true;
+    try {
+      const res = await fetch(`/api/events/${event.id}/sos/status`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rider_id: rider.id, token: rider.token, session_version: event.rider_session_version ?? 1 })
+      });
+      if (!res.ok) throw new Error('Status tidak tersedia');
+      const data = await res.json();
+      if (data.alert) renderSosStatus(data.alert, data.responses || []);
+      sosConnection.textContent = '';
+    } catch {
+      if (currentSos && !sosDisposed) sosConnection.textContent = 'Status belum dapat diperbarui. Periksa koneksi Anda.';
+    } finally { sosPolling = false; }
+  }
+  document.getElementById('cockpitSosDismiss').addEventListener('click', () => {
+    if (currentSos) localStorage.setItem(`sosDismissed_${currentSos.id}`, '1');
+    sosPanel.hidden = true;
+  });
+  document.getElementById('cockpitSosReply').addEventListener('submit', async e => {
+    e.preventDefault();
+    const input = document.getElementById('cockpitSosReplyText');
+    const result = document.getElementById('cockpitSosReplyResult');
+    const button = e.currentTarget.querySelector('button');
+    if (!currentSos || !input.value.trim()) return;
+    button.disabled = true;
+    try {
+      const res = await fetch(`/api/events/${event.id}/sos/reply`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rider_id: rider.id, token: rider.token, session_version: event.rider_session_version ?? 1,
+          alert_id: currentSos.id, message: input.value.trim() })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Pesan gagal dikirim.');
+      input.value = '';
+      result.textContent = 'Pesan terkirim.';
+      pollSosStatus();
+    } catch (err) { result.textContent = err.message || 'Periksa koneksi.'; }
+    finally { button.disabled = false; }
+  });
+  const sosStatusTimer = setInterval(pollSosStatus, 5000);
+  Router.onUnmount(() => { sosDisposed = true; clearInterval(sosStatusTimer); });
+  pollSosStatus();
 
   // ── State Variables ──
   let routeCoords = [];
@@ -622,7 +719,6 @@ async function renderRiderCockpit() {
     }
   }
 
-  document.getElementById('cockpitTotalDistSub').textContent = totalKm ? `Total Rute: ${totalKm} km` : 'Rute belum diunggah';
   const climbSumInit = document.getElementById('cockpitClimbSummarySub');
   if (climbSumInit) climbSumInit.textContent = routeClimbs.length ? `${routeClimbs.length} Tanjakan Terdeteksi` : 'Tidak ada data tanjakan';
 
@@ -691,12 +787,6 @@ async function renderRiderCockpit() {
     coveredKm = offRouteInfo.isOffRoute
       ? Math.max(nearest.distanceKm, Math.round((totalGroundKm || nearest.distanceKm) * 10) / 10)
       : nearest.distanceKm;
-    const remainingKm = Math.max(0, Math.round((totalKm - nearest.distanceKm) * 10) / 10);
-    const progressPct = nearest.progressPct;
-
-    document.getElementById('cockpitDistCovered').textContent = coveredKm.toFixed(1);
-    document.getElementById('cockpitDistRemaining').textContent = remainingKm.toFixed(1);
-    document.getElementById('cockpitProgressPct').textContent = `Progress: ${progressPct}%`;
     document.getElementById('cockpitGpsStatus').textContent = 'GPS Terhubung';
     document.getElementById('cockpitCoordsSub').textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
 
@@ -1197,16 +1287,16 @@ async function renderRiderCockpit() {
   const btnCockpitLogout = document.getElementById('btnCockpitLogout');
   if (btnCockpitLogout) {
     btnCockpitLogout.addEventListener('click', () => {
-      if (confirm('Keluar dari Cockpit HUD dan kembali ke login?')) {
-        if (window.GpsKeeper && GpsKeeper.isActive()) {
-          GpsKeeper.stop();
-        }
-        teardownRiderCockpit();
-        sessionStorage.removeItem('riderConfig');
-        localStorage.removeItem('riderConfig');
-        if (window.showToast) showToast('Berhasil keluar dari Cockpit.', 'info');
-        Router.navigate('/rider');
+      if (window.GpsKeeper && GpsKeeper.isActive()) {
+        GpsKeeper.stop();
       }
+      teardownRiderCockpit();
+      sessionStorage.removeItem('riderConfig');
+      localStorage.removeItem('riderConfig');
+      sessionStorage.removeItem('posterRiderToken');
+      sessionStorage.setItem('cycloponRiderLoggedOut', '1');
+      if (window.showToast) showToast('Berhasil keluar dari Cockpit.', 'info');
+      Router.navigate('/rider');
     });
   }
 
@@ -1216,9 +1306,11 @@ async function renderRiderCockpit() {
   const btnCloseSos = document.getElementById('btnCloseCockpitSos');
   const btnCancelSos = document.getElementById('btnCancelCockpitSos');
   const btnConfirmSos = document.getElementById('btnConfirmCockpitSos');
+  document.getElementById('cockpitSosAgain').addEventListener('click', () => btnOpenSos.click());
   let selectedSosType = 'MEDICAL';
 
   btnOpenSos.addEventListener('click', () => {
+    document.getElementById('cockpitSosSendError').hidden = true;
     sosModal.style.display = 'flex';
   });
 
@@ -1246,15 +1338,24 @@ async function renderRiderCockpit() {
   );
 
   btnConfirmSos.addEventListener('click', async () => {
+    const sendError = document.getElementById('cockpitSosSendError');
+    sendError.hidden = true;
     const note = document.getElementById('cockpitSosMsgInput').value.trim();
     btnConfirmSos.disabled = true;
     btnConfirmSos.textContent = 'MENGIRIM...';
 
+    const requestKey = `pendingSosRequest_${event.id}_${rider.id}`;
+    let requestId = sessionStorage.getItem(requestKey);
+    if (!requestId) {
+      requestId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+      sessionStorage.setItem(requestKey, requestId);
+    }
     const payload = {
       rider_id: rider.id,
+      client_request_id: requestId,
       type: selectedSosType,
-      lat: currentLat || (routeCoords[0] ? routeCoords[0][0] : null),
-      lng: currentLng || (routeCoords[0] ? routeCoords[0][1] : null),
+      lat: currentLat,
+      lng: currentLng,
       message: note
     };
 
@@ -1270,15 +1371,21 @@ async function renderRiderCockpit() {
       });
 
       if (res.ok) {
+        const result = await res.json();
+        sessionStorage.removeItem(requestKey);
+        if (result.alert) renderSosStatus(result.alert);
         const sentLabel = sosTypeLabel(selectedSosType);
         showToast(`SOS terkirim: ${sentLabel}${note ? ` — ${note}` : ''}`, 'success');
         closeSos();
       } else {
         const errJson = await res.json().catch(() => ({}));
-        showToast(errJson.error || 'Gagal mengirim SOS. Coba lagi atau hubungi panitia.', 'error');
+        sendError.textContent = errJson.error || 'SOS gagal dikirim. Coba lagi atau hubungi panitia.';
+        sendError.hidden = false;
       }
     } catch (err) {
-      showToast('Koneksi terputus saat kirim SOS.', 'error');
+      sendError.textContent = 'Pengiriman SOS belum terkonfirmasi. Periksa koneksi dan hubungi panitia melalui telepon jika mendesak.';
+      sendError.hidden = false;
+      pollSosStatus();
     } finally {
       btnConfirmSos.disabled = false;
       btnConfirmSos.textContent = 'KIRIM SEKARANG';

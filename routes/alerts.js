@@ -1,7 +1,7 @@
 const express = require('express');
 const router  = express.Router();
 const db      = require('../db/database');
-const { requireAdminAuth } = require('../lib/admin-auth');
+const { requireAdminAuth, safeStringCompare } = require('../lib/admin-auth');
 const { requireEventAccess, isAccessPinRequired, getClientIp } = require('../lib/event-access');
 
 const requireEventAccessForAlerts = requireEventAccess();
@@ -76,6 +76,92 @@ function normalizeAlertMessage(type, message) {
   return raw.slice(0, 1000);
 }
 
+const responseStatuses = ['SENT', 'ACKNOWLEDGED', 'DISPATCHED', 'RESOLVED'];
+
+function publicAlert(alert) {
+  if (!alert) return alert;
+  const { response_message, response_contact, response_at, client_request_id, ...visible } = alert;
+  return visible;
+}
+
+const saveResponse = db.db.transaction((id, status, message, contact = null) => {
+  db.db.prepare(`UPDATE alerts SET response_status = ?, response_message = ?,
+    response_at = datetime('now'), response_contact = COALESCE(?, response_contact), resolved = ? WHERE id = ?`)
+    .run(status, message, contact, status === 'RESOLVED' ? 1 : 0, id);
+  db.db.prepare('INSERT INTO alert_responses (alert_id, status, message) VALUES (?, ?, ?)')
+    .run(id, status, message || '');
+  return db.getAlertById.get(id);
+});
+
+function authenticatedSosRider(req) {
+  const eventId = Number(req.params.id);
+  const { rider_id, token, session_version } = req.body || {};
+  const rider = db.getRiderById.get(Number(rider_id));
+  const event = db.getEventById.get(eventId);
+  if (!rider || !event || Number(rider.event_id) !== eventId || !rider.token ||
+      typeof token !== 'string' || !safeStringCompare(token, String(rider.token)) ||
+      Number(session_version ?? 1) !== Number(event.rider_session_version || 1)) {
+    return null;
+  }
+  return rider;
+}
+
+router.post('/events/:id/sos/status', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const eventId = Number(req.params.id);
+  const rider = authenticatedSosRider(req);
+  if (!rider) return res.status(401).json({ error: 'Sesi rider tidak valid. Silakan login kembali.' });
+  const alert = db.db.prepare('SELECT * FROM alerts WHERE event_id = ? AND rider_id = ? ORDER BY id DESC LIMIT 1')
+    .get(eventId, rider.id);
+  if (!alert) return res.json({ alert: null, responses: [] });
+  const responses = db.db.prepare('SELECT status, message, sender, created_at FROM alert_responses WHERE alert_id = ? ORDER BY id DESC LIMIT 50')
+    .all(alert.id).reverse();
+  if (alert.resolved) alert.response_status = 'RESOLVED';
+  return res.json({ alert, responses });
+});
+
+router.post('/events/:id/sos/reply', sosRateLimiter, (req, res) => {
+  const rider = authenticatedSosRider(req);
+  if (!rider) return res.status(401).json({ error: 'Sesi rider tidak valid.' });
+  const message = typeof req.body.message === 'string' ? req.body.message.trim() : '';
+  const alert = db.getAlertById.get(Number(req.body.alert_id));
+  if (!alert || Number(alert.event_id) !== Number(req.params.id) || Number(alert.rider_id) !== Number(rider.id)) {
+    return res.status(404).json({ error: 'SOS tidak ditemukan.' });
+  }
+  if (alert.resolved) return res.status(409).json({ error: 'SOS sudah selesai. Kirim SOS baru jika masih perlu bantuan.' });
+  if (!message || message.length > 500) return res.status(400).json({ error: 'Pesan maksimal 500 karakter.' });
+  db.db.prepare("INSERT INTO alert_responses (alert_id, status, message, sender) VALUES (?, ?, ?, 'RIDER')")
+    .run(alert.id, alert.response_status || 'SENT', message);
+  return res.json({ success: true });
+});
+
+router.get('/alerts/:id/responses', requireAdminAuth, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const rows = db.db.prepare('SELECT status, message, sender, created_at FROM alert_responses WHERE alert_id = ? ORDER BY id DESC LIMIT 50')
+    .all(Number(req.params.id)).reverse();
+  return res.json({ responses: rows });
+});
+
+router.put('/alerts/:id/response', requireAdminAuth, (req, res) => {
+  const id = Number(req.params.id);
+  const { status } = req.body || {};
+  const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+  const contact = typeof req.body?.contact === 'string' ? req.body.contact.trim() : '';
+  const alert = db.getAlertById.get(id);
+  if (!alert) return res.status(404).json({ error: 'SOS tidak ditemukan.' });
+  if (!responseStatuses.slice(1).includes(status) || message.length > 500 ||
+      (contact && !/^\+?[0-9]{8,15}$/.test(contact))) {
+    return res.status(400).json({ error: 'Status atau pesan tidak valid.' });
+  }
+  const current = alert.resolved ? 'RESOLVED' : (alert.response_status || 'SENT');
+  if (current === 'RESOLVED' || responseStatuses.indexOf(status) < responseStatuses.indexOf(current)) {
+    return res.status(409).json({ error: 'Status SOS sudah berubah. Muat ulang laporan.' });
+  }
+  const updated = saveResponse(id, status, message, contact || null);
+  invalidateAlertsCache(alert.event_id);
+  return res.json({ success: true, alert: updated });
+});
+
 // POST /api/events/:id/alerts — create a new alert (SOS, crash, etc.)
 router.post('/events/:id/alerts', sosRateLimiter, requireEventAccessForAlerts, (req, res) => {
   const event_id = Number(req.params.id);
@@ -115,14 +201,26 @@ router.post('/events/:id/alerts', sosRateLimiter, requireEventAccessForAlerts, (
   }
 
   try {
-    const result = db.createAlert.run({
+    const requestId = typeof req.body.client_request_id === 'string' && /^[a-zA-Z0-9-]{12,80}$/.test(req.body.client_request_id)
+      ? req.body.client_request_id : null;
+    if (requestId && validRiderId) {
+      const existing = db.db.prepare('SELECT * FROM alerts WHERE event_id = ? AND rider_id = ? AND client_request_id = ?')
+        .get(event_id, validRiderId, requestId);
+      if (existing) return res.status(200).json({ success: true, alert: publicAlert(existing) });
+    }
+    const values = {
       event_id,
       rider_id:  validRiderId,
       type,
       latitude:  latitude != null ? Number(latitude) : null,
       longitude: longitude != null ? Number(longitude) : null,
       message:   message || ''
-    });
+    };
+    const result = requestId && validRiderId
+      ? db.db.prepare(`INSERT INTO alerts (event_id, rider_id, type, latitude, longitude, message, client_request_id)
+          VALUES (@event_id, @rider_id, @type, @latitude, @longitude, @message, @request_id)`)
+          .run({ ...values, request_id: requestId })
+      : db.createAlert.run(values);
 
     const created = db.getAlertById.get(result.lastInsertRowid);
     invalidateAlertsCache(event_id);
@@ -132,7 +230,7 @@ router.post('/events/:id/alerts', sosRateLimiter, requireEventAccessForAlerts, (
     if (typeof wsBroadcastFn === 'function') {
       try {
         const fullAlert = {
-          ...created,
+          ...publicAlert(created),
           rider_bib:   existingRider?.bib,
           rider_name:  existingRider?.name,
           rider_phone: existingRider?.phone,
@@ -165,7 +263,7 @@ router.get('/events/:id/alerts', requireEventAccessForAlerts, (req, res) => {
       }
       return res.json(cached.data);
     }
-    const alerts = db.getActiveAlertsByEvent.all(event_id);
+    const alerts = db.getActiveAlertsByEvent.all(event_id).map(publicAlert);
     activeAlertsCache.set(event_id, { timestamp: now, data: alerts });
     if (!isAccessPinRequired(req.event)) {
       res.set('Cache-Control', 'public, max-age=3, stale-while-revalidate=10');
@@ -173,7 +271,7 @@ router.get('/events/:id/alerts', requireEventAccessForAlerts, (req, res) => {
     return res.json(alerts);
   }
 
-  const alerts = db.getAlertsByEvent.all(event_id);
+  const alerts = db.getAlertsByEvent.all(event_id).map(publicAlert);
   res.json(alerts);
 });
 
@@ -202,8 +300,9 @@ router.get('/admin/alerts/history', requireAdminAuth, (req, res) => {
 // PUT /api/alerts/:id/resolve — resolve an alert (admin only)
 router.put('/alerts/:id/resolve', requireAdminAuth, (req, res) => {
   const id = Number(req.params.id);
-  db.resolveAlert.run(id);
-  const updated = db.getAlertById.get(id);
+  const existing = db.getAlertById.get(id);
+  if (!existing) return res.status(404).json({ error: 'SOS tidak ditemukan.' });
+  const updated = existing.resolved ? existing : saveResponse(id, 'RESOLVED', '');
   if (updated && updated.event_id != null) invalidateAlertsCache(updated.event_id);
   else invalidateAlertsCache();
   res.json({ success: true, alert: updated });
@@ -213,7 +312,7 @@ router.put('/alerts/:id/resolve', requireAdminAuth, (req, res) => {
       wsBroadcastFn(JSON.stringify({
         type: 'alert_resolved',
         alert_id: id,
-        alert: updated
+        alert: publicAlert(updated)
       }), updated.event_id);
     } catch (wsErr) {
       console.warn('[Alerts] Gagal broadcast WebSocket resolve SOS:', wsErr.message);
