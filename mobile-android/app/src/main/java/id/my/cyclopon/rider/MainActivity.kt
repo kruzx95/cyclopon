@@ -846,7 +846,16 @@ class MainActivity : AppCompatActivity() {
         val script = """
             (function() {
                 try {
-                    return sessionStorage.getItem('riderConfig') || localStorage.getItem('riderConfig') || '';
+                    const config = sessionStorage.getItem('riderConfig') || localStorage.getItem('riderConfig');
+                    if (config) {
+                        sessionStorage.removeItem('cycloponRiderLoggedOut');
+                        return config;
+                    }
+                    if (sessionStorage.getItem('cycloponRiderLoggedOut') === '1') {
+                        sessionStorage.removeItem('cycloponRiderLoggedOut');
+                        return '__cyclopon_logout__';
+                    }
+                    return '';
                 } catch (e) {
                     return '';
                 }
@@ -861,6 +870,15 @@ class MainActivity : AppCompatActivity() {
             try {
                 // evaluateJavascript returns a JSON-encoded string literal
                 val unquoted = org.json.JSONTokener(raw).nextValue() as? String ?: return@evaluateJavascript
+                if (unquoted == "__cyclopon_logout__") {
+                    if (TrackingPrefs.isTracking(this)) {
+                        TrackingService.stop(this)
+                        TrackingPrefs.setTracking(this, false)
+                    }
+                    TrackingPrefs.clearRiderIfNotTracking(this)
+                    updateStatusBar()
+                    return@evaluateJavascript
+                }
                 if (unquoted.isBlank()) {
                     TrackingPrefs.clearRiderIfNotTracking(this)
                     return@evaluateJavascript
@@ -947,7 +965,7 @@ class MainActivity : AppCompatActivity() {
             tvStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.cp_on_primary_container))
             statusPill.setCardBackgroundColor(ContextCompat.getColor(this, R.color.cp_primary_container))
             tvStatusBadge.text = "AKTIF"
-            tvRiderStatus.setTextColor(ContextCompat.getColor(this, R.color.cp_on_dark))
+            tvRiderStatus.setTextColor(ContextCompat.getColor(this, R.color.cp_on_surface))
             tvRiderStatus.text = if (bib.isNotBlank()) {
                 "BIB #$bib" + (if (riderName.isNotBlank()) " · $riderName" else "")
             } else {
@@ -971,7 +989,7 @@ class MainActivity : AppCompatActivity() {
             tvStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.cp_on_secondary_container))
             statusPill.setCardBackgroundColor(ContextCompat.getColor(this, R.color.cp_secondary_container))
             tvStatusBadge.text = "SIAGA"
-            tvRiderStatus.setTextColor(ContextCompat.getColor(this, R.color.cp_on_dark))
+            tvRiderStatus.setTextColor(ContextCompat.getColor(this, R.color.cp_on_surface))
             if (bib.isNotBlank()) {
                 tvRiderStatus.text = "BIB #$bib" + (if (riderName.isNotBlank()) " · $riderName" else "")
                 tvGpsMeta.text = if (eventName.isNotBlank()) {

@@ -22,9 +22,30 @@
             android:background="@color/cp_surface"
             app:contentInsetStart="16dp"
             app:contentInsetEnd="12dp"
-            app:title="CYCLOPON"
-            app:titleTextAppearance="@style/TextAppearance.CycloPon.Wordmark"
-            app:titleTextColor="@color/cp_on_surface">
+            app:title="">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start|center_vertical"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:src="@drawable/ic_cyclopon_mark_light"
+                    android:importantForAccessibility="no"
+                    android:contentDescription="@null" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:text="CYCLOPON"
+                    android:textAppearance="@style/TextAppearance.CycloPon.Wordmark"
+                    android:textColor="@color/cp_on_surface" />
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -119,8 +140,8 @@
                     style="@style/Widget.CycloPon.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:cardBackgroundColor="@color/cp_dark"
-                    app:cardCornerRadius="22dp"
+                    app:cardBackgroundColor="@color/cp_rider_surface"
+                    app:cardCornerRadius="20dp"
                     app:strokeWidth="0dp">
 
                     <LinearLayout
@@ -148,8 +169,8 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:letterSpacing="0.14"
-                                android:text="RIDER"
-                                android:textColor="@color/cp_on_dark_variant"
+                                android:text="Identitas rider"
+                                android:textColor="@color/cp_on_surface_variant"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -162,7 +183,7 @@
                             android:letterSpacing="-0.02"
                             android:text="Belum Login Rider"
                             android:textAppearance="@style/TextAppearance.CycloPon.HeroName"
-                            android:textColor="@color/cp_on_dark"
+                            android:textColor="@color/cp_on_surface"
                             android:maxLines="2"
                             android:ellipsize="end" />
 
@@ -173,7 +194,7 @@
                             android:layout_marginTop="6dp"
                             android:text="Masuk menggunakan BIB &amp; PIN untuk mengaktifkan pelacakan GPS."
                             android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-                            android:textColor="@color/cp_on_dark_variant"
+                            android:textColor="@color/cp_on_surface_variant"
                             android:lineSpacingExtra="3dp" />
 
                         <com.google.android.material.button.MaterialButton
@@ -187,13 +208,13 @@
                             android:minWidth="0dp"
                             android:letterSpacing="0.08"
                             android:text="Masuk sebagai Rider"
-                            android:textAllCaps="true"
-                            android:textColor="@color/cp_on_dark"
+                            android:textAllCaps="false"
+                            android:textColor="@color/cp_on_surface"
                             android:textSize="10.5sp"
                             android:textStyle="bold"
                             app:backgroundTint="@android:color/transparent"
                             app:cornerRadius="12dp"
-                            app:strokeColor="#334155"
+                            app:strokeColor="@color/cp_rider_outline"
                             app:strokeWidth="1dp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -208,7 +229,7 @@
                     android:insetBottom="0dp"
                     android:letterSpacing="0.04"
                     android:text="Mulai GPS"
-                    android:textAllCaps="true"
+                    android:textAllCaps="false"
                     android:textSize="15sp"
                     android:textStyle="bold"
                     android:textColor="@color/cp_on_primary"
@@ -252,8 +273,8 @@
                     style="@style/Widget.CycloPon.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:cardBackgroundColor="@color/cp_dark"
-                    app:cardCornerRadius="22dp"
+                    app:cardBackgroundColor="@color/cp_surface_container_low"
+                    app:cardCornerRadius="20dp"
                     app:strokeWidth="0dp">
 
                     <LinearLayout
@@ -282,7 +303,7 @@
                                     android:layout_height="wrap_content"
                                     android:text="TERKIRIM"
                                     android:textAppearance="@style/TextAppearance.CycloPon.ScoreLabel"
-                                    android:textColor="@color/cp_on_dark_variant" />
+                                    android:textColor="@color/cp_on_surface_variant" />
 
                                 <TextView
                                     android:id="@+id/tvMetricSent"
@@ -291,13 +312,13 @@
                                     android:layout_marginTop="4dp"
                                     android:text="0"
                                     android:textAppearance="@style/TextAppearance.CycloPon.MetricValue"
-                                    android:textColor="@color/cp_on_dark" />
+                                    android:textColor="@color/cp_on_surface" />
                             </LinearLayout>
 
                             <View
                                 android:layout_width="1dp"
                                 android:layout_height="match_parent"
-                                android:background="@color/cp_dark_divider" />
+                                android:background="@color/cp_outline_variant" />
 
                             <LinearLayout
                                 android:layout_width="0dp"
@@ -314,7 +335,7 @@
                                     android:layout_height="wrap_content"
                                     android:text="ANTRE OFFLINE"
                                     android:textAppearance="@style/TextAppearance.CycloPon.ScoreLabel"
-                                    android:textColor="@color/cp_on_dark_variant" />
+                                    android:textColor="@color/cp_on_surface_variant" />
 
                                 <TextView
                                     android:id="@+id/tvMetricQueued"
@@ -323,7 +344,7 @@
                                     android:layout_marginTop="4dp"
                                     android:text="0"
                                     android:textAppearance="@style/TextAppearance.CycloPon.MetricValue"
-                                    android:textColor="@color/cp_on_dark" />
+                                    android:textColor="@color/cp_on_surface" />
                             </LinearLayout>
                         </LinearLayout>
 
@@ -332,7 +353,7 @@
                             android:layout_height="1dp"
                             android:layout_marginStart="16dp"
                             android:layout_marginEnd="16dp"
-                            android:background="@color/cp_dark_divider" />
+                            android:background="@color/cp_outline_variant" />
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -355,7 +376,7 @@
                                     android:layout_height="wrap_content"
                                     android:text="FIX TERAKHIR"
                                     android:textAppearance="@style/TextAppearance.CycloPon.ScoreLabel"
-                                    android:textColor="@color/cp_on_dark_variant" />
+                                    android:textColor="@color/cp_on_surface_variant" />
 
                                 <TextView
                                     android:id="@+id/tvMetricLastFix"
@@ -364,7 +385,7 @@
                                     android:layout_marginTop="4dp"
                                     android:text="-"
                                     android:textAppearance="@style/TextAppearance.CycloPon.MetricValueSmall"
-                                    android:textColor="@color/cp_on_dark"
+                                    android:textColor="@color/cp_on_surface"
                                     android:maxLines="1"
                                     android:ellipsize="end" />
                             </LinearLayout>
@@ -372,7 +393,7 @@
                             <View
                                 android:layout_width="1dp"
                                 android:layout_height="match_parent"
-                                android:background="@color/cp_dark_divider" />
+                                android:background="@color/cp_outline_variant" />
 
                             <LinearLayout
                                 android:layout_width="0dp"
@@ -389,7 +410,7 @@
                                     android:layout_height="wrap_content"
                                     android:text="MODE GPS"
                                     android:textAppearance="@style/TextAppearance.CycloPon.ScoreLabel"
-                                    android:textColor="@color/cp_on_dark_variant" />
+                                    android:textColor="@color/cp_on_surface_variant" />
 
                                 <TextView
                                     android:id="@+id/tvMetricMode"
@@ -398,7 +419,7 @@
                                     android:layout_marginTop="4dp"
                                     android:text="Siaga"
                                     android:textAppearance="@style/TextAppearance.CycloPon.MetricValueSmall"
-                                    android:textColor="@color/cp_on_dark"
+                                    android:textColor="@color/cp_on_surface"
                                     android:maxLines="1"
                                     android:ellipsize="end" />
                             </LinearLayout>
@@ -409,7 +430,7 @@
                             android:layout_height="1dp"
                             android:layout_marginStart="16dp"
                             android:layout_marginEnd="16dp"
-                            android:background="@color/cp_dark_divider" />
+                            android:background="@color/cp_outline_variant" />
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -432,7 +453,7 @@
                                     android:layout_height="wrap_content"
                                     android:text="AKURASI GPS"
                                     android:textAppearance="@style/TextAppearance.CycloPon.ScoreLabel"
-                                    android:textColor="@color/cp_on_dark_variant" />
+                                    android:textColor="@color/cp_on_surface_variant" />
 
                                 <TextView
                                     android:id="@+id/tvMetricAccuracy"
@@ -441,7 +462,7 @@
                                     android:layout_marginTop="4dp"
                                     android:text="-"
                                     android:textAppearance="@style/TextAppearance.CycloPon.MetricValueSmall"
-                                    android:textColor="@color/cp_on_dark"
+                                    android:textColor="@color/cp_on_surface"
                                     android:maxLines="1"
                                     android:ellipsize="end" />
                             </LinearLayout>
@@ -449,7 +470,7 @@
                             <View
                                 android:layout_width="1dp"
                                 android:layout_height="match_parent"
-                                android:background="@color/cp_dark_divider" />
+                                android:background="@color/cp_outline_variant" />
 
                             <LinearLayout
                                 android:layout_width="0dp"
@@ -466,7 +487,7 @@
                                     android:layout_height="wrap_content"
                                     android:text="KECEPATAN"
                                     android:textAppearance="@style/TextAppearance.CycloPon.ScoreLabel"
-                                    android:textColor="@color/cp_on_dark_variant" />
+                                    android:textColor="@color/cp_on_surface_variant" />
 
                                 <TextView
                                     android:id="@+id/tvMetricSpeed"
@@ -475,7 +496,7 @@
                                     android:layout_marginTop="4dp"
                                     android:text="-"
                                     android:textAppearance="@style/TextAppearance.CycloPon.MetricValueSmall"
-                                    android:textColor="@color/cp_on_dark"
+                                    android:textColor="@color/cp_on_surface"
                                     android:maxLines="1"
                                     android:ellipsize="end" />
                             </LinearLayout>
@@ -648,7 +669,9 @@
         style="@style/Widget.Material3.BottomNavigationView"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/cp_surface_container"
+        android:background="@color/cp_surface_container_low"
+        app:itemIconTint="@color/cyclopon_nav_tint"
+        app:itemTextColor="@color/cyclopon_nav_tint"
         app:menu="@menu/bottom_nav_menu"
         app:labelVisibilityMode="labeled" />
 

@@ -1,7 +1,13 @@
 # CycloPon Rider Android — Design Direction
 
 ## Goal
-Provide an Android-native Material 3 endurance cycling cockpit while preserving full backward compatibility with `TrackingService`, `LocationQueueDb`, and `cyclopon.my.id`.
+Provide a light Android-native Material 3 cycling cockpit while preserving compatibility with `TrackingService`, `LocationQueueDb`, and `cyclopon.my.id`.
+
+## Screen direction
+
+The interface is a daylight-readable rider dashboard. Use calm energy, consistent spacing, and minimal motion. The CycloPon mark identifies the app header. Green highlights the GPS action and selected navigation destination. Pale green identifies rider identity, while white separates telemetry from the page background. Dividers keep metrics readable at a glance. Rider and Live Map retain their web functions with app-scoped light styling.
+
+Design dials: ENERGY 1 / RHYTHM 2 / MOTION 1.
 
 ## Brand & Visual Identity
 - **Official Mark**: `ic_cyclopon_mark_light.xml` (derived directly from `/icons/cyclopon-mark.svg` `Orbit Cyclo-Eye`).
@@ -20,7 +26,7 @@ Provide an Android-native Material 3 endurance cycling cockpit while preserving 
 - Error / Stop GPS: `cp_error` (`#B91C1C`), container `cp_error_container` (`#FEE2E2`)
 
 ## Architecture & Key Capabilities
-- **Native Cockpit Tab**: Identity card (`BIB #`, rider name, event), hero `Mulai GPS` / `Stop GPS` `MaterialButton`, 2x2 real-time metrics (`TERKIRIM`, `ANTRE OFFLINE`, `FIX TERAKHIR`, `MODE GPS`), error banner, and Battery / Location permission status rows.
+- **Native Cockpit Tab**: Light identity card (`BIB #`, rider name, event), `Mulai GPS` / `Stop GPS` button, two-column telemetry with six metrics, error banner, and Battery / Location permission status rows.
 - **Bottom Navigation (`BottomNavigationView`)**: 3 real destinations (`Cockpit`, `Rider`, `Live Map`) backed by `riderWebView` and `liveMapWebView` kept alive for instant switching.
 - **Live Map Event Sync**: Automatically detects `eventId` changes and reloads `/watch/{eventId}` without requiring an app restart.
 - **WebView Resilience & Lifecycle**: Horizontal loading progress bar, native offline/error fallback with retry, header refresh button on WebView tabs, and full WebView cleanup in `onDestroy()`.

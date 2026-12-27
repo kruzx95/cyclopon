@@ -1,0 +1,27 @@
+name: CycloPonRider
+options:
+  bundleIdPrefix: id.my.cyclopon
+  deploymentTarget:
+    iOS: '16.0'
+targets:
+  CycloPonRider:
+    type: application
+    platform: iOS
+    sources: [CycloPonRider]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: id.my.cyclopon.rider
+        SWIFT_VERSION: '5.0'
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_KEY_CFBundleDisplayName: CycloPon Rider
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Lokasi digunakan untuk merekam rute dan menampilkan posisi rider saat GPS aktif.
+        INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription: Lokasi membantu melanjutkan pelacakan saat aplikasi berada di latar belakang.
+        INFOPLIST_KEY_NSCameraUsageDescription: Kamera digunakan untuk memindai kode QR rider.
+    info:
+      path: CycloPonRider/Info.plist
+      properties:
+        UIBackgroundModes: [location]
+        CFBundleDisplayName: CycloPon Rider
+        NSLocationWhenInUseUsageDescription: Lokasi digunakan untuk merekam rute saat GPS aktif.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Lokasi membantu melanjutkan pelacakan di latar belakang.
+        NSCameraUsageDescription: Kamera digunakan untuk memindai kode QR rider.
