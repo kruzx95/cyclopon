@@ -242,17 +242,20 @@ function calculateEventResults(eventId) {
     const startLonPad = 0.5 / 100;
     const startTimeByRider = new Map();
 
+    const minFinishDistKm = eventDist > 1.0 ? (eventDist * 0.5) : (eventDist * 0.35);
     const startCandidates = db.db.prepare(`
       SELECT rider_id, latitude, longitude, recorded_at
       FROM position_history
       WHERE event_id = ?
         AND recorded_at >= ?
+        AND COALESCE(distance_km, 0) < ?
         AND latitude BETWEEN ? AND ?
         AND longitude BETWEEN ? AND ?
       ORDER BY recorded_at ASC, id ASC
     `).all(
       eventId,
       eventDayStartIso,
+      minFinishDistKm,
       Number(startPt.lat) - startLatPad,
       Number(startPt.lat) + startLatPad,
       Number(startPt.lon) - startLonPad,
@@ -265,7 +268,6 @@ function calculateEventResults(eventId) {
       }
     }
 
-    const minFinishDistKm = eventDist > 1.0 ? (eventDist * 0.5) : (eventDist * 0.35);
     const finLatPad = 0.25 / 111;
     const finLonPad = 0.25 / 100;
     const finishTimeByRider = new Map();
@@ -291,7 +293,7 @@ function calculateEventResults(eventId) {
     for (const row of finishCandidates) {
       if (finishTimeByRider.has(row.rider_id)) continue;
       const sTime = startTimeByRider.get(row.rider_id);
-      if (!sTime || (row.recorded_at && row.recorded_at < sTime)) continue;
+      if (sTime && row.recorded_at && row.recorded_at < sTime) continue;
       if (haversineKm(Number(row.latitude), Number(row.longitude), Number(finishPt.lat), Number(finishPt.lon)) <= 0.25) {
         finishTimeByRider.set(row.rider_id, row.recorded_at);
       }
@@ -299,8 +301,13 @@ function calculateEventResults(eventId) {
 
     for (const rider of riders) {
       const existing = riderWindows.get(rider.id) || {};
-      const gpxStartMs = startTimeByRider.has(rider.id) ? new Date(startTimeByRider.get(rider.id)).getTime() : null;
+      const gpxStartMsRaw = startTimeByRider.has(rider.id) ? new Date(startTimeByRider.get(rider.id)).getTime() : null;
       const gpxEndMs = finishTimeByRider.has(rider.id) ? new Date(finishTimeByRider.get(rider.id)).getTime() : null;
+      // Ignore implausibly short GPX start->finish spans (< 5 min for >= 1 km routes),
+      // e.g. loop riders whose first ping inside Start/Finish occurred right at Finish.
+      const isImplausibleGpxSpan = gpxStartMsRaw != null && gpxEndMs != null &&
+        gpxEndMs >= gpxStartMsRaw && eventDist >= 1.0 && ((gpxEndMs - gpxStartMsRaw) / 1000) < 300;
+      const gpxStartMs = isImplausibleGpxSpan ? null : gpxStartMsRaw;
       const nextStart = existing.startMs != null ? existing.startMs : (Number.isFinite(gpxStartMs) ? gpxStartMs : null);
       const nextEnd = existing.endMs != null ? existing.endMs : (Number.isFinite(gpxEndMs) ? gpxEndMs : null);
       if (nextStart != null || nextEnd != null) {
