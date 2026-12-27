@@ -65,7 +65,7 @@ function renderLanding() {
       </nav>
 
       <!-- ── Split Editorial Hero Section ── -->
-      <main class="landing-hero fade-in">
+      <main class="landing-hero">
         <div class="hero-split-grid">
           <!-- Left Column: High-Impact Editorial Statement -->
           <div class="hero-editorial-col">
@@ -161,8 +161,8 @@ function renderLanding() {
                   <span>// ACTIVE PELOTON RADAR</span>
                   <span class="peloton-status-text" id="dossierPelotonStatus">STANDBY</span>
                 </div>
-                <div id="dossierPelotonList">
-                  <div style="padding:14px;font-size:12px;color:rgba(255,255,255,0.6);text-align:center">
+                <div id="dossierPelotonList" style="min-height:112px">
+                  <div style="padding:36px 14px;font-size:12px;color:#6B7280;text-align:center">
                     Menghubungkan ke telemetri event...
                   </div>
                 </div>
