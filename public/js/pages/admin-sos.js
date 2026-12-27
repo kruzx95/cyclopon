@@ -429,7 +429,10 @@ async function renderAdminSos() {
               <span class="sos-history-time" title="${escapeHtml(formatClock(alert.created_at))}">
                 ${escapeHtml(formatClock(alert.created_at))} · ${timeAgo(alert.created_at)}
               </span>
-              ${map ? `<a href="${map}" target="_blank" rel="noopener" class="sos-history-link">Peta</a>` : '<span></span>'}
+              <span class="sos-history-actions" style="display:inline-flex;align-items:center;justify-content:flex-end;gap:8px;white-space:nowrap">
+                <button type="button" class="sos-history-detail-btn" data-history-id="${alert.id}" style="background:#F8FAFC;color:#0D1117;border:1px solid #CBD5E1;border-radius:6px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer">Detail</button>
+                ${map ? `<a href="${map}" target="_blank" rel="noopener" class="sos-history-link">Peta</a>` : ''}
+              </span>
             </div>
           `;
         }).join('')}
@@ -447,7 +450,7 @@ async function renderAdminSos() {
   // ── Data loading ─────────────────────────────────────────────────────────
   async function loadHistory() {
     try {
-      const res = await fetch('/api/admin/alerts/history?limit=30', { credentials: 'include' });
+      const res = await fetch('/api/admin/alerts/history?limit=100', { credentials: 'include' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       historyAlerts = Array.isArray(data) ? data : (data.alerts || []);
@@ -466,6 +469,98 @@ async function renderAdminSos() {
       }
     }
   }
+
+  // Read-only detail & conversation timeline dialog for past SOS incidents
+  const historyDialog = document.createElement('dialog');
+  historyDialog.className = 'sos-response-dialog';
+  historyDialog.setAttribute('aria-labelledby', 'sosHistoryDetailTitle');
+  historyDialog.innerHTML = `
+    <header class="sos-response-header">
+      <span class="sos-response-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </span>
+      <div><h2 id="sosHistoryDetailTitle">Riwayat &amp; Detail SOS</h2><p class="sos-history-detail-meta" style="margin:2px 0 0;font-size:12px;color:#475569"></p></div>
+      <button type="button" data-close-history class="sos-response-close" aria-label="Tutup detail riwayat">×</button>
+    </header>
+    <div class="sos-response-body">
+      <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:10px 12px;font-size:12.5px">
+        <div style="font-size:10px;font-weight:800;color:#64748B;letter-spacing:0.06em;margin-bottom:4px">LAPORAN AWAL</div>
+        <div class="sos-history-detail-message" style="color:#0D1117;line-height:1.45"></div>
+      </div>
+      <section class="sos-response-conversation">
+        <h3>Kronologi &amp; Percakapan</h3>
+        <div class="sos-history-detail-timeline" aria-label="Kronologi penanganan SOS"></div>
+      </section>
+      <div class="sos-response-actions" style="justify-content:flex-end;gap:8px">
+        <a href="#" target="_blank" rel="noopener" class="btn btn-outline sos-history-detail-map" style="display:none;font-size:12px;padding:7px 14px">Buka Peta</a>
+        <button type="button" data-close-history class="btn btn-primary" style="font-size:12px;padding:7px 16px">Tutup</button>
+      </div>
+    </div>
+  `;
+  document.body.append(historyDialog);
+  historyDialog.querySelectorAll('[data-close-history]').forEach(b => b.addEventListener('click', () => historyDialog.close()));
+
+  const STATUS_LABEL_ID = {
+    SENT: 'Terkirim',
+    ACKNOWLEDGED: 'Diterima Panitia',
+    DISPATCHED: 'Bantuan Menuju Lokasi',
+    RESOLVED: 'Selesai Ditangani'
+  };
+
+  historyListEl?.addEventListener('click', async e => {
+    const btn = e.target.closest('[data-history-id]');
+    if (!btn) return;
+    const alertId = Number(btn.dataset.historyId);
+    const alert = historyAlerts.find(a => Number(a.id) === alertId);
+    if (!alert) return;
+
+    const metaEl = historyDialog.querySelector('.sos-history-detail-meta');
+    const msgEl = historyDialog.querySelector('.sos-history-detail-message');
+    const timelineEl = historyDialog.querySelector('.sos-history-detail-timeline');
+    const mapLinkEl = historyDialog.querySelector('.sos-history-detail-map');
+
+    const statusText = Number(alert.resolved) === 1 ? 'SELESAI' : 'AKTIF';
+    metaEl.textContent = `BIB #${alert.rider_bib || '-'} · ${alert.rider_name || 'Rider'} · ${alert.event_name || '-'} · ${sosTypeLabel(alert.type)} (${statusText})`;
+    msgEl.textContent = alert.message || 'Tidak ada catatan tambahan dari rider.';
+
+    const mapUrl = liveMapLink(alert);
+    if (mapUrl) {
+      mapLinkEl.href = mapUrl;
+      mapLinkEl.style.display = 'inline-flex';
+    } else {
+      mapLinkEl.style.display = 'none';
+    }
+
+    timelineEl.innerHTML = '<p style="color:#64748B;font-size:12px;margin:4px 0">Memuat kronologi...</p>';
+    historyDialog.showModal();
+
+    try {
+      const res = await fetch(`/api/alerts/${alertId}/responses`, { credentials: 'include' });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      const rows = Array.isArray(data.responses) ? data.responses : [];
+      timelineEl.replaceChildren();
+      if (!rows.length) {
+        const emptyP = document.createElement('p');
+        emptyP.style.cssText = 'color:#64748B;font-size:12px;margin:4px 0';
+        emptyP.textContent = `SOS dikirim pada ${formatClock(alert.created_at)}. Belum ada catatan balasan.`;
+        timelineEl.append(emptyP);
+        return;
+      }
+      rows.forEach(r => {
+        const p = document.createElement('p');
+        p.style.cssText = 'font-size:12px;line-height:1.45;margin:6px 0;padding:6px 9px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px';
+        const who = r.sender === 'RIDER' ? 'Rider' : 'Panitia';
+        const stLabel = STATUS_LABEL_ID[r.status] || r.status || '';
+        const tStr = r.created_at ? formatClock(r.created_at) : '';
+        const body = r.message ? `: ${r.message}` : '';
+        p.textContent = `[${tStr}] ${who}${stLabel ? ` (${stLabel})` : ''}${body}`;
+        timelineEl.append(p);
+      });
+    } catch {
+      timelineEl.innerHTML = '<p style="color:#B91C1C;font-size:12px;margin:4px 0">Kronologi gagal dimuat.</p>';
+    }
+  });
 
   // ── Events ───────────────────────────────────────────────────────────────
   searchInput?.addEventListener('input', (e) => {
@@ -533,6 +628,7 @@ async function renderAdminSos() {
     Router.onUnmount(() => {
       clearInterval(conversationTimer);
       responseDialog.remove();
+      historyDialog.remove();
       if (unsubscribe) {
         unsubscribe();
         unsubscribe = null;
