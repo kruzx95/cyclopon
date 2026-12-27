@@ -140,9 +140,6 @@ async function renderEventResults(params) {
               <a href="/share?event=${event.id}" data-link class="btn btn-outline" style="display:none;font-size:13px;padding:9px 16px" title="Buat Ride Card Peserta" aria-hidden="true" tabindex="-1">
                 Ride Card
               </a>
-              <button type="button" id="btnDownloadCsv" class="btn btn-outline" style="font-size:13px;padding:9px 16px" title="Ekspor Data Hasil Klasifikasi ke File CSV">
-                Unduh CSV
-              </button>
               <a href="/watch/${event.id}" data-link class="btn btn-primary" style="font-size:13px;padding:9px 18px" title="Buka Pantauan Live Map">
                 Live Map
               </a>
@@ -461,18 +458,6 @@ async function renderEventResults(params) {
         setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
       }
 
-
-      const btnDownloadCsv = document.getElementById('btnDownloadCsv');
-      if (btnDownloadCsv) {
-        btnDownloadCsv.addEventListener('click', async () => {
-          try {
-            await downloadProtected(`/api/events/${event.id}/export/csv`, `cyclopon-event-${event.id}-results.csv`);
-            if (typeof showToast === 'function') showToast('File CSV berhasil diunduh!', 'success');
-          } catch (err) {
-            if (typeof showToast === 'function') showToast(err.message, 'error');
-          }
-        });
-      }
 
       // ── Filter pills handler ──
       document.querySelectorAll('.results-pill').forEach(btn => {
