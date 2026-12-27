@@ -224,7 +224,6 @@ async function renderEventResults(params) {
                   <th style="width:90px">BIB</th>
                   <th>PESEPEDA</th>
                   <th style="width:130px">STATUS</th>
-                  <th style="width:120px">WAKTU TEMPUH</th>
                   <th style="width:95px">JARAK</th>
                   <th style="width:140px">CHECKPOINT</th>
                   <th style="width:130px;text-align:right">SERTIFIKAT</th>
@@ -233,7 +232,7 @@ async function renderEventResults(params) {
               <tbody>
                 ${filtered.length === 0 ? `
                   <tr>
-                    <td colspan="8" style="text-align:center;padding:50px 20px;color:var(--text-secondary)">
+                    <td colspan="7" style="text-align:center;padding:50px 20px;color:var(--text-secondary)">
                       <div style="font-weight:700;color:var(--text-primary)">Tidak ada hasil yang sesuai dengan kriteria pencarian</div>
                       <div style="font-size:12px;margin-top:4px">Coba sesuaikan kata kunci nama atau filter status di atas.</div>
                     </td>
@@ -273,16 +272,6 @@ async function renderEventResults(params) {
                         ` : '')}
                       </td>
                       <td>
-                        <span class="mono-stat time-val">
-                          ${escapeHtml(r.elapsed_time)}
-                        </span>
-                        ${r.moving_seconds != null ? `
-                          <div style="font-family:var(--font-mono);font-size:10.5px;font-weight:700;color:var(--text-secondary,#6B7280);margin-top:3px;line-height:1.35;white-space:nowrap">
-                            Gowes ${escapeHtml(r.moving_time)} · Idle ${escapeHtml(r.idle_time || r.stop_time)}
-                          </div>
-                        ` : ''}
-                      </td>
-                      <td>
                         <span class="mono-stat secondary">
                           ${r.distance_km} km
                         </span>
@@ -303,7 +292,7 @@ async function renderEventResults(params) {
                     </tr>
                     ${isExpanded ? `
                       <tr class="split-details-row">
-                        <td colspan="8">
+                        <td colspan="7">
                           <div class="split-details-card">
                             <div class="split-details-header">
                               <span class="split-details-title">// RINCIAN SPLIT CHECKPOINT & CUT-OFF TIME (COT) · #${escapeHtml(r.bib)} ${escapeHtml(r.name)}</span>
@@ -570,19 +559,9 @@ async function renderEventResults(params) {
                 </div>
               </div>
 
-              <!-- Unified Telemetry Timing Ledger -->
-              <div class="cert-metrics-row">
+              <!-- Unified Telemetry Ledger -->
+              <div class="cert-metrics-row" style="grid-template-columns:repeat(2,minmax(0,1fr))">
                 <div class="cert-metric-box cert-metric-primary">
-                  <div class="cert-metric-lbl">Waktu Tempuh Resmi</div>
-                  <div class="cert-metric-val">${escapeHtml(r.elapsed_time)}</div>
-                  <div class="cert-metric-sub">Official Elapsed Time</div>
-                </div>
-                <div class="cert-metric-box">
-                  <div class="cert-metric-lbl">Waktu Gowes / Idle</div>
-                  <div class="cert-metric-val">${r.moving_seconds != null ? escapeHtml(r.moving_time) : '--:--:--'}</div>
-                  <div class="cert-metric-sub">${r.idle_seconds != null ? `Idle ${escapeHtml(r.idle_time)} · ${escapeHtml(String(r.idle_pct))}%` : 'Telemetri waktu gerak'}</div>
-                </div>
-                <div class="cert-metric-box">
                   <div class="cert-metric-lbl">Jarak Tempuh Rute</div>
                   <div class="cert-metric-val">${r.distance_km} km</div>
                   <div class="cert-metric-sub">Jarak Terverifikasi</div>
@@ -738,7 +717,7 @@ async function renderEventResults(params) {
 
             const isFinisher = currentRiderForCert.status === 'FINISHER';
             const shareText = isFinisher
-              ? `Resmi menyelesaikan ${event.name} (${currentRiderForCert.distance_km} km) dengan catatan waktu ${currentRiderForCert.elapsed_time}!\n#CycloPon #Finisher #BIB${currentRiderForCert.bib}`
+              ? `Resmi menyelesaikan ${event.name} (${currentRiderForCert.distance_km} km)!\n#CycloPon #Finisher #BIB${currentRiderForCert.bib}`
               : `Menyelesaikan rute ${event.name} (${currentRiderForCert.distance_km} km)!\n#CycloPon #BIB${currentRiderForCert.bib}`;
 
             const shareData = {

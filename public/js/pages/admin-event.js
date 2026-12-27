@@ -1711,7 +1711,7 @@ async function renderAdminEvent(params) {
           </td>
           <td>
             <div style="font-family:var(--font-mono);font-size:12.5px;font-weight:800;color:#0D1117">${Number(r.distance_km || 0)} km</div>
-            <div style="font-family:var(--font-mono);font-size:11px;color:#475569">${escapeHtml(r.elapsed_time || '--:--:--')} · ${r.checkpoints_cleared || 0}/${r.total_checkpoints || 0} CP</div>
+            <div style="font-family:var(--font-mono);font-size:11px;color:#475569">${r.checkpoints_cleared || 0}/${r.total_checkpoints || 0} CP</div>
           </td>
           <td>
             <span class="results-ctrl-badge ${statusBadgeClass(r.status)}">${formatStatusLabel(r.status)}</span>
