@@ -137,7 +137,7 @@ async function renderEventResults(params) {
             </div>
 
             <div class="results-actions">
-              <a href="/share?event=${event.id}" data-link class="btn btn-outline" style="font-size:13px;padding:9px 16px" title="Buat Ride Card Peserta">
+              <a href="/share?event=${event.id}" data-link class="btn btn-outline" style="display:none;font-size:13px;padding:9px 16px" title="Buat Ride Card Peserta" aria-hidden="true" tabindex="-1">
                 Ride Card
               </a>
               <button type="button" id="btnDownloadCsv" class="btn btn-outline" style="font-size:13px;padding:9px 16px" title="Ekspor Data Hasil Klasifikasi ke File CSV">
