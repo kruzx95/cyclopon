@@ -188,6 +188,7 @@ async function renderRiderCockpit() {
   }
 
   const app = document.getElementById('app');
+  const nativeAndroid = /CycloPonRiderAPK\//.test(navigator.userAgent);
   app.innerHTML = `
     <div class="cockpit-container">
 
@@ -202,7 +203,7 @@ async function renderRiderCockpit() {
         <!-- Baris 2: Toggle Layar Melek (Penuh 100%) -->
         <div class="cockpit-wake-row">
           <button id="btnToggleWakeLock" class="cockpit-pill-btn wake-lock-btn" title="Kunci Layar Selalu Menyala (Screen Wake Lock)">
-            <span id="wakeStatusText">Layar Selalu Menyala: AKTIF</span>
+            <span id="wakeStatusText">Layar Selalu Menyala: OFF</span>
           </button>
         </div>
 
@@ -294,7 +295,8 @@ async function renderRiderCockpit() {
           <div class="cockpit-stat-value" id="cockpitGpsStatus" style="font-size:18px;color:var(--cockpit-green)">
             GPS Standby
           </div>
-          <div class="cockpit-stat-sub" id="cockpitCoordsSub">-7.0000, 110.0000</div>
+          <div class="cockpit-stat-sub" id="cockpitCoordsSub">Menunggu lokasi</div>
+            ${nativeAndroid ? '<a id="cockpitOpenNativeGps" href="cyclopon://gps" hidden>Buka pengaturan GPS Android</a>' : ''}
         </div>
       </div>
 
@@ -409,6 +411,26 @@ async function renderRiderCockpit() {
   const sosLabels = ['Terkirim', 'Dikonfirmasi panitia', 'Bantuan menuju lokasi', 'Selesai'];
   const sosStates = ['SENT', 'ACKNOWLEDGED', 'DISPATCHED', 'RESOLVED'];
   let currentSos = null;
+  let nativeTracking = false;
+  let nativeSosBoost = false;
+  let nativeSosBoostAt = 0;
+  function nativeCommand(path) {
+    const link = document.createElement('a');
+    link.href = 'cyclopon://' + path;
+    link.click();
+  }
+  function syncNativeSosMode() {
+    if (!nativeAndroid) return;
+    const wanted = nativeTracking && !!currentSos && !currentSos.resolved && currentSos.response_status !== 'RESOLVED';
+    if (wanted && (!nativeSosBoost || Date.now() - nativeSosBoostAt >= 300000)) {
+      nativeCommand('sos-tracking?active=1');
+      nativeSosBoost = true;
+      nativeSosBoostAt = Date.now();
+    } else if (!wanted && nativeSosBoost) {
+      if (nativeTracking) nativeCommand('sos-tracking?active=0');
+      nativeSosBoost = false;
+    }
+  }
   let lastSosSnapshot = '';
   let sosPolling = false;
   let sosDisposed = false;
@@ -419,6 +441,7 @@ async function renderRiderCockpit() {
     if (snapshot === lastSosSnapshot) return;
     lastSosSnapshot = snapshot;
     currentSos = alert;
+    syncNativeSosMode();
     const status = alert.resolved ? 'RESOLVED' : (alert.response_status || 'SENT');
     const index = Math.max(0, sosStates.indexOf(status));
     if (status === 'RESOLVED' && localStorage.getItem(`sosDismissed_${alert.id}`)) {
@@ -469,6 +492,7 @@ async function renderRiderCockpit() {
       if (!res.ok) throw new Error('Status tidak tersedia');
       const data = await res.json();
       if (data.alert) renderSosStatus(data.alert, data.responses || []);
+      syncNativeSosMode();
       sosConnection.textContent = '';
     } catch {
       if (currentSos && !sosDisposed) sosConnection.textContent = 'Status belum dapat diperbarui. Periksa koneksi Anda.';
@@ -555,6 +579,7 @@ async function renderRiderCockpit() {
   // ── 1. Wake Lock API ──
   const btnWakeLock = document.getElementById('btnToggleWakeLock');
   const wakeStatusText = document.getElementById('wakeStatusText');
+  let screenAwakeWanted = nativeAndroid ? localStorage.getItem('cyclopon_screen_awake') === '1' : true;
 
   async function activateWakeLock() {
     if ('wakeLock' in navigator) {
@@ -588,19 +613,35 @@ async function renderRiderCockpit() {
   }
 
   btnWakeLock?.addEventListener('click', () => {
+    if (nativeAndroid) {
+      screenAwakeWanted = !screenAwakeWanted;
+      localStorage.setItem('cyclopon_screen_awake', screenAwakeWanted ? '1' : '0');
+      nativeCommand('screen?active=' + (screenAwakeWanted ? '1' : '0'));
+      btnWakeLock.classList.toggle('wake-active', screenAwakeWanted);
+      if (wakeStatusText) wakeStatusText.textContent = 'Layar Selalu Menyala: ' + (screenAwakeWanted ? 'AKTIF' : 'OFF');
+      return;
+    }
+    screenAwakeWanted = !screenAwakeWanted;
     if (cockpitWakeLock) releaseWakeLock();
     else activateWakeLock();
   });
 
-  // Re-acquire lock on tab visibility change
-  document.addEventListener('visibilitychange', () => {
-    if (cockpitActive && document.visibilityState === 'visible' && !cockpitWakeLock) {
+  function onWakeLockVisibilityChange() {
+    if (cockpitActive && !nativeAndroid && screenAwakeWanted && document.visibilityState === 'visible' && !cockpitWakeLock) {
       activateWakeLock();
     }
-  });
+  }
+  document.addEventListener('visibilitychange', onWakeLockVisibilityChange);
 
-  // Attempt initial wake lock
-  activateWakeLock();
+  if (nativeAndroid) {
+    nativeCommand('screen?active=' + (screenAwakeWanted ? '1' : '0'));
+    btnWakeLock?.classList.toggle('wake-active', screenAwakeWanted);
+    if (wakeStatusText) wakeStatusText.textContent = 'Layar Selalu Menyala: ' + (screenAwakeWanted ? 'AKTIF' : 'OFF');
+  } else if (screenAwakeWanted) activateWakeLock();
+  Router.onUnmount(() => {
+    document.removeEventListener('visibilitychange', onWakeLockVisibilityChange);
+    if (nativeAndroid) nativeCommand('screen?active=0');
+  });
 
   // ── 2. Fullscreen Toggle ──
   const btnFullscreen = document.getElementById('btnToggleFullscreen');
@@ -1032,7 +1073,41 @@ async function renderRiderCockpit() {
     offlineTelemetryQueue = [];
   }
 
-  if ('geolocation' in navigator) {
+  if (nativeAndroid) {
+    let lastNativeFixTime = 0;
+    const gpsStatus = document.getElementById('cockpitGpsStatus');
+    const coordsStatus = document.getElementById('cockpitCoordsSub');
+    const openGps = document.getElementById('cockpitOpenNativeGps');
+    function applyNativeLocation(state) {
+      const sameRider = Number(state?.eventId) === Number(event.id) &&
+        Number(state?.bib) === Number(rider.bib) && !!String(rider.bib || '').trim();
+      nativeTracking = !!state?.tracking && sameRider;
+      syncNativeSosMode();
+      const loc = state?.location;
+      const fresh = nativeTracking && loc && Number.isFinite(Number(loc.lat)) &&
+        Number.isFinite(Number(loc.lng)) && Number(loc.time) > 0 && Date.now() - Number(loc.time) < 120000;
+      openGps.hidden = nativeTracking;
+      if (!fresh) {
+        currentLat = null;
+        currentLng = null;
+        lastMoveTimeMs = null;
+        gpsStatus.textContent = nativeTracking ? 'Menunggu GPS' : 'GPS Standby';
+        coordsStatus.textContent = nativeTracking ? 'Menunggu lokasi akurat' : 'Aktifkan GPS di Android';
+        return;
+      }
+      if (Number(loc.time) === lastNativeFixTime) return;
+      lastNativeFixTime = Number(loc.time);
+      updateTelemetry(Number(loc.lat), Number(loc.lng), Math.max(0, Number(loc.speed) || 0) * 3.6, currentBatteryLevel, true);
+    }
+    const onNativeLocation = e => applyNativeLocation(e.detail);
+    window.addEventListener('cyclopon-native-location', onNativeLocation);
+    applyNativeLocation(window.CycloPonNativeLocation);
+    const nativeFreshnessTimer = setInterval(() => applyNativeLocation(window.CycloPonNativeLocation), 15000);
+    Router.onUnmount(() => {
+      window.removeEventListener('cyclopon-native-location', onNativeLocation);
+      clearInterval(nativeFreshnessTimer);
+    });
+  } else if ('geolocation' in navigator) {
     cockpitGeoWatchId = navigator.geolocation.watchPosition(
       pos => {
         // GPS Accuracy & Jitter Filter: Ignore fixes with excessive error (> 100m)
@@ -1099,7 +1174,7 @@ async function renderRiderCockpit() {
   }
 
   // Initial update: resume from the persisted position when available, otherwise route start
-  if (routeCoords.length) {
+  if (!nativeAndroid && routeCoords.length) {
     if (resumePoint) {
       updateTelemetry(resumePoint.lat, resumePoint.lng, 0, currentBatteryLevel, true);
     } else {

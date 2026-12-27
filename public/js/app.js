@@ -147,7 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/rider/cockpit', async () => {
     await loadPageDeps(
-      ['/js/lib/gpx-utils.js?v=7', '/js/lib/utils.js', '/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=7', '/js/pages/rider-cockpit.js?v=112'],
+      ['/js/lib/gpx-utils.js?v=7', '/js/lib/utils.js', '/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=7', '/js/pages/rider-cockpit.js?v=113'],
       ['/css/cockpit.css?v=105', '/css/rider.css?v=99']
     );
     renderRiderCockpit();

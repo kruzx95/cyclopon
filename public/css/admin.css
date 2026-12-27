@@ -3443,6 +3443,7 @@ input[type="time"].input {
 
 
 .sos-response-dialog {
+  margin: auto;
   width: min(520px, calc(100% - 28px));
   max-height: min(90vh, 760px);
   overflow: hidden;

@@ -99,6 +99,7 @@ class MainActivity : AppCompatActivity() {
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var pendingWebPermissionRequest: PermissionRequest? = null
     private var pendingStartAfterPermission = false
+    private var riderScreenAwake = false
 
     private val syncHandler = Handler(Looper.getMainLooper())
     private val syncRunnable = object : Runnable {
@@ -112,7 +113,30 @@ class MainActivity : AppCompatActivity() {
     private val statusReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             updateStatusBar()
+            publishNativeLocation()
         }
+    }
+
+    private var lastPublishedLocation = ""
+
+    private fun publishNativeLocation(force: Boolean = false) {
+        if (!::riderWebView.isInitialized) return
+        val uri = runCatching { Uri.parse(riderWebView.url ?: "") }.getOrNull() ?: return
+        if (uri.scheme != "https" || uri.host != "cyclopon.my.id") return
+        val tracking = TrackingPrefs.isTracking(this)
+        val state = JSONObject().put("tracking", tracking)
+            .put("eventId", TrackingPrefs.getEventId(this))
+            .put("bib", TrackingPrefs.getBib(this))
+        if (tracking) state.put("location", TrackingPrefs.getLocationSnapshot(this) ?: JSONObject.NULL)
+        val encoded = state.toString()
+        if (!force && encoded == lastPublishedLocation) return
+        lastPublishedLocation = encoded
+        riderWebView.evaluateJavascript("""
+            if (location.origin === 'https://cyclopon.my.id') {
+                window.CycloPonNativeLocation = JSON.parse(${JSONObject.quote(encoded)});
+                window.dispatchEvent(new CustomEvent('cyclopon-native-location', {detail: window.CycloPonNativeLocation}));
+            }
+        """.trimIndent(), null)
     }
 
     private val foregroundPermissionLauncher = registerForActivityResult(
@@ -237,6 +261,7 @@ class MainActivity : AppCompatActivity() {
         ContextCompat.registerReceiver(this, statusReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         syncHandler.post(syncRunnable)
         updateStatusBar()
+        publishNativeLocation(true)
     }
 
     override fun onPause() {
@@ -307,6 +332,27 @@ class MainActivity : AppCompatActivity() {
         targetView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val uri = request?.url ?: return false
+                val trustedRiderPage = ownerTab == Tab.RIDER && request?.isForMainFrame == true &&
+                    view?.url?.let { Uri.parse(it).let { page -> page.scheme == "https" && page.host == "cyclopon.my.id" } } == true
+                if (trustedRiderPage && uri.scheme == "cyclopon") {
+                    when (uri.host) {
+                        "gps" -> selectTab(Tab.COCKPIT)
+                        "screen" -> if (uri.getQueryParameter("active") == "1") {
+                            riderScreenAwake = true
+                            if (currentTab == Tab.RIDER) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        } else {
+                            riderScreenAwake = false
+                            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        }
+                        "sos-tracking" -> if (TrackingPrefs.isTracking(this@MainActivity)) {
+                            val intent = Intent(this@MainActivity, TrackingService::class.java)
+                                .setAction(TrackingService.ACTION_SOS_MODE)
+                                .putExtra("active", uri.getQueryParameter("active") == "1")
+                            startService(intent)
+                        }
+                    }
+                    return true
+                }
                 val host = uri.host?.lowercase() ?: ""
                 if (host == "cyclopon.my.id" || host.endsWith(".cyclopon.my.id")) {
                     if (isLandingPageUrl(uri)) {
@@ -356,6 +402,7 @@ class MainActivity : AppCompatActivity() {
                 if (!getTabError(ownerTab)) {
                     injectApkTheme(targetView)
                     if (ownerTab == Tab.RIDER) {
+                        publishNativeLocation(true)
                         syncRiderConfigFromWebView()
                     }
                 }
@@ -599,6 +646,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun selectTab(tab: Tab) {
+        if (tab != Tab.RIDER) window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else if (riderScreenAwake) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         currentTab = tab
         val menuId = when (tab) {
             Tab.COCKPIT -> R.id.nav_cockpit

@@ -67,6 +67,18 @@ object TrackingPrefs {
         prefs(context).edit().putBoolean(KEY_IS_TRACKING, active).apply()
     }
 
+    fun setLocationSnapshot(context: Context, location: org.json.JSONObject) {
+        prefs(context).edit().putString("location_snapshot", location.toString()).apply()
+    }
+
+    fun clearLocationSnapshot(context: Context) {
+        prefs(context).edit().remove("location_snapshot").apply()
+    }
+
+    fun getLocationSnapshot(context: Context): org.json.JSONObject? = try {
+        prefs(context).getString("location_snapshot", null)?.let { org.json.JSONObject(it) }
+    } catch (_: Exception) { null }
+
     fun resetCounters(context: Context) {
         prefs(context).edit()
             .putInt(KEY_SENT_COUNT, 0)

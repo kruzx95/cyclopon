@@ -16,6 +16,7 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
+import android.os.Handler
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -48,7 +49,22 @@ class TrackingService : Service() {
     private var activeIntervalMs: Long = INTERVAL_MOVING_MS
     private var lastAnchorLocation: Location? = null
     private var consecutiveIdleFixes = 0
-    private var lastUploadAtMs = 0L
+    private var sosBoost = false
+    private val endSosBoost = Runnable {
+        sosBoost = false
+        if (TrackingPrefs.isTracking(applicationContext)) requestLocationUpdates(INTERVAL_MOVING_MS)
+    }
+    @Volatile private var lastUploadAtMs = 0L
+    @Volatile private var lastAttemptAtMs = 0L
+    @Volatile private var uploadFailed = false
+    private val uploadHandler = Handler(Looper.getMainLooper())
+    private val uploadTick = object : Runnable {
+        override fun run() {
+            if (!TrackingPrefs.isTracking(applicationContext)) return
+            maybeFlush()
+            uploadHandler.postDelayed(this, if (activeIntervalMs == INTERVAL_IDLE_MS) UPLOAD_IDLE_MS else UPLOAD_MOVING_MS)
+        }
+    }
 
     private val isoFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
         timeZone = TimeZone.getTimeZone("UTC")
@@ -62,7 +78,7 @@ class TrackingService : Service() {
             val deviceId = TrackingPrefs.getDeviceId(applicationContext)
             if (deviceId.isBlank()) return
 
-            var shouldFlushNow = false
+            var latest: Location? = null
             for (loc in result.locations) {
                 if (loc.accuracy > MAX_ACCEPTABLE_ACCURACY_M) continue
 
@@ -83,21 +99,16 @@ class TrackingService : Service() {
                 TrackingPrefs.setLastFixTime(applicationContext, wibClockFormat.format(Date()) + " WIB")
                 TrackingPrefs.setLastAccuracyM(applicationContext, loc.accuracy)
                 TrackingPrefs.setLastSpeedKmh(applicationContext, speedMps * 3.6f)
+                latest = loc
                 updateAdaptiveInterval(loc)
-
-                if (lastUploadAtMs == 0L || speedMps >= 1.0f) {
-                    shouldFlushNow = true
-                }
             }
-
-            val queued = queueDb.count()
-            val now = System.currentTimeMillis()
-            val elapsed = now - lastUploadAtMs
-            val uploadWindow = if (activeIntervalMs == INTERVAL_IDLE_MS) UPLOAD_IDLE_MS else UPLOAD_MOVING_MS
-
-            if (shouldFlushNow && elapsed >= MIN_UPLOAD_GAP_MS || queued >= 5 || elapsed >= uploadWindow) {
-                triggerFlush()
+            latest?.let { loc ->
+                TrackingPrefs.setLocationSnapshot(applicationContext, JSONObject()
+                    .put("lat", loc.latitude).put("lng", loc.longitude)
+                    .put("accuracy", loc.accuracy).put("speed", if (loc.hasSpeed()) maxOf(0f, loc.speed) else 0f)
+                    .put("time", if (loc.time > 0) loc.time else System.currentTimeMillis()))
             }
+            maybeFlush()
 
             refreshNotificationAndBroadcast()
         }
@@ -120,6 +131,15 @@ class TrackingService : Service() {
                 triggerFlush()
                 return START_STICKY
             }
+            ACTION_SOS_MODE -> {
+                if (!TrackingPrefs.isTracking(applicationContext)) return START_NOT_STICKY
+                sosBoost = intent.getBooleanExtra("active", false)
+                uploadHandler.removeCallbacks(endSosBoost)
+                if (sosBoost) uploadHandler.postDelayed(endSosBoost, 15 * 60_000L)
+                requestLocationUpdates(if (sosBoost) INTERVAL_SOS_MS else INTERVAL_MOVING_MS)
+                if (sosBoost && queueDb.count() > 0) triggerFlush()
+                return START_STICKY
+            }
             else -> {
                 val deviceId = TrackingPrefs.getDeviceId(applicationContext)
                 if (deviceId.isBlank()) {
@@ -133,10 +153,13 @@ class TrackingService : Service() {
                 }
 
                 startForegroundWithNotification()
+                TrackingPrefs.clearLocationSnapshot(applicationContext)
                 TrackingPrefs.setTracking(applicationContext, true)
                 TrackingPrefs.setLastMode(applicationContext, "Bergerak (10d)")
                 requestLocationUpdates(INTERVAL_MOVING_MS)
                 triggerFlush()
+                uploadHandler.removeCallbacks(uploadTick)
+                uploadHandler.postDelayed(uploadTick, UPLOAD_MOVING_MS)
                 refreshNotificationAndBroadcast()
                 return START_STICKY
             }
@@ -146,6 +169,8 @@ class TrackingService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        uploadHandler.removeCallbacks(uploadTick)
+        uploadHandler.removeCallbacks(endSosBoost)
         try {
             fusedClient.removeLocationUpdates(locationCallback)
         } catch (_: Exception) {
@@ -173,13 +198,14 @@ class TrackingService : Service() {
         }
 
         val isIdle = intervalMs == INTERVAL_IDLE_MS
+        val isSos = intervalMs == INTERVAL_SOS_MS
         val request = LocationRequest.Builder(
             if (isIdle) Priority.PRIORITY_BALANCED_POWER_ACCURACY else Priority.PRIORITY_HIGH_ACCURACY,
             intervalMs
         )
             .setMinUpdateIntervalMillis(if (isIdle) 25_000L else 5_000L)
-            .setMinUpdateDistanceMeters(if (isIdle) 25f else 12f)
-            .setMaxUpdateDelayMillis(if (isIdle) 60_000L else 20_000L)
+            .setMinUpdateDistanceMeters(if (isSos) 5f else if (isIdle) 25f else 12f)
+            .setMaxUpdateDelayMillis(if (isSos) 5_000L else if (isIdle) 60_000L else 20_000L)
             .build()
 
         activeIntervalMs = intervalMs
@@ -187,6 +213,7 @@ class TrackingService : Service() {
     }
 
     private fun updateAdaptiveInterval(current: Location) {
+        if (sosBoost) return
         val prev = lastAnchorLocation
         val movedM = if (prev != null) prev.distanceTo(current) else Float.MAX_VALUE
         val movingNow = movedM >= IDLE_MOVE_THRESHOLD_M || (current.hasSpeed() && current.speed >= 1.2f)
@@ -211,6 +238,7 @@ class TrackingService : Service() {
 
     private fun triggerFlush() {
         if (!isUploading.compareAndSet(false, true)) return
+        lastAttemptAtMs = System.currentTimeMillis()
         uploadExecutor.execute {
             val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
             val wl = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "CycloPon::UploadLock")
@@ -228,6 +256,15 @@ class TrackingService : Service() {
                 refreshNotificationAndBroadcast()
             }
         }
+    }
+
+    private fun maybeFlush() {
+        if (queueDb.count() == 0) return
+        val now = System.currentTimeMillis()
+        val window = if (sosBoost) MIN_UPLOAD_GAP_MS else if (activeIntervalMs == INTERVAL_IDLE_MS) UPLOAD_IDLE_MS else UPLOAD_MOVING_MS
+        if (uploadFailed && now - lastAttemptAtMs < 60_000L) return
+        if (now - lastAttemptAtMs < MIN_UPLOAD_GAP_MS) return
+        if (lastUploadAtMs == 0L || now - lastUploadAtMs >= window || queueDb.count() >= 50) triggerFlush()
     }
 
     private fun flushQueueToServer() {
@@ -263,6 +300,7 @@ class TrackingService : Service() {
                 .toString()
 
             val ok = postJson(serverUrl, payload)
+            uploadFailed = !ok
             if (ok) {
                 queueDb.deleteByIds(batch.map { it.id })
                 TrackingPrefs.addSentCount(applicationContext, batch.size)
@@ -306,6 +344,9 @@ class TrackingService : Service() {
     }
 
     private fun stopTrackingCleanly() {
+        uploadHandler.removeCallbacks(uploadTick)
+        uploadHandler.removeCallbacks(endSosBoost)
+        sosBoost = false
         TrackingPrefs.setTracking(applicationContext, false)
         TrackingPrefs.setLastMode(applicationContext, "Siaga")
         try {
@@ -419,9 +460,11 @@ class TrackingService : Service() {
         const val ACTION_START = "id.my.cyclopon.rider.ACTION_START"
         const val ACTION_STOP = "id.my.cyclopon.rider.ACTION_STOP"
         const val ACTION_FLUSH = "id.my.cyclopon.rider.ACTION_FLUSH"
+        const val ACTION_SOS_MODE = "id.my.cyclopon.rider.ACTION_SOS_MODE"
         const val ACTION_STATUS_CHANGED = "id.my.cyclopon.rider.ACTION_STATUS_CHANGED"
 
         private const val INTERVAL_MOVING_MS = 10_000L
+        private const val INTERVAL_SOS_MS = 5_000L
         private const val INTERVAL_IDLE_MS = 45_000L
         private const val UPLOAD_MOVING_MS = 25_000L
         private const val UPLOAD_IDLE_MS = 60_000L

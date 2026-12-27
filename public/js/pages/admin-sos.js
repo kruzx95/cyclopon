@@ -491,7 +491,7 @@ async function renderAdminSos() {
         <h3>Kronologi &amp; Percakapan</h3>
         <div class="sos-history-detail-timeline" aria-label="Kronologi penanganan SOS"></div>
       </section>
-      <div class="sos-response-actions" style="justify-content:flex-end;gap:8px">
+      <div class="sos-response-actions" style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:6px">
         <a href="#" target="_blank" rel="noopener" class="btn btn-outline sos-history-detail-map" style="display:none;font-size:12px;padding:7px 14px">Buka Peta</a>
         <button type="button" data-close-history class="btn btn-primary" style="font-size:12px;padding:7px 16px">Tutup</button>
       </div>
