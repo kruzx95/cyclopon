@@ -461,6 +461,51 @@ body.cockpit-active {
   margin-top: 6px;
 }
 
+.cockpit-gps-action {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 1px solid #9cc8b9;
+  border-radius: 8px;
+  background: #e1f2eb;
+  color: #065f46;
+  font: 700 13px/1.2 system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cockpit-gps-action[hidden] {
+  display: none;
+}
+
+.cockpit-gps-action:focus-visible {
+  outline: 2px solid #047857;
+  outline-offset: 2px;
+}
+
+.cockpit-gps-action:hover {
+  text-decoration: none;
+  color: #065f46;
+}
+
+.cockpit-gps-action:active {
+  background: #c5e7d8;
+}
+
+.cockpit-container.night-mode .cockpit-gps-action {
+  background: #12382c;
+  border-color: #28765a;
+  color: #a7f3d0;
+}
+
+.cockpit-container.night-mode .cockpit-gps-action:hover {
+  color: #a7f3d0;
+}
+
 /* ── Dynamic Grade % & Altitude Color Indicators ── */
 .grade-val {
   transition: color 0.3s ease;

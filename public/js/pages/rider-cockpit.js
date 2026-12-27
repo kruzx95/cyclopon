@@ -296,7 +296,7 @@ async function renderRiderCockpit() {
             GPS Standby
           </div>
           <div class="cockpit-stat-sub" id="cockpitCoordsSub">Menunggu lokasi</div>
-            ${nativeAndroid ? '<a id="cockpitOpenNativeGps" href="cyclopon://gps" hidden>Buka pengaturan GPS Android</a>' : ''}
+            ${nativeAndroid ? '<a id="cockpitOpenNativeGps" class="cockpit-gps-action" href="cyclopon://gps" hidden>Buka GPS</a>' : ''}
         </div>
       </div>
 
@@ -1092,7 +1092,7 @@ async function renderRiderCockpit() {
         currentLng = null;
         lastMoveTimeMs = null;
         gpsStatus.textContent = nativeTracking ? 'Menunggu GPS' : 'GPS Standby';
-        coordsStatus.textContent = nativeTracking ? 'Menunggu lokasi akurat' : 'Aktifkan GPS di Android';
+        coordsStatus.textContent = nativeTracking ? 'Menunggu lokasi akurat' : 'Pelacakan belum aktif';
         return;
       }
       if (Number(loc.time) === lastNativeFixTime) return;
