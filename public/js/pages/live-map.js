@@ -2,6 +2,9 @@ async function renderLiveMap(params) {
   loadCss('/css/map.css?v=95');
 
   const eventId = params.eventId;
+  const fromCockpit = params.query?.from === 'cockpit';
+  const returnPath = fromCockpit ? '/rider/cockpit' : '/';
+  const returnLabel = fromCockpit ? 'Kembali ke Cockpit' : 'Kembali ke Beranda';
   const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
   const hasAdminParam = params.query?.admin === '1' || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('admin') === '1');
   const hasAdminSession = typeof window !== 'undefined' && Boolean(
@@ -91,11 +94,11 @@ async function renderLiveMap(params) {
       <!-- ── Unified Top Navigation Bar ── -->
       <header class="live-map-header ${isAdmin ? 'admin-mode' : 'spectator-mode'}">
         <div class="header-left">
-          <a href="/" data-link class="header-back-btn" title="Kembali ke Beranda" aria-label="Kembali ke Beranda">
+          <a href="${returnPath}" data-link class="header-back-btn" title="${returnLabel}" aria-label="${returnLabel}">
             <span class="back-arrow" aria-hidden="true">←</span>
           </a>
           <div class="header-title-stack">
-            <a href="/" data-link class="header-logo" title="Kembali ke Beranda CycloPon">
+            <a href="${returnPath}" data-link class="header-logo" title="${returnLabel}">
               <span class="logo-text">CYCLOPON</span>
             </a>
             <div class="event-info-cluster">
@@ -477,7 +480,7 @@ async function renderLiveMap(params) {
       <div style="padding:60px 20px;text-align:center;color:var(--text-secondary)">
         <h2 style="font-size:22px;color:var(--color-red);margin-bottom:12px">Gagal Memuat Peta</h2>
         <p>${escapeHtml(err?.message || 'Gagal memuat pustaka peta.')}</p>
-        <a href="/" data-link style="display:inline-block;margin-top:20px;color:#0D1117;font-weight:700;text-decoration:none">← Kembali ke Beranda</a>
+        <a href="${returnPath}" data-link style="display:inline-block;margin-top:20px;color:#0D1117;font-weight:700;text-decoration:none">← ${returnLabel}</a>
       </div>
     `;
     return;
@@ -625,7 +628,7 @@ async function renderLiveMap(params) {
       <div style="padding:60px 20px;text-align:center;color:var(--text-secondary)">
         <h2 style="font-size:24px;color:var(--color-red);margin-bottom:12px">Gagal Memuat Peta</h2>
         <p>${err.message}</p>
-        <a href="/" data-link style="display:inline-block;margin-top:20px;color:var(--color-yellow);text-decoration:none">← Kembali ke Beranda</a>
+        <a href="${returnPath}" data-link style="display:inline-block;margin-top:20px;color:var(--color-yellow);text-decoration:none">← ${returnLabel}</a>
       </div>
     `;
     return;
