@@ -3443,30 +3443,109 @@ input[type="time"].input {
 
 
 .sos-response-dialog {
-  width: min(440px, calc(100% - 32px));
-  max-height: 90vh;
-  overflow: auto;
-  border: 1px solid #CBD5E1;
-  border-radius: 16px;
-  background: #FFFFFF;
-  color: #0F172A;
-  padding: 22px;
+  width: min(520px, calc(100% - 28px));
+  max-height: min(90vh, 760px);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  padding: 0;
+  box-shadow: 0 18px 56px rgba(28, 40, 38, .2);
 }
-.sos-response-dialog::backdrop { background: rgba(15, 23, 42, .5); }
-.sos-response-dialog form, .sos-response-dialog label { display: grid; gap: 8px; }
-.sos-response-dialog form { gap: 14px; }
+.sos-response-dialog::backdrop { background: rgba(17, 24, 21, .48); }
+.sos-response-dialog form { display: flex; flex-direction: column; max-height: min(90vh, 760px); }
+.sos-response-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-primary);
+}
+.sos-response-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  color: var(--color-red);
+  background: #FEE2E2;
+}
+.sos-response-header h2 { font-size: 22px; line-height: 1.2; font-weight: 700; }
+.sos-response-rider { margin-top: 4px; color: var(--text-secondary); font-size: 13px; overflow-wrap: anywhere; }
+.sos-response-close {
+  margin-left: auto;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 22px;
+  cursor: pointer;
+}
+.sos-response-body {
+  display: grid;
+  gap: 16px;
+  padding: 20px 22px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.sos-response-dialog label { display: grid; gap: 7px; font-size: 13px; font-weight: 700; color: var(--text-primary); }
+.sos-response-dialog label small { font-size: 11px; color: var(--text-secondary); font-weight: 400; }
 .sos-response-dialog select, .sos-response-dialog textarea, .sos-response-dialog input {
   width: 100%;
-  padding: 10px;
-  border: 1px solid #CBD5E1;
-  border-radius: 8px;
-  background: #FFFFFF;
-  color: #0F172A;
-  font: inherit;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: 500 14px var(--font-sans);
 }
+.sos-response-dialog textarea { resize: vertical; min-height: 84px; }
+.sos-response-dialog :is(select, textarea, input):focus-visible,
+.sos-response-dialog button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .sos-response-quick { display: flex; flex-wrap: wrap; gap: 8px; }
-.sos-response-quick button { cursor: pointer; }
-.sos-response-error { color: #B91C1C; }
+.sos-response-quick button {
+  padding: 7px 10px;
+  border: 1px solid #C8D6C8;
+  border-radius: 8px;
+  background: #EEF4EE;
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sos-response-quick button:hover { background: var(--bg-card-hover); border-color: var(--color-sage-soft); }
+.sos-response-templates { display: grid; gap: 8px; }
+.sos-response-templates > span, .sos-response-conversation h3 { font-size: 13px; font-weight: 700; }
+.sos-response-conversation {
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-primary);
+}
+.sos-response-conversation h3 { margin-bottom: 6px; }
+.sos-response-error { color: var(--color-red); font-size: 13px; }
+.sos-response-error:empty { display: none; }
+.sos-response-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+.sos-response-footer .btn { min-height: 42px; padding: 10px 16px; border-radius: var(--radius-sm); }
+.sos-response-footer .btn-primary { background: var(--color-primary); border-color: var(--color-primary); color: #FFFFFF; }
 .sos-response-status { font-size: 13px; font-weight: 600; }
-.sos-response-history { max-height: 180px; overflow: auto; font-size: 13px; }
-.sos-response-history p { padding: 6px 0; border-bottom: 1px solid #E2E8F0; }
+.sos-response-history { max-height: 150px; overflow: auto; font-size: 13px; color: var(--text-secondary); }
+.sos-response-history p { padding: 6px 0; border-bottom: 1px solid var(--border-subtle); overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .sos-response-header, .sos-response-body, .sos-response-footer { padding-left: 16px; padding-right: 16px; }
+  .sos-response-footer .btn { flex: 1; }
+}

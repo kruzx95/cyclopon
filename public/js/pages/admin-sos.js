@@ -94,34 +94,48 @@ async function renderAdminSos() {
   };
   const responseDialog = document.createElement('dialog');
   responseDialog.className = 'sos-response-dialog';
+  responseDialog.setAttribute('aria-labelledby', 'sosResponseTitle');
   responseDialog.innerHTML = `
     <form>
-      <h2>Respons SOS</h2>
-      <p class="sos-response-rider"></p>
-      <div class="sos-response-history" aria-label="Riwayat percakapan"></div>
-      <label>Status penanganan
-        <select name="status">
-          <option value="ACKNOWLEDGED">Konfirmasi laporan</option>
-          <option value="DISPATCHED">Bantuan menuju lokasi</option>
-          <option value="RESOLVED">Tandai selesai</option>
-        </select>
-      </label>
-      <label>Pesan untuk rider
-        <textarea name="message" maxlength="500" rows="4" placeholder="Tulis informasi penanganan"></textarea>
-      </label>
-      <label>Nomor telepon panitia (opsional)
-        <input name="contact" type="tel" placeholder="+62..." maxlength="16">
-      </label>
-      <div class="sos-response-quick">
-        <button type="button" data-message="Laporan Anda sudah kami terima.">Laporan diterima</button>
-        <button type="button" data-message="Tim bantuan sedang menuju lokasi Anda.">Bantuan dikirim</button>
-        <button type="button" data-message="Mohon hubungi panitia untuk informasi lokasi terbaru.">Minta kontak</button>
+      <header class="sos-response-header">
+        <span class="sos-response-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg>
+        </span>
+        <div><h2 id="sosResponseTitle">Respons SOS</h2><p class="sos-response-rider"></p></div>
+        <button type="button" data-cancel class="sos-response-close" aria-label="Tutup dialog">×</button>
+      </header>
+      <div class="sos-response-body">
+        <section class="sos-response-conversation">
+          <h3>Percakapan</h3>
+          <div class="sos-response-history" aria-label="Riwayat percakapan"></div>
+        </section>
+        <label>Status penanganan
+          <select name="status">
+            <option value="ACKNOWLEDGED">Konfirmasi laporan</option>
+            <option value="DISPATCHED">Bantuan menuju lokasi</option>
+            <option value="RESOLVED">Tandai selesai</option>
+          </select>
+        </label>
+        <label>Pesan untuk rider
+          <textarea name="message" maxlength="500" rows="3" placeholder="Tulis informasi penanganan"></textarea>
+        </label>
+        <div class="sos-response-templates">
+          <span>Pesan cepat</span>
+          <div class="sos-response-quick">
+            <button type="button" data-message="Laporan Anda sudah kami terima.">Laporan diterima</button>
+            <button type="button" data-message="Tim bantuan sedang menuju lokasi Anda.">Bantuan dikirim</button>
+            <button type="button" data-message="Mohon hubungi panitia untuk informasi lokasi terbaru.">Minta kontak</button>
+          </div>
+        </div>
+        <label>Telepon panitia <small>Opsional</small>
+          <input name="contact" type="tel" placeholder="Contoh +628123456789" maxlength="16">
+        </label>
+        <p class="sos-response-error" role="alert"></p>
       </div>
-      <p class="sos-response-error" role="alert"></p>
-      <div class="sos-response-quick">
-        <button type="button" data-cancel>Batal</button>
+      <footer class="sos-response-footer">
+        <button type="button" data-cancel class="btn btn-outline">Batal</button>
         <button type="submit" class="btn btn-primary">Kirim respons</button>
-      </div>
+      </footer>
     </form>`;
   document.body.append(responseDialog);
   const responseForm = responseDialog.querySelector('form');
