@@ -10,7 +10,7 @@
 
 .results-container {
   width: 100%;
-  max-width: 1140px;
+  max-width: 1020px;
   margin: 0 auto;
   padding: 24px 20px 48px 20px;
   flex: 1 0 auto;
@@ -367,7 +367,7 @@
   border-collapse: collapse;
   text-align: left;
   font-size: 13px;
-  min-width: 820px;
+  min-width: 720px;
 }
 
 .results-table th {

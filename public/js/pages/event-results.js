@@ -220,12 +220,12 @@ async function renderEventResults(params) {
             <table class="results-table">
               <thead>
                 <tr>
-                  <th style="width:70px">RANK</th>
-                  <th style="width:90px">BIB</th>
+                  <th style="width:72px">RANK</th>
+                  <th style="width:92px">BIB</th>
                   <th>PESEPEDA</th>
-                  <th style="width:130px">STATUS</th>
-                  <th style="width:95px">JARAK</th>
-                  <th style="width:140px">CHECKPOINT</th>
+                  <th style="width:165px">STATUS</th>
+                  <th style="width:115px">JARAK</th>
+                  <th style="width:155px">CHECKPOINT</th>
                   <th style="width:130px;text-align:right">SERTIFIKAT</th>
                 </tr>
               </thead>
