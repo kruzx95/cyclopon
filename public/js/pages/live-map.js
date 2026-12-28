@@ -1921,25 +1921,25 @@ async function renderLiveMap(params) {
       const hasWord = displayName.toLowerCase().includes('sweep');
       const label = hasWord ? displayName : (displayName ? `Sweeper ${displayName}` : 'Sweeper');
       const color = rider.color || '#F97316';
-      return { label, color, isRole: true };
+      return { label, roleLabel: 'SWEEPER', nameLabel: displayName, color, isRole: true };
     }
     if (role === 'marshall') {
       const hasWord = displayName.toLowerCase().includes('marshal');
       const label = hasWord ? displayName : (displayName ? `Marshall ${displayName}` : 'Marshall');
       const color = rider.color || '#3B82F6';
-      return { label, color, isRole: true };
+      return { label, roleLabel: 'MARSHALL', nameLabel: displayName, color, isRole: true };
     }
     if (role === 'medic') {
       const hasWord = displayName.toLowerCase().includes('med');
       const label = hasWord ? displayName : (displayName ? `Medis ${displayName}` : 'Medis');
       const color = rider.color || '#EF4444';
-      return { label, color, isRole: true };
+      return { label, roleLabel: 'MEDIS', nameLabel: displayName, color, isRole: true };
     }
     if (role === 'media') {
       const hasWord = displayName.toLowerCase().includes('media');
       const label = hasWord ? displayName : (displayName ? `Media ${displayName}` : 'Media');
       const color = rider.color || '#0D9488';
-      return { label, color, isRole: true };
+      return { label, roleLabel: 'MEDIA', nameLabel: displayName, color, isRole: true };
     }
 
     // Default: Participant / Rider
@@ -1951,11 +1951,13 @@ async function renderLiveMap(params) {
       label = 'Rider';
     }
     const color = rider.color || '#FFE600';
-    return { label, color, isRole: false };
+    return { label, roleLabel: '', nameLabel: displayName, color, isRole: false };
   }
 
   function createRiderIcon(rider, isOffRoute, status = null, isCotDnf = false) {
     const meta = getRiderMarkerMeta(rider || {});
+    const isStackedRole = Boolean(meta.isRole && meta.roleLabel && meta.nameLabel);
+    const statusTop = isStackedRole ? '-49px' : '-36px';
     const isOffline = status && (status.isSignalLost || status.text === 'Offline' || status.text === 'Blank Spot');
     const isIdle = status && (status.isStopped || status.text === 'Idle' || status.text === 'Diam' || status.text === 'Istirahat / Diam');
 
@@ -1967,7 +1969,7 @@ async function renderLiveMap(params) {
     let statusTag = '';
     if (isCotDnf) {
       statusTag = `<div style="
-          position:absolute;top:-36px;left:50%;transform:translateX(-50%);
+          position:absolute;top:${statusTop};left:50%;transform:translateX(-50%);
           background:#475569;color:#F8FAFC;font-size:8.5px;font-weight:900;
           padding:2px 7px;border-radius:100px;white-space:nowrap;
           border:1.5px solid #E2E8F0;
@@ -1977,7 +1979,7 @@ async function renderLiveMap(params) {
         ">DNF</div>`;
     } else if (isOffRoute) {
       statusTag = `<div style="
-          position:absolute;top:-36px;left:50%;transform:translateX(-50%);
+          position:absolute;top:${statusTop};left:50%;transform:translateX(-50%);
           background:#EF4444;color:#FFFFFF;font-size:9px;font-weight:900;
           padding:1px 6px;border-radius:100px;white-space:nowrap;
           box-shadow:0 2px 6px rgba(239,68,68,0.5);
@@ -1985,7 +1987,7 @@ async function renderLiveMap(params) {
         ">NYASAR</div>`;
     } else if (isOffline) {
       statusTag = `<div style="
-          position:absolute;top:-36px;left:50%;transform:translateX(-50%);
+          position:absolute;top:${statusTop};left:50%;transform:translateX(-50%);
           background:rgba(71,85,105,0.92);color:#F1F5F9;font-size:8px;font-weight:800;
           padding:1px 6px;border-radius:100px;white-space:nowrap;
           border:1px solid rgba(255,255,255,0.25);
@@ -1994,13 +1996,17 @@ async function renderLiveMap(params) {
         ">${(status && status.badge) || 'BLANK SPOT'}</div>`;
     } else if (isIdle) {
       statusTag = `<div style="
-          position:absolute;top:-36px;left:50%;transform:translateX(-50%);
+          position:absolute;top:${statusTop};left:50%;transform:translateX(-50%);
           background:rgba(217,119,6,0.92);color:#FFFFFF;font-size:8px;font-weight:800;
           padding:1px 6px;border-radius:100px;white-space:nowrap;
           box-shadow:0 2px 6px rgba(217,119,6,0.4);
           pointer-events:none;z-index:10;
         ">${(status && status.badge) || 'DIAM'}</div>`;
     }
+
+    const labelInnerHtml = isStackedRole
+      ? `<div style="font-size:8px;font-weight:900;letter-spacing:0.06em;opacity:0.9;line-height:1.1">${escapeHtml(meta.roleLabel)}</div><div style="font-size:10px;font-weight:800;line-height:1.2">${escapeHtml(meta.nameLabel)}</div>`
+      : escapeHtml(meta.label);
 
     return L.divIcon({
       html: `
@@ -2014,15 +2020,16 @@ async function renderLiveMap(params) {
               position:absolute;top:3px;left:3px;
             "></div>
             <div style="
-              position:absolute;top:-20px;left:50%;transform:translateX(-50%);
+              position:absolute;bottom:22px;left:50%;transform:translateX(-50%);
               background:rgba(8,10,15,0.92);
               color:${baseColor};font-size:10px;font-weight:800;
-              padding:1px 7px;border-radius:100px;white-space:nowrap;
+              padding:${isStackedRole ? '3px 8px' : '1px 7px'};border-radius:${isStackedRole ? '8px' : '100px'};white-space:nowrap;
               border:1px solid ${baseColor}70;
               box-shadow:0 2px 8px rgba(0,0,0,0.4);
               letter-spacing:0.02em;
+              text-align:center;
               pointer-events:none;
-            ">${escapeHtml(meta.label)}</div>
+            ">${labelInnerHtml}</div>
           </div>
           ${statusTag}
         </div>
