@@ -1789,45 +1789,89 @@ async function renderLiveMap(params) {
       }
 
       if (lat != null && lng != null) {
-        const cpIcon = L.divIcon({
-          html: `
-            <div style="transform: translate(-50%, -50%); width: max-content;">
-              <div class="cp-map-marker" style="
-                background: #FFFFFF;
-                border: 2px solid #2B4E30;
-                color: #111815;
-                padding: 3px 8px;
-                border-radius: 6px;
-                font-size: 11px;
-                font-weight: 800;
-                white-space: nowrap;
-                width: max-content;
-                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
-                display: inline-flex;
-                align-items: center;
-                gap: 4px;
-                cursor: pointer;
-              ">
-                <span>${escapeHtml(cp.name)}</span>
-                <span style="color:#FFFFFF;background:#2B4E30;padding:1px 5px;border-radius:4px;font-size:10px">${cp.km_distance}K</span>
+        const isRefuel = cp.cp_type === 'refuel';
+        const refuelIconSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>';
+        const cpIcon = isRefuel
+          ? L.divIcon({
+              html: `
+                <div style="transform: translate(-50%, -50%); width: max-content;">
+                  <div class="cp-map-marker cp-refuel-marker" style="
+                    background: #FFFBEB;
+                    border: 2px solid #D97706;
+                    color: #92400E;
+                    padding: 3px 8px;
+                    border-radius: 999px;
+                    font-size: 10.5px;
+                    font-weight: 800;
+                    white-space: nowrap;
+                    width: max-content;
+                    box-shadow: 0 2px 10px rgba(217, 119, 6, 0.25);
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 4px;
+                    cursor: pointer;
+                  ">
+                    ${refuelIconSvg}
+                    <span>${escapeHtml(cp.name)}</span>
+                    <span style="color:#FFFFFF;background:#D97706;padding:1px 5px;border-radius:999px;font-size:9.5px">${cp.km_distance}K</span>
+                  </div>
+                </div>
+              `,
+              className: '',
+              iconSize: null,
+              iconAnchor: [0, 0]
+            })
+          : L.divIcon({
+              html: `
+                <div style="transform: translate(-50%, -50%); width: max-content;">
+                  <div class="cp-map-marker" style="
+                    background: #FFFFFF;
+                    border: 2px solid #2B4E30;
+                    color: #111815;
+                    padding: 3px 8px;
+                    border-radius: 6px;
+                    font-size: 11px;
+                    font-weight: 800;
+                    white-space: nowrap;
+                    width: max-content;
+                    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 4px;
+                    cursor: pointer;
+                  ">
+                    <span>${escapeHtml(cp.name)}</span>
+                    <span style="color:#FFFFFF;background:#2B4E30;padding:1px 5px;border-radius:4px;font-size:10px">${cp.km_distance}K</span>
+                  </div>
+                </div>
+              `,
+              className: '',
+              iconSize: null,
+              iconAnchor: [0, 0]
+            });
+
+        const officialPosNumber = checkpoints.slice(0, idx + 1).filter(c => c.cp_type !== 'refuel').length;
+        const popupHtml = isRefuel
+          ? `
+            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;min-width:190px">
+              <div style="font-size:10.5px;font-weight:800;color:#B45309;text-transform:uppercase;letter-spacing:0.5px">INFO REFUEL · OPSIONAL</div>
+              <div style="font-size:14px;font-weight:700;color:var(--text-primary);margin:4px 0">${escapeHtml(cp.name)}</div>
+              <div style="font-size:12px;color:#475569;margin-top:4px;line-height:1.4">${escapeHtml(cp.note || 'Disarankan refuel perbekalan di titik ini. Tidak wajib check-in.')}</div>
+              <div style="font-size:11.5px;color:var(--text-secondary);border-top:1px solid var(--border);padding-top:6px;margin-top:6px">
+                Jarak: <strong style="color:#B45309">${cp.km_distance} km</strong>
               </div>
             </div>
-          `,
-          className: '',
-          iconSize: null,
-          iconAnchor: [0, 0]
-        });
-
-        const popupHtml = `
-          <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;min-width:180px">
-            <div style="font-size:11px;font-weight:800;color:var(--color-sage);text-transform:uppercase;letter-spacing:0.5px">CHECKPOINT ${idx + 1}</div>
-            <div style="font-size:14px;font-weight:700;color:var(--text-primary);margin:4px 0">${escapeHtml(cp.name)}</div>
-            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);border-top:1px solid var(--border);padding-top:6px;margin-top:6px">
-              <span>Jarak: <strong style="color:var(--color-sage)">${cp.km_distance} km</strong></span>
-              <span>COT: <strong style="color:var(--color-red)">${escapeHtml(cp.close_time || '—')}</strong></span>
+          `
+          : `
+            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;min-width:180px">
+              <div style="font-size:11px;font-weight:800;color:var(--color-sage);text-transform:uppercase;letter-spacing:0.5px">CHECKPOINT ${officialPosNumber}</div>
+              <div style="font-size:14px;font-weight:700;color:var(--text-primary);margin:4px 0">${escapeHtml(cp.name)}</div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);border-top:1px solid var(--border);padding-top:6px;margin-top:6px">
+                <span>Jarak: <strong style="color:var(--color-sage)">${cp.km_distance} km</strong></span>
+                <span>COT: <strong style="color:var(--color-red)">${escapeHtml(cp.close_time || '—')}</strong></span>
+              </div>
             </div>
-          </div>
-        `;
+          `;
 
         const m = L.marker([lat, lng], { icon: cpIcon }).addTo(map);
         m.bindPopup(popupHtml);
@@ -2094,7 +2138,8 @@ async function renderLiveMap(params) {
           updateKmMilestones();
         }
 
-        document.getElementById('eventStats').textContent = `${routeKm} km · ${riders.length} Rider · ${checkpoints.length} CP`;
+        const officialCpCount = checkpoints.filter(c => c.cp_type !== 'refuel').length;
+        document.getElementById('eventStats').textContent = `${routeKm} km · ${riders.length} Rider · ${officialCpCount} CP`;
 
         // ── Populate Komoot Elevation Metrics ──
         document.getElementById('elevStatDist').textContent = gpxData.stats.totalKm;
@@ -2287,9 +2332,10 @@ async function renderLiveMap(params) {
     const remainingKm = Math.max(0, Math.round((totalDist - calc.distanceKm) * 10) / 10);
     telem.remainingKm = remainingKm;
 
-    // Syarat CP wajib terverifikasi/scan resmi di server (bukan estimasi GPS di peta)
-    const hasCps = Array.isArray(checkpoints) && checkpoints.length > 0;
-    const allCpsCleared = !hasCps || checkpoints.every(cp => {
+    // Syarat CP wajib terverifikasi/scan resmi di server (titik info/refuel dikecualikan)
+    const officialCps = Array.isArray(checkpoints) ? checkpoints.filter(cp => cp.cp_type !== 'refuel') : [];
+    const hasCps = officialCps.length > 0;
+    const allCpsCleared = !hasCps || officialCps.every(cp => {
       const sp = splitsCache[`${rider.id}_${cp.id}`];
       return !!sp && !sp.isEstimated && sp.verification_status !== 'PENDING_VERIFY';
     });
@@ -2413,12 +2459,15 @@ async function renderLiveMap(params) {
 
         </div>
 
-        ${checkpoints && checkpoints.length ? `
+        ${(() => {
+          const officialCps = (checkpoints || []).filter(c => c.cp_type !== 'refuel');
+          if (!officialCps.length) return '';
+          return `
           <div class="popup-cp-splits">
             <div class="popup-cp-title">CHECKPOINTS & CUT-OFF TIME</div>
             <div class="popup-cp-grid">
-              ${checkpoints.map((cp, idx) => {
-      const cpChipLabel = formatCheckpointChipLabel(checkpoints, idx);
+              ${officialCps.map((cp, idx) => {
+      const cpChipLabel = formatCheckpointChipLabel(officialCps, idx);
       const sp = splitsCache[`${rider.id}_${cp.id}`];
       if (sp) {
         const d = new Date(sp.arrival_time);
@@ -2440,7 +2489,8 @@ async function renderLiveMap(params) {
     }).join('')}
             </div>
           </div>
-        ` : ''}
+        `;
+        })()}
 
         <div class="popup-footer" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
           <span>Update: <strong>${formatTimeAgo(fixTime)}</strong></span>
@@ -2642,12 +2692,13 @@ async function renderLiveMap(params) {
       ? `<span class="battery-pill ${batteryLevel < 20 ? 'battery-low' : 'battery-good'}">BAT ${batteryLevel}%</span>`
       : '';
 
-    const cpHtml = (checkpoints && checkpoints.length) ? `
+    const officialSheetCps = (checkpoints || []).filter(c => c.cp_type !== 'refuel');
+    const cpHtml = officialSheetCps.length ? `
       <div class="sheet-cp-section">
         <div class="sheet-cp-title">CHECKPOINTS &amp; CUT-OFF TIME</div>
         <div class="sheet-cp-grid">
-          ${checkpoints.map((cp, idx) => {
-      const cpChipLabel = formatCheckpointChipLabel(checkpoints, idx);
+          ${officialSheetCps.map((cp, idx) => {
+      const cpChipLabel = formatCheckpointChipLabel(officialSheetCps, idx);
       const sp = splitsCache[`${rider.id}_${cp.id}`];
       if (sp) {
         const d = new Date(sp.arrival_time);

@@ -422,6 +422,8 @@ db.exec(`CREATE TABLE IF NOT EXISTS alert_responses (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 ); CREATE INDEX IF NOT EXISTS idx_alert_responses_alert ON alert_responses(alert_id, id);`);
 try { db.exec("ALTER TABLE alert_responses ADD COLUMN sender TEXT NOT NULL DEFAULT 'PANITIA';"); } catch (e) {}
+try { db.exec("ALTER TABLE checkpoints ADD COLUMN cp_type TEXT NOT NULL DEFAULT 'checkpoint';"); } catch (e) {}
+try { db.exec("ALTER TABLE checkpoints ADD COLUMN note TEXT;"); } catch (e) {}
 
 // Populate tokens for any existing riders and checkpoints that lack tokens
 try {
@@ -444,7 +446,7 @@ try {
   }
 } catch (e) {}
 
-const _createCheckpointStmt = db.prepare('INSERT INTO checkpoints (event_id, name, km_distance, open_time, close_time, latitude, longitude, radius_meters, order_index, qr_token) VALUES (@event_id, @name, @km_distance, @open_time, @close_time, @latitude, @longitude, @radius_meters, @order_index, @qr_token)');
+const _createCheckpointStmt = db.prepare('INSERT INTO checkpoints (event_id, name, km_distance, open_time, close_time, latitude, longitude, radius_meters, order_index, qr_token, cp_type, note) VALUES (@event_id, @name, @km_distance, @open_time, @close_time, @latitude, @longitude, @radius_meters, @order_index, @qr_token, @cp_type, @note)');
 
 const _createRiderStmt = db.prepare(`
   INSERT INTO riders (event_id, bib, name, pin, phone, token, role, traccar_device_id, color)
@@ -517,11 +519,13 @@ module.exports = {
         longitude:     data.longitude != null ? Number(data.longitude) : null,
         radius_meters: data.radius_meters != null && Number(data.radius_meters) > 0 ? Math.round(Number(data.radius_meters)) : null,
         order_index:   data.order_index != null ? Number(data.order_index) : 0,
-        qr_token:      data.qr_token ? String(data.qr_token).trim() : crypto.randomBytes(6).toString('hex')
+        qr_token:      data.qr_token ? String(data.qr_token).trim() : crypto.randomBytes(6).toString('hex'),
+        cp_type:       data.cp_type === 'refuel' ? 'refuel' : 'checkpoint',
+        note:          data.note != null && String(data.note).trim() !== '' ? String(data.note).trim() : null
       });
     }
   },
-  updateCheckpoint:       db.prepare('UPDATE checkpoints SET name=@name, km_distance=@km_distance, open_time=@open_time, close_time=@close_time, latitude=@latitude, longitude=@longitude, radius_meters=@radius_meters WHERE id=@id AND event_id=@event_id'),
+  updateCheckpoint:       db.prepare('UPDATE checkpoints SET name=@name, km_distance=@km_distance, open_time=@open_time, close_time=@close_time, latitude=@latitude, longitude=@longitude, radius_meters=@radius_meters, cp_type=@cp_type, note=@note WHERE id=@id AND event_id=@event_id'),
   getCheckpointById:      db.prepare('SELECT * FROM checkpoints WHERE id = ?'),
   getCheckpointByQrToken: db.prepare('SELECT * FROM checkpoints WHERE qr_token = ?'),
   getCheckpointsByEvent:  db.prepare('SELECT * FROM checkpoints WHERE event_id = ? ORDER BY km_distance ASC'),

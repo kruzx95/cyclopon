@@ -220,6 +220,15 @@
   border-radius: 6px;
   white-space: nowrap;
 }
+.sidebar-nav a svg,
+.admin-drawer-nav a svg {
+  flex-shrink: 0;
+}
+.sidebar-nav a > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .sidebar-nav a:hover {
   color: #0D1117;
   background: #F3F4F6;

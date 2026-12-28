@@ -179,7 +179,7 @@ function calculateEventResults(eventId) {
   if (!event) return null;
 
   const riders = db.getRidersByEvent.all(eventId);
-  const checkpoints = db.getCheckpointsByEvent.all(eventId);
+  const checkpoints = db.getCheckpointsByEvent.all(eventId).filter(cp => cp.cp_type !== 'refuel');
   const splits = db.getSplitsByEvent.all(eventId);
   const alerts = db.getAlertsByEvent.all(eventId);
 

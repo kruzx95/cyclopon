@@ -213,11 +213,14 @@ function isFinishGateCheckpoint(cp) {
 // POST /api/events/:id/checkpoints — create checkpoint
 router.post('/events/:id/checkpoints', requireAdminAuth, (req, res) => {
   const event_id = Number(req.params.id);
-  const { name, km_distance, open_time, close_time, order_index } = req.body;
+  const { name, km_distance, open_time, close_time, order_index, cp_type, note } = req.body;
 
   if (!name || km_distance == null) {
     return res.status(400).json({ error: 'name dan km_distance wajib diisi' });
   }
+
+  const normalizedType = cp_type === 'refuel' ? 'refuel' : 'checkpoint';
+  const normalizedNote = note != null && String(note).trim() !== '' ? String(note).trim().slice(0, 300) : null;
 
   const geo = parseCheckpointCoordsAndRadius(req.body);
   if (geo.error) {
@@ -228,12 +231,14 @@ router.post('/events/:id/checkpoints', requireAdminAuth, (req, res) => {
     event_id,
     name:          name.trim(),
     km_distance:   Number(km_distance),
-    open_time:     open_time || null,
-    close_time:    close_time || null,
+    open_time:     normalizedType === 'refuel' ? null : (open_time || null),
+    close_time:    normalizedType === 'refuel' ? null : (close_time || null),
     latitude:      geo.latitude,
     longitude:     geo.longitude,
-    radius_meters: geo.radius_meters,
-    order_index:   order_index != null ? Number(order_index) : 0
+    radius_meters: normalizedType === 'refuel' ? null : geo.radius_meters,
+    order_index:   order_index != null ? Number(order_index) : 0,
+    cp_type:       normalizedType,
+    note:          normalizedNote
   });
 
   const cp = db.getCheckpointById.get(result.lastInsertRowid);
@@ -321,10 +326,17 @@ router.put('/events/:id/checkpoints/:cpId', requireAdminAuth, (req, res) => {
     return res.status(404).json({ error: 'Checkpoint tidak ditemukan' });
   }
 
-  const { name, km_distance, open_time, close_time } = req.body;
+  const { name, km_distance, open_time, close_time, cp_type, note } = req.body;
   if (!name || km_distance == null) {
     return res.status(400).json({ error: 'name dan km_distance wajib diisi' });
   }
+
+  const normalizedType = cp_type != null
+    ? (cp_type === 'refuel' ? 'refuel' : 'checkpoint')
+    : (existing.cp_type === 'refuel' ? 'refuel' : 'checkpoint');
+  const normalizedNote = note !== undefined
+    ? (note != null && String(note).trim() !== '' ? String(note).trim().slice(0, 300) : null)
+    : (existing.note || null);
 
   const geo = parseCheckpointCoordsAndRadius(req.body);
   if (geo.error) {
@@ -336,11 +348,13 @@ router.put('/events/:id/checkpoints/:cpId', requireAdminAuth, (req, res) => {
     event_id:      eventId,
     name:          name.trim(),
     km_distance:   Number(km_distance),
-    open_time:     open_time || null,
-    close_time:    close_time || null,
+    open_time:     normalizedType === 'refuel' ? null : (open_time || null),
+    close_time:    normalizedType === 'refuel' ? null : (close_time || null),
     latitude:      geo.latitude,
     longitude:     geo.longitude,
-    radius_meters: geo.radius_meters
+    radius_meters: normalizedType === 'refuel' ? null : geo.radius_meters,
+    cp_type:       normalizedType,
+    note:          normalizedNote
   });
 
   const updated = db.getCheckpointById.get(cpId);
@@ -459,6 +473,9 @@ router.post('/checkpoints/checkin', cpPublicRateLimiter, (req, res) => {
   const cp = db.getCheckpointByQrToken.get(qrToken);
   if (!cp) {
     return res.status(404).json({ error: 'QR Checkpoint tidak dikenali atau sudah tidak berlaku' });
+  }
+  if (cp.cp_type === 'refuel') {
+    return res.status(400).json({ error: 'Titik ini hanya penanda informasi refuel dan tidak memerlukan check-in.' });
   }
 
   const event = db.getEventById.get(cp.event_id);

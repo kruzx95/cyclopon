@@ -1102,6 +1102,19 @@ async function renderAdminEvent(params) {
         <form id="addCpForm">
           <div class="form-row">
             <div class="form-group">
+              <label for="cpType">Tipe Pos</label>
+              <select class="input" id="cpType">
+                <option value="checkpoint">Checkpoint Resmi (Wajib)</option>
+                <option value="refuel">Info / Refuel (Disarankan, tanpa check-in)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="cpNote">Catatan Informasi (Opsional)</label>
+              <input class="input" id="cpNote" placeholder="Contoh: Disarankan refuel, jarang warung setelah titik ini" maxlength="300">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
               <label for="cpName">Nama Checkpoint / Pos</label>
               <input class="input" id="cpName" placeholder="Contoh: CP 1 Waduk Cirata" required>
             </div>
@@ -1197,6 +1210,8 @@ async function renderAdminEvent(params) {
       const body = {
         name: document.getElementById('cpName').value.trim(),
         km_distance: parseFloat(document.getElementById('cpKm').value),
+        cp_type: document.getElementById('cpType')?.value === 'refuel' ? 'refuel' : 'checkpoint',
+        note: document.getElementById('cpNote')?.value.trim() || null,
         open_time: document.getElementById('cpOpen').value.trim() || null,
         close_time: document.getElementById('cpClose').value.trim() || null,
         coords: rawCoords || null,
@@ -2248,31 +2263,40 @@ function renderCheckpointTableRows(checkpoints) {
   if (!checkpoints.length) {
     return '<tr><td colspan="6" style="text-align:center;color:#6B7280;padding:24px;font-weight:600">Belum ada checkpoint. Tambahkan checkpoint untuk memantau COT!</td></tr>';
   }
-  return checkpoints.map((cp, idx) => {
+  const officialCheckpoints = checkpoints.filter(c => c.cp_type !== 'refuel');
+  return checkpoints.map((cp) => {
+    const isRefuel = cp.cp_type === 'refuel';
     const hasCoords = cp.latitude != null && cp.longitude != null;
     const coordStr = hasCoords ? `${Number(cp.latitude).toFixed(5)}, ${Number(cp.longitude).toFixed(5)}` : null;
-    const radiusStr = hasCoords && cp.radius_meters ? `Radius: ${cp.radius_meters} m` : (hasCoords ? 'Tanpa kunci radius' : 'Koordinat belum diisi');
+    const radiusStr = isRefuel
+      ? 'Info saja · tanpa check-in'
+      : (hasCoords && cp.radius_meters ? `Radius: ${cp.radius_meters} m` : (hasCoords ? 'Tanpa kunci radius' : 'Koordinat belum diisi'));
+    const officialIdx = isRefuel ? -1 : officialCheckpoints.findIndex(c => c.id === cp.id);
+    const codeBadge = isRefuel
+      ? '<span style="font-family:var(--font-mono);font-weight:900;background:#FFFBEB;color:#92400E;border:1px solid #D97706;padding:3px 8px;border-radius:4px;font-size:10.5px">REFUEL</span>'
+      : `<span style="font-family:var(--font-mono);font-weight:900;background:#F3F4F6;border:1px solid #0D1117;padding:3px 8px;border-radius:4px;font-size:11px">${escapeHtml(formatCheckpointCode(officialCheckpoints, officialIdx))}</span>`;
     return `
     <tr>
-      <td><span style="font-family:var(--font-mono);font-weight:900;background:#F3F4F6;border:1px solid #0D1117;padding:3px 8px;border-radius:4px;font-size:11px">${escapeHtml(formatCheckpointCode(checkpoints, idx))}</span></td>
+      <td>${codeBadge}</td>
       <td>
         <strong style="color:#0D1117">${escapeHtml(cp.name)}</strong>
-        ${cp.qr_token ? `<div style="font-family:var(--font-mono);font-size:10.5px;color:#4B5563;margin-top:2px">Kode QR: ${escapeHtml(cp.qr_token)}</div>` : ''}
-        <div style="font-family:var(--font-mono);font-size:10.5px;color:${hasCoords && cp.radius_meters ? '#2B4E30' : '#4B5563'};margin-top:2px">
+        ${isRefuel && cp.note ? `<div style="font-size:11.5px;color:#92400E;margin-top:2px">${escapeHtml(cp.note)}</div>` : ''}
+        ${!isRefuel && cp.qr_token ? `<div style="font-family:var(--font-mono);font-size:10.5px;color:#4B5563;margin-top:2px">Kode QR: ${escapeHtml(cp.qr_token)}</div>` : ''}
+        <div style="font-family:var(--font-mono);font-size:10.5px;color:${isRefuel ? '#92400E' : (hasCoords && cp.radius_meters ? '#2B4E30' : '#4B5563')};margin-top:2px">
           ${coordStr ? `${escapeHtml(coordStr)} · ${escapeHtml(radiusStr)}` : escapeHtml(radiusStr)}
         </div>
       </td>
       <td><span class="badge badge-cyan">${cp.km_distance} KM</span></td>
-      <td><span style="font-family:var(--font-mono);font-weight:700">${escapeHtml(cp.open_time || '-')}</span></td>
-      <td>${cp.close_time ? `<span style="font-family:var(--font-mono);color:#DC2626;font-weight:800">${escapeHtml(cp.close_time)} WIB</span>` : '-'}</td>
+      <td><span style="font-family:var(--font-mono);font-weight:700">${isRefuel ? '-' : escapeHtml(cp.open_time || '-')}</span></td>
+      <td>${!isRefuel && cp.close_time ? `<span style="font-family:var(--font-mono);color:#DC2626;font-weight:800">${escapeHtml(cp.close_time)} WIB</span>` : '-'}</td>
       <td>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button type="button" class="btn btn-outline btn-cp-edit" data-cp-id="${cp.id}" style="padding:6px 10px;font-size:11.5px;min-height:36px">
             Edit
           </button>
-          <button type="button" class="btn btn-outline btn-cp-qr" data-cp-id="${cp.id}" style="padding:6px 10px;font-size:11.5px;min-height:36px">
+          ${isRefuel ? '' : `<button type="button" class="btn btn-outline btn-cp-qr" data-cp-id="${cp.id}" style="padding:6px 10px;font-size:11.5px;min-height:36px">
             QR Pos
-          </button>
+          </button>`}
           <button type="button" class="btn btn-danger btn-cp-delete" data-cp-id="${cp.id}" style="padding:6px 10px;font-size:11.5px;min-height:36px">
             Hapus
           </button>
@@ -2304,6 +2328,19 @@ function showEditCheckpointModal(cp, eventId, onSaved) {
         <button type="button" class="qr-modal-close" id="btnCloseEditCpModal" aria-label="Tutup dialog edit checkpoint">✕</button>
       </div>
       <form id="editCpForm" style="padding:20px" novalidate>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editCpType">Tipe Pos</label>
+            <select class="input" id="editCpType">
+              <option value="checkpoint" ${cp.cp_type !== 'refuel' ? 'selected' : ''}>Checkpoint Resmi (Wajib)</option>
+              <option value="refuel" ${cp.cp_type === 'refuel' ? 'selected' : ''}>Info / Refuel (Disarankan)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editCpNote">Catatan Informasi (Opsional)</label>
+            <input class="input" id="editCpNote" value="${escapeHtml(cp.note || '')}" placeholder="Disarankan refuel perbekalan" maxlength="300">
+          </div>
+        </div>
         <div class="form-row">
           <div class="form-group">
             <label for="editCpName">Nama Checkpoint / Pos</label>
@@ -2444,6 +2481,8 @@ function showEditCheckpointModal(cp, eventId, onSaved) {
         body: JSON.stringify({
           name: nameVal,
           km_distance: kmVal,
+          cp_type: modal.querySelector('#editCpType')?.value === 'refuel' ? 'refuel' : 'checkpoint',
+          note: modal.querySelector('#editCpNote')?.value.trim() || null,
           open_time: modal.querySelector('#editCpOpen').value.trim() || null,
           close_time: modal.querySelector('#editCpClose').value.trim() || null,
           coords: rawCoords || null,

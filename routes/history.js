@@ -48,7 +48,9 @@ router.get('/events/:id/positions/latest', requireEventAccessForHistory, (req, r
       ? route.points[route.points.length - 1]
       : null;
     const cps = db.getCheckpointsByEvent ? db.getCheckpointsByEvent.all(eventId) : [];
-    const totalCps = cps.length;
+    const officialCps = cps.filter(cp => cp.cp_type !== 'refuel');
+    const officialCpIds = new Set(officialCps.map(cp => cp.id));
+    const totalCps = officialCps.length;
 
     const latestRows = db.db.prepare(`
       SELECT 
@@ -152,7 +154,7 @@ router.get('/events/:id/positions/latest', requireEventAccessForHistory, (req, r
       let isFinished = false;
 
       if (totalCps > 0) {
-        const clearedCps = splits.filter(s => s.rider_id === row.rider_id && s.verification_status !== 'PENDING_VERIFY').length;
+        const clearedCps = splits.filter(s => s.rider_id === row.rider_id && s.verification_status !== 'PENDING_VERIFY' && officialCpIds.has(s.checkpoint_id)).length;
         if (clearedCps >= totalCps && hasPassedStart && hasReachedFinish) {
           isFinished = true;
         }
