@@ -1241,6 +1241,35 @@
   color: #991B1B;
   border: 1px solid #FCA5A5;
 }
+.badge-media {
+  background: #CCFBF1;
+  color: #115E59;
+  border: 1px solid #5EEAD4;
+}
+.rider-role-select {
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: #0D1117;
+  background-color: #F9FAFB;
+  border: 1.5px solid #D1D5DB;
+  border-radius: 6px;
+  padding: 5px 34px 5px 8px;
+  min-height: 34px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.rider-role-select:hover,
+.rider-role-select:focus {
+  border-color: #0D1117;
+  background-color: #FFFFFF;
+}
+.rider-role-select:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
 
 .color-swatch {
   width: 14px;

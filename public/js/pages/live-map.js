@@ -1935,6 +1935,12 @@ async function renderLiveMap(params) {
       const color = rider.color || '#EF4444';
       return { label, color, isRole: true };
     }
+    if (role === 'media') {
+      const hasWord = displayName.toLowerCase().includes('media');
+      const label = hasWord ? displayName : (displayName ? `Media ${displayName}` : 'Media');
+      const color = rider.color || '#0D9488';
+      return { label, color, isRole: true };
+    }
 
     // Default: Participant / Rider
     const bibStr = rider.bib ? `#${rider.bib}` : '';
@@ -2426,7 +2432,7 @@ async function renderLiveMap(params) {
             <div class="popup-rider-name">${escapeHtml(rider.name)}</div>
             <div class="popup-rider-bib" style="color:${rider.color || 'var(--color-yellow)'}">
               BIB #${escapeHtml(rider.bib)}
-              ${rider.role === 'sweeper' ? '<span style="background:#F97316;color:#FFF;font-size:10px;padding:1px 5px;border-radius:3px;font-weight:700;margin-left:4px">SWEEPER</span>' : (rider.role === 'marshall' ? '<span style="background:#3B82F6;color:#FFF;font-size:10px;padding:1px 5px;border-radius:3px;font-weight:700;margin-left:4px">MARSHALL</span>' : (rider.role === 'medic' ? '<span style="background:#EF4444;color:#FFF;font-size:10px;padding:1px 5px;border-radius:3px;font-weight:700;margin-left:4px">MEDIS</span>' : ''))}
+              ${rider.role === 'sweeper' ? '<span style="background:#F97316;color:#FFF;font-size:10px;padding:1px 5px;border-radius:3px;font-weight:700;margin-left:4px">SWEEPER</span>' : (rider.role === 'marshall' ? '<span style="background:#3B82F6;color:#FFF;font-size:10px;padding:1px 5px;border-radius:3px;font-weight:700;margin-left:4px">MARSHALL</span>' : (rider.role === 'medic' ? '<span style="background:#EF4444;color:#FFF;font-size:10px;padding:1px 5px;border-radius:3px;font-weight:700;margin-left:4px">MEDIS</span>' : (rider.role === 'media' ? '<span style="background:#0D9488;color:#FFF;font-size:10px;padding:1px 5px;border-radius:3px;font-weight:700;margin-left:4px">MEDIA</span>' : '')))}
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:6px">
@@ -2686,7 +2692,9 @@ async function renderLiveMap(params) {
         ? '<span class="sheet-role-badge role-marshall">MARSHALL</span>'
         : (rider.role === 'medic'
           ? '<span class="sheet-role-badge role-medic">MEDIS</span>'
-          : ''));
+          : (rider.role === 'media'
+            ? '<span class="sheet-role-badge role-media" style="background:#0D9488;color:#FFF">MEDIA</span>'
+            : '')));
 
     const batChip = batteryLevel != null
       ? `<span class="battery-pill ${batteryLevel < 20 ? 'battery-low' : 'battery-good'}">BAT ${batteryLevel}%</span>`
@@ -2931,8 +2939,8 @@ async function renderLiveMap(params) {
 
   // ── Leaderboard renderer & search filter ──
   function updateLeaderboard() {
-    // Helper: non-competitive staff role (sweeper, marshall, medic)
-    const isSupportRole = r => r && (r.role === 'sweeper' || r.role === 'marshall' || r.role === 'medic');
+    // Helper: non-competitive staff role (sweeper, marshall, medic, media)
+    const isSupportRole = r => r && (r.role === 'sweeper' || r.role === 'marshall' || r.role === 'medic' || r.role === 'media');
 
     // Helper: check if rider has DNF (via Virtual COT or explicit status)
     const isRiderDnf = rId => cotDnfRiderIds.has(rId) || (riderById[rId]?.traccar_device_id && cotDnfRiderIds.has(riderById[rId].traccar_device_id));
@@ -3081,7 +3089,7 @@ async function renderLiveMap(params) {
       let rankDisplay = '';
       let rankClass = 'leaderboard-rank';
       if (isSupport) {
-        rankDisplay = e.rider.role === 'sweeper' ? 'SWP' : (e.rider.role === 'medic' ? 'MED' : 'MRS');
+        rankDisplay = e.rider.role === 'sweeper' ? 'SWP' : (e.rider.role === 'medic' ? 'MED' : (e.rider.role === 'media' ? 'MDA' : 'MRS'));
         rankClass += ' rank-support';
       } else if (isDnf) {
         rankDisplay = 'COT';
@@ -3178,7 +3186,7 @@ async function renderLiveMap(params) {
           <div class="leaderboard-info">
             <div class="leaderboard-name-row">
               <span class="leaderboard-name" title="${escapeHtml(e.rider.name)}">${escapeHtml(e.rider.name)}</span>
-              ${e.rider.role === 'sweeper' ? '<span class="badge" style="background:#F97316;color:#FFF;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:700">SWEEPER</span>' : (e.rider.role === 'marshall' ? '<span class="badge" style="background:#3B82F6;color:#FFF;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:700">MARSHALL</span>' : (e.rider.role === 'medic' ? '<span class="badge" style="background:#EF4444;color:#FFF;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:700">MEDIS</span>' : ''))}
+              ${e.rider.role === 'sweeper' ? '<span class="badge" style="background:#F97316;color:#FFF;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:700">SWEEPER</span>' : (e.rider.role === 'marshall' ? '<span class="badge" style="background:#3B82F6;color:#FFF;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:700">MARSHALL</span>' : (e.rider.role === 'medic' ? '<span class="badge" style="background:#EF4444;color:#FFF;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:700">MEDIS</span>' : (e.rider.role === 'media' ? '<span class="badge" style="background:#0D9488;color:#FFF;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:700">MEDIA</span>' : '')))}
               <button class="btn-compare-rider ${comparingRiderId === e.rider.id ? 'active' : ''}" onclick="event.stopPropagation(); triggerCompareRider(${e.rider.id})" title="Bandingkan rider">
                 ${comparingRiderId === e.rider.id ? 'Batal' : 'VS'}
               </button>

@@ -337,6 +337,7 @@ async function renderRegisterPage(params) {
                   <option value="sweeper">Official Sweeper (Penyapu Belakang)</option>
                   <option value="marshall">Race Marshall (Petugas Lintasan)</option>
                   <option value="medic">Tim Medis / Evakuasi</option>
+                  <option value="media">Tim Media / Dokumentasi</option>
                 </select>
                 <span class="reg-select-chevron">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -675,8 +676,8 @@ async function renderRegisterPage(params) {
 
     rosterBody.innerHTML = filtered.map(r => {
       const role = r.role || 'rider';
-      const roleClass = role === 'sweeper' ? 'sweeper' : (role === 'marshall' ? 'marshall' : (role === 'medic' ? 'medic' : 'rider'));
-      const roleLabel = role === 'sweeper' ? 'SWEEPER' : (role === 'marshall' ? 'MARSHALL' : (role === 'medic' ? 'MEDIS' : 'RIDER'));
+      const roleClass = role === 'sweeper' ? 'sweeper' : (role === 'marshall' ? 'marshall' : (role === 'medic' ? 'medic' : (role === 'media' ? 'media' : 'rider')));
+      const roleLabel = role === 'sweeper' ? 'SWEEPER' : (role === 'marshall' ? 'MARSHALL' : (role === 'medic' ? 'MEDIS' : (role === 'media' ? 'MEDIA' : 'RIDER')));
 
       return `
         <tr>

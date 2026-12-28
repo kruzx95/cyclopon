@@ -609,6 +609,44 @@ async function renderAdminEvent(params) {
         return;
       }
     });
+
+    riderTableBody.addEventListener('change', async (e) => {
+      const sel = e.target.closest('.rider-role-select');
+      if (!sel) return;
+      const riderId = Number(sel.dataset.riderId);
+      const nextRole = sel.value;
+      const prevRole = sel.dataset.prevRole || 'rider';
+      sel.disabled = true;
+      try {
+        const res = await fetch(`/api/admin/riders/${riderId}/role`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ role: nextRole })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.rider) {
+          throw new Error(data.error || 'Gagal mengubah peran');
+        }
+        sel.dataset.prevRole = data.rider.role;
+        const idx = riders.findIndex(r => r.id === riderId);
+        if (idx >= 0) riders[idx] = data.rider;
+        const row = sel.closest('tr');
+        const swatch = row?.querySelector('.color-swatch');
+        if (swatch && data.rider.color) {
+          swatch.style.background = data.rider.color;
+          swatch.title = data.rider.color;
+        }
+        const qrBtn = row?.querySelector('.btn-qr-code');
+        if (qrBtn) qrBtn.dataset.role = data.rider.role;
+        showToast(`Peran #${data.rider.bib} diubah menjadi ${data.rider.role.toUpperCase()}`, 'success');
+      } catch (err) {
+        sel.value = prevRole;
+        showToast(err.message || 'Gagal mengubah peran.', 'error');
+      } finally {
+        sel.disabled = false;
+      }
+    });
   }
 
   // Batch Print All QRs Handler
@@ -2052,6 +2090,7 @@ async function renderAdminEvent(params) {
                 <option value="sweeper">Sweeper (Penyapu Belakang)</option>
                 <option value="marshall">Marshall / Road Captain</option>
                 <option value="medic">Tim Medis / Evakuasi</option>
+                <option value="media">Tim Media / Dokumentasi</option>
               </select>
             </div>
             <div class="form-group">
@@ -2518,7 +2557,8 @@ async function deleteCheckpoint(cpId, name) {
 const ROLE_BADGES = {
   sweeper: { cls: 'badge-sweeper', label: 'SWEEPER' },
   marshall: { cls: 'badge-marshall', label: 'MARSHALL' },
-  medic: { cls: 'badge-medic', label: 'MEDIS' }
+  medic: { cls: 'badge-medic', label: 'MEDIS' },
+  media: { cls: 'badge-media', label: 'MEDIA' }
 };
 
 /**
@@ -2538,7 +2578,7 @@ function renderRiderTableRows(riders, eventName) {
   const safeEventName = eventName || 'Event CycloPon';
 
   return riders.map(r => {
-    const roleBadge = renderRoleBadge(r.role);
+    const safeRole = String(r.role || 'rider').toLowerCase();
 
     const safeName = r.name || '';
     const safeBib = r.bib || '';
@@ -2549,7 +2589,15 @@ function renderRiderTableRows(riders, eventName) {
     return `
       <tr>
         <td><strong style="font-family:var(--font-mono);font-size:14px;color:#0D1117;background:#F3F4F6;padding:2px 7px;border-radius:4px;border:1px solid #E5E7EB">#${escapeHtml(safeBib)}</strong></td>
-        <td>${roleBadge}</td>
+        <td>
+          <select class="rider-role-select" data-rider-id="${r.id}" data-prev-role="${escapeHtml(safeRole)}" aria-label="Ubah peran BIB ${escapeHtml(safeBib)}">
+            <option value="rider" ${safeRole === 'rider' ? 'selected' : ''}>RIDER</option>
+            <option value="sweeper" ${safeRole === 'sweeper' ? 'selected' : ''}>SWEEPER</option>
+            <option value="marshall" ${safeRole === 'marshall' ? 'selected' : ''}>MARSHALL</option>
+            <option value="medic" ${safeRole === 'medic' ? 'selected' : ''}>MEDIS</option>
+            <option value="media" ${safeRole === 'media' ? 'selected' : ''}>MEDIA</option>
+          </select>
+        </td>
         <td><strong style="color:#0D1117">${escapeHtml(safeName)}</strong></td>
         <td>${safePhone ? `<span style="font-family:var(--font-mono);font-size:12.5px;color:#4B5563">${escapeHtml(safePhone)}</span>` : '<span style="color:#9CA3AF;font-size:12px">—</span>'}</td>
         <td>
@@ -2646,7 +2694,7 @@ function showRiderQrModal(data) {
   const oldModal = document.getElementById('riderQrModal');
   if (oldModal) oldModal.remove();
 
-  const roleText = role === 'sweeper' ? 'SWEEPER' : (role === 'marshall' ? 'MARSHALL' : (role === 'medic' ? 'MEDIS' : 'RIDER'));
+  const roleText = role === 'sweeper' ? 'SWEEPER' : (role === 'marshall' ? 'MARSHALL' : (role === 'medic' ? 'MEDIS' : (role === 'media' ? 'MEDIA' : 'RIDER')));
 
   const modal = document.createElement('div');
   modal.id = 'riderQrModal';
@@ -2667,7 +2715,7 @@ function showRiderQrModal(data) {
               <div class="qr-bib-event-title">${escapeHtml(eventName || 'CYCLOPON LIVE')}</div>
               <div style="font-size:10px;color:#9CA3AF;font-family:var(--font-mono);font-weight:700">OFFICIAL ATHLETE PASS</div>
             </div>
-            <span class="badge ${role === 'sweeper' ? 'badge-sweeper' : (role === 'marshall' ? 'badge-marshall' : (role === 'medic' ? 'badge-medic' : 'badge-rider'))}">
+            <span class="badge ${role === 'sweeper' ? 'badge-sweeper' : (role === 'marshall' ? 'badge-marshall' : (role === 'medic' ? 'badge-medic' : (role === 'media' ? 'badge-media' : 'badge-rider')))}">
               ${roleText}
             </span>
           </div>
@@ -2808,7 +2856,7 @@ function showBatchPrintModal(ridersList, eventName) {
     const safeToken = r.token || '';
     const magicUrl = `${window.location.origin}/r/${safeToken}`;
     const qrSvg = getQrSvgString(magicUrl, 4, 6);
-    const roleLabel = safeRole === 'sweeper' ? 'SWEEPER' : (safeRole === 'marshall' ? 'MARSHALL' : (safeRole === 'medic' ? 'MEDIS' : 'RIDER'));
+    const roleLabel = safeRole === 'sweeper' ? 'SWEEPER' : (safeRole === 'marshall' ? 'MARSHALL' : (safeRole === 'medic' ? 'MEDIS' : (safeRole === 'media' ? 'MEDIA' : 'RIDER')));
 
     return `
               <div class="batch-card">

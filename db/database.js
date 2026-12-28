@@ -493,6 +493,7 @@ module.exports = {
     }
   },
   updateRiderDevice: db.prepare('UPDATE riders SET traccar_device_id = ? WHERE id = ?'),
+  updateRiderRole:   db.prepare('UPDATE riders SET role = ?, color = ? WHERE id = ?'),
   updateRiderManualStatus: db.prepare('UPDATE riders SET manual_status = ?, manual_status_note = ?, manual_status_at = ? WHERE id = ? AND event_id = ?'),
   deleteRider:       db.prepare('DELETE FROM riders WHERE id = ?'),
 

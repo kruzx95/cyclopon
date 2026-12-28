@@ -10,7 +10,7 @@ const adminRouter = express.Router();
 
 adminRouter.use(requireAdminAuth);
 
-const VALID_ROLES = new Set(['rider', 'sweeper', 'marshall', 'medic']);
+const VALID_ROLES = new Set(['rider', 'sweeper', 'marshall', 'medic', 'media']);
 const MAX_MEMBERS_PER_GROUP = 100;
 
 // Rate limiter for public group submissions (20 req / minute per IP)

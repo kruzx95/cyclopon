@@ -257,6 +257,7 @@ async function renderEventActivity(params) {
                 <button class="filter-chip ${activeRoleFilter === 'sweeper' ? 'active' : ''}" data-role="sweeper">Sweeper</button>
                 <button class="filter-chip ${activeRoleFilter === 'marshall' ? 'active' : ''}" data-role="marshall">Marshall</button>
                 <button class="filter-chip ${activeRoleFilter === 'medic' ? 'active' : ''}" data-role="medic">Medis</button>
+                <button class="filter-chip ${activeRoleFilter === 'media' ? 'active' : ''}" data-role="media">Media</button>
               </div>
             </div>
 
@@ -266,7 +267,7 @@ async function renderEventActivity(params) {
                 const initials = getInitials(r.name);
                 const avatarBg = getAvatarColor(r, idx);
                 const roleType = r.role || 'rider';
-                const roleLabel = roleType === 'sweeper' ? 'Sweeper' : (roleType === 'marshall' ? 'Marshall' : (roleType === 'medic' ? 'Medis' : 'Rider'));
+                const roleLabel = roleType === 'sweeper' ? 'Sweeper' : (roleType === 'marshall' ? 'Marshall' : (roleType === 'medic' ? 'Medis' : (roleType === 'media' ? 'Media' : 'Rider')));
 
                 return `
                   <div class="roster-item-card fade-in">
@@ -427,6 +428,7 @@ async function renderEventActivity(params) {
                       <option value="sweeper">Sweeper</option>
                       <option value="marshall">Marshall</option>
                       <option value="medic">Medis</option>
+                      <option value="media">Media</option>
                     </select>
                   </div>
                   <div>
@@ -545,7 +547,7 @@ async function renderEventActivity(params) {
             const initials = getInitials(r.name);
             const avatarBg = getAvatarColor(r, idx);
             const roleType = r.role || 'rider';
-            const roleLabel = roleType === 'sweeper' ? 'Sweeper' : (roleType === 'marshall' ? 'Marshall' : (roleType === 'medic' ? 'Medis' : 'Rider'));
+            const roleLabel = roleType === 'sweeper' ? 'Sweeper' : (roleType === 'marshall' ? 'Marshall' : (roleType === 'medic' ? 'Medis' : (roleType === 'media' ? 'Media' : 'Rider')));
 
             return `
               <div class="roster-item-card fade-in">

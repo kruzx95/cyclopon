@@ -565,7 +565,7 @@ function renderLanding() {
                   <span class="peloton-bib">#${escapeHtml(r.bib)}</span>
                   <span class="peloton-name">${escapeHtml(r.name)}</span>
                 </div>
-                <span class="peloton-pace">${r.role === 'sweeper' ? 'SWEEPER' : r.role === 'medic' ? 'MEDIS' : 'PESERTA'}</span>
+                <span class="peloton-pace">${r.role === 'sweeper' ? 'SWEEPER' : r.role === 'medic' ? 'MEDIS' : r.role === 'media' ? 'MEDIA' : 'PESERTA'}</span>
               </div>
             `).join('');
           } else {

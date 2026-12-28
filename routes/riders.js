@@ -42,7 +42,7 @@ router.get('/events/:id/template', (_req, res) => {
   res.send(csvContent);
 });
 
-// POST /api/admin/riders — add rider manually (supports rider, sweeper, marshall, medic)
+// POST /api/admin/riders — add rider manually (supports rider, sweeper, marshall, medic, media)
 router.post('/', (req, res) => {
   const { event_id, bib, name, pin, phone, role, traccar_device_id } = req.body;
 
@@ -51,7 +51,7 @@ router.post('/', (req, res) => {
   }
 
   const cleanBib = String(bib).trim().toUpperCase();
-  const cleanRole = role && ['rider', 'sweeper', 'marshall', 'medic'].includes(String(role).toLowerCase())
+  const cleanRole = role && ['rider', 'sweeper', 'marshall', 'medic', 'media'].includes(String(role).toLowerCase())
     ? String(role).toLowerCase()
     : 'rider';
 
@@ -168,7 +168,7 @@ router.post('/events/:id/import', (req, res) => {
         continue;
       }
 
-      const cleanRole = item.role && ['rider', 'sweeper', 'marshall', 'medic'].includes(String(item.role).toLowerCase())
+      const cleanRole = item.role && ['rider', 'sweeper', 'marshall', 'medic', 'media'].includes(String(item.role).toLowerCase())
         ? String(item.role).toLowerCase()
         : 'rider';
       const cleanName = String(item.name || `Rider ${cleanBib}`).trim();
@@ -206,6 +206,35 @@ router.post('/events/:id/import', (req, res) => {
     skipped: skipped.length,
     details: { inserted, skipped }
   });
+});
+
+// PUT /api/admin/riders/:id/role — update a rider's role (and role color)
+router.put('/:id/role', (req, res) => {
+  const riderId = Number(req.params.id);
+  const rider = db.getRiderById.get(riderId);
+  if (!rider) {
+    return res.status(404).json({ error: 'Peserta tidak ditemukan' });
+  }
+
+  const rawRole = String(req.body?.role || '').trim().toLowerCase();
+  const ALLOWED_ROLES = ['rider', 'sweeper', 'marshall', 'medic', 'media'];
+  if (!ALLOWED_ROLES.includes(rawRole)) {
+    return res.status(400).json({ error: 'Peran tidak valid. Pilih: rider, sweeper, marshall, medic, atau media.' });
+  }
+
+  const siblings = db.getRidersByEvent.all(rider.event_id);
+  const nextColor = determineColorForRole(rawRole, siblings.findIndex(r => r.id === riderId));
+  db.updateRiderRole.run(rawRole, nextColor, riderId);
+
+  recordAdminAudit(
+    'RIDER_ROLE_UPDATED',
+    'admin',
+    getClientIp(req),
+    `rider_id=${riderId} bib=${rider.bib} event_id=${rider.event_id} role=${rider.role}->${rawRole}`
+  );
+
+  const updated = db.getRiderById.get(riderId);
+  res.json({ success: true, rider: updated });
 });
 
 // POST /api/admin/riders/events/:id/logout-all — invalidate all active browser rider sessions for one event

@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ── Landing page ──
   Router.register('/', async () => {
-    await loadPageDeps(['/js/lib/gpx-utils.js', '/js/pages/landing.js?v=130']);
+    await loadPageDeps(['/js/lib/gpx-utils.js', '/js/pages/landing.js?v=131']);
     renderLanding();
   });
 
@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Public Event Registration & Rider Guide Tabs ──
   Router.register('/register', async (params) => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/libs/qrcode.min.js', '/js/pages/guide.js?v=104', '/js/pages/register.js?v=110'],
+      ['/js/lib/utils.js', '/js/libs/qrcode.min.js', '/js/pages/guide.js?v=104', '/js/pages/register.js?v=111'],
       ['/css/register.css?v=94']
     );
     renderRegisterPage(params);
@@ -166,7 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Live map (public) ──
   Router.register('/watch/:eventId', async (params) => {
     await loadPageDeps(
-      ['/js/lib/gpx-utils.js?v=7', '/js/lib/utils.js', '/js/pages/live-map.js?v=120'],
+      ['/js/lib/gpx-utils.js?v=7', '/js/lib/utils.js', '/js/pages/live-map.js?v=121'],
       ['/css/map.css?v=98']
     );
     renderLiveMap(params);
@@ -175,7 +175,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Event Activity & Rider Roster Page (Kuyy.app Style) ──
   Router.register('/events/:id', async (params) => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=97'],
+      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=98'],
       ['/css/activity.css?v=92']
     );
     renderEventActivity(params);
@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/activities/:id', async (params) => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=97'],
+      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=98'],
       ['/css/activity.css?v=92']
     );
     renderEventActivity(params);
@@ -245,7 +245,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/winata/events/:id', async (params) => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=104', '/js/pages/admin-event.js?v=103'],
+      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=104', '/js/pages/admin-event.js?v=104'],
       ['/css/admin.css?v=105']
     );
     renderAdminEvent(params);

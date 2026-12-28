@@ -233,7 +233,7 @@ router.post('/rider/register', registerRateLimiter, (req, res) => {
     cleanBib = String(nextNum).padStart(3, '0');
   }
 
-  const cleanRole = role && ['rider', 'sweeper', 'marshall', 'medic'].includes(String(role).toLowerCase())
+  const cleanRole = role && ['rider', 'sweeper', 'marshall', 'medic', 'media'].includes(String(role).toLowerCase())
     ? String(role).toLowerCase()
     : 'rider';
 
