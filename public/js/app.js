@@ -245,7 +245,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/winata/events/:id', async (params) => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=104', '/js/pages/admin-event.js?v=104'],
+      ['/js/libs/qrcode.min.js', '/js/pages/admin-dashboard.js?v=104', '/js/pages/admin-event.js?v=105'],
       ['/css/admin.css?v=105']
     );
     renderAdminEvent(params);

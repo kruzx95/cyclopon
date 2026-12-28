@@ -1276,7 +1276,7 @@ async function renderAdminEvent(params) {
   });
 
   document.getElementById('btnPrintAllCpQr')?.addEventListener('click', () => {
-    showBatchCpQrModal(checkpoints, event.name);
+    showBatchCpQrModal(checkpoints.filter(cp => cp.cp_type !== 'refuel'), event.name);
   });
 
   document.getElementById('btnCreateStartFinishPreset')?.addEventListener('click', async () => {
@@ -1338,7 +1338,8 @@ async function renderAdminEvent(params) {
   function renderAdminSplitsMatrix() {
     const summaryEl = document.getElementById('cpSplitsSummaryBar');
     const matrixEl = document.getElementById('cpSplitsMatrixContainer');
-    if (!summaryEl || !matrixEl || !checkpoints.length) return;
+    const officialCps = checkpoints.filter(cp => cp.cp_type !== 'refuel');
+    if (!summaryEl || !matrixEl || !officialCps.length) return;
 
     const splitLookup = new Map();
     const countByCp = new Map();
@@ -1359,9 +1360,9 @@ async function renderAdminEvent(params) {
     const monitorRiders = riders;
     const totalParticipants = monitorRiders.length;
 
-    summaryEl.innerHTML = checkpoints.map((cp, idx) => {
+    summaryEl.innerHTML = officialCps.map((cp, idx) => {
       const scannedCount = countByCp.get(Number(cp.id)) || 0;
-      const cpNum = formatCheckpointCode(checkpoints, idx);
+      const cpNum = formatCheckpointCode(officialCps, idx);
       return `
         <div style="background:#F8FAFC;border:1px solid #D0C9BF;border-radius:8px;padding:8px 12px;font-size:12px;display:inline-flex;align-items:center;gap:8px">
           <span style="font-family:var(--font-mono);font-weight:900;color:#0D1117">${cpNum}</span>
@@ -1378,11 +1379,11 @@ async function renderAdminEvent(params) {
         const nameMatch = String(r.name || '').toLowerCase().includes(q);
         if (!bibMatch && !nameMatch) return false;
       }
-      const riderSplitsList = checkpoints.map(cp => splitLookup.get(`${r.id}_${cp.id}`)).filter(Boolean);
+      const riderSplitsList = officialCps.map(cp => splitLookup.get(`${r.id}_${cp.id}`)).filter(Boolean);
       const clearedCount = riderSplitsList.length;
       const hasPendingVerify = riderSplitsList.some(s => s.verification_status === 'PENDING_VERIFY');
       if (splitFilterMode === 'checked') return clearedCount > 0;
-      if (splitFilterMode === 'pending') return clearedCount < checkpoints.length;
+      if (splitFilterMode === 'pending') return clearedCount < officialCps.length;
       if (splitFilterMode === 'needs_verify') return hasPendingVerify;
       return true;
     });
@@ -1403,14 +1404,14 @@ async function renderAdminEvent(params) {
           <tr>
             <th>BIB</th>
             <th>Peserta</th>
-            ${checkpoints.map((cp, idx) => `<th>${escapeHtml(formatCheckpointHeaderLabel(checkpoints, idx))}</th>`).join('')}
+            ${officialCps.map((cp, idx) => `<th style="white-space:nowrap">${escapeHtml(formatCheckpointHeaderLabel(officialCps, idx))}</th>`).join('')}
             <th>Total</th>
           </tr>
         </thead>
         <tbody>
           ${filteredRiders.map(r => {
             let cleared = 0;
-            const cells = checkpoints.map(cp => {
+            const cells = officialCps.map(cp => {
               const sp = splitLookup.get(`${r.id}_${cp.id}`);
               if (sp) {
                 cleared++;
@@ -1447,7 +1448,7 @@ async function renderAdminEvent(params) {
               }
               return `
                 <td>
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                  <div style="display:flex;align-items:center;gap:6px;white-space:nowrap">
                     <span style="font-size:11.5px;color:#6B7280;font-weight:600">Belum</span>
                     <button type="button" class="btn btn-outline btn-admin-manual-split" data-rider-id="${r.id}" data-cp-id="${cp.id}" style="padding:4px 8px;font-size:11px;min-height:32px">
                       Catat
@@ -1469,7 +1470,7 @@ async function renderAdminEvent(params) {
                   </div>
                 </td>
                 ${cells}
-                <td><span style="font-family:var(--font-mono);font-weight:800;color:${cleared === checkpoints.length ? '#047857' : '#0D1117'}">${cleared}/${checkpoints.length}</span></td>
+                <td><span style="font-family:var(--font-mono);font-weight:800;color:${cleared === officialCps.length ? '#047857' : '#0D1117'}">${cleared}/${officialCps.length}</span></td>
               </tr>
             `;
           }).join('')}
