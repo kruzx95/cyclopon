@@ -443,6 +443,38 @@ function checkOffRoute(lat, lng, routeCoords, thresholdMeters = 100) {
 }
 
 /**
+ * Debounced off-route state. One drifting fix must not flag a rider, and a rider
+ * coming back must stay flagged until clearly inside the corridor again.
+ * Reported GPS accuracy widens the corridor: a 90 m fix cannot prove a 120 m deviation.
+ * @param {{ isOffRoute?: boolean, strikes?: number }|null} previous
+ * @param {number} deviationMeters
+ * @param {number|null} accuracyMeters
+ * @param {number} [thresholdMeters=100]
+ * @returns {{ isOffRoute: boolean, strikes: number }}
+ */
+function resolveOffRouteState(previous, deviationMeters, accuracyMeters, thresholdMeters = 100) {
+  const wasOffRoute = !!(previous && previous.isOffRoute);
+  const strikes = (previous && Number(previous.strikes)) || 0;
+  const accuracy = Number.isFinite(accuracyMeters) && accuracyMeters > 0
+    ? Math.min(accuracyMeters, thresholdMeters * 1.5)
+    : 0;
+  const deviation = Number.isFinite(deviationMeters) ? deviationMeters : 0;
+  const effective = Math.max(0, deviation - accuracy);
+
+  if (wasOffRoute) {
+    if (effective <= thresholdMeters * 0.7) return { isOffRoute: false, strikes: 0 };
+    return { isOffRoute: true, strikes };
+  }
+  if (effective <= thresholdMeters) return { isOffRoute: false, strikes: 0 };
+
+  const nextStrikes = strikes + 1;
+  if (nextStrikes >= 2 || effective >= thresholdMeters * 2.5) {
+    return { isOffRoute: true, strikes: nextStrikes };
+  }
+  return { isOffRoute: false, strikes: nextStrikes };
+}
+
+/**
  * Smooth elevation values to remove sensor jitter using a 5-point moving average
  * @param {Array<{ele: number}>} points
  * @returns {Array<number>}
@@ -750,6 +782,7 @@ if (typeof module !== 'undefined' && module.exports) {
     parseGpxToCoords,
     findNearestRoutePoint,
     checkOffRoute,
+    resolveOffRouteState,
     hasPassedStartPoint,
     hasReachedFinishLine,
     smoothElevations,

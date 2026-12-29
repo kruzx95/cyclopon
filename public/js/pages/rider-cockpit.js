@@ -73,6 +73,7 @@ function playCheckpointChime() {
 
 let offRouteAudioTimer = null;
 let isCurrentlyOffRoute = false;
+let offRouteStrikes = 0;
 let offRouteMutedByUser = false;
 
 function playOffRouteBeep() {
@@ -811,7 +812,7 @@ async function renderRiderCockpit() {
   // ── 5. Telemetry Update Handler ──
   // Parameter speed dipertahankan agar pemanggil lama tetap valid, tetapi tidak dipakai:
   // cockpit ini fokus pada pergerakan, jarak, dan idle.
-  function updateTelemetry(lat, lng, speedKmh, batteryLevel = null, isKmh = true) {
+  function updateTelemetry(lat, lng, speedKmh, batteryLevel = null, isKmh = true, gpsAccuracyM = null) {
     currentLat = lat;
     currentLng = lng;
 
@@ -849,6 +850,16 @@ async function renderRiderCockpit() {
     const nearest = findNearestRoutePoint(lat, lng, routeCoords, totalKm, lastNearestIndex, totalGroundKm);
     lastNearestIndex = nearest.index;
     const offRouteInfo = checkOffRoute(lat, lng, routeCoords, 100);
+    // Dua fix berturut-turut di luar koridor baru dianggap nyasar; satu fix melenceng diabaikan.
+    const offRouteState = typeof resolveOffRouteState === 'function'
+      ? resolveOffRouteState(
+        { isOffRoute: isCurrentlyOffRoute, strikes: offRouteStrikes },
+        offRouteInfo.deviationMeters,
+        gpsAccuracyM,
+        100
+      )
+      : { isOffRoute: offRouteInfo.isOffRoute, strikes: 0 };
+    offRouteStrikes = offRouteState.strikes;
 
     // Ground odometer: accumulate real GPS displacement across fixes (especially active when off-route)
     if (lastOdoLat != null && lastOdoLng != null) {
@@ -862,7 +873,7 @@ async function renderRiderCockpit() {
     lastOdoLat = lat;
     lastOdoLng = lng;
 
-    coveredKm = offRouteInfo.isOffRoute
+    coveredKm = offRouteState.isOffRoute
       ? Math.max(nearest.distanceKm, Math.round((totalGroundKm || nearest.distanceKm) * 10) / 10)
       : nearest.distanceKm;
     document.getElementById('cockpitGpsStatus').textContent = 'GPS Terhubung';
@@ -879,7 +890,7 @@ async function renderRiderCockpit() {
 
     // Off-Route Check (Sound-Only Alert, No Vibration)
     const offRouteBanner = document.getElementById('cockpitOffRouteAlert');
-    if (offRouteInfo.isOffRoute) {
+    if (offRouteState.isOffRoute) {
       isCurrentlyOffRoute = true;
       if (offRouteBanner) {
         offRouteBanner.classList.add('active');
@@ -1075,7 +1086,8 @@ async function renderRiderCockpit() {
               const rawBatt = pos.attributes?.batteryLevel != null
                 ? pos.attributes.batteryLevel
                 : (pos.battery != null ? pos.battery : null);
-              updateTelemetry(pos.latitude, pos.longitude, rawSpeed, rawBatt, isKmh);
+              updateTelemetry(pos.latitude, pos.longitude, rawSpeed, rawBatt, isKmh,
+                pos.attributes?.accuracy != null ? Number(pos.attributes.accuracy) : null);
             }
           });
         }
@@ -1143,7 +1155,8 @@ async function renderRiderCockpit() {
         }
 
         const rawSpeed = pos.coords.speed != null ? pos.coords.speed * 3.6 : 0;
-        updateTelemetry(pos.coords.latitude, pos.coords.longitude, rawSpeed, currentBatteryLevel, true);
+        updateTelemetry(pos.coords.latitude, pos.coords.longitude, rawSpeed, currentBatteryLevel, true,
+          pos.coords.accuracy != null ? Number(pos.coords.accuracy) : null);
       },
       err => console.log('[Cockpit Geolocation] Info:', err.message),
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
@@ -1480,6 +1493,7 @@ function teardownRiderCockpit() {
     // even when the rider views Live Map or navigates between pages!
     stopOffRouteAlert();
     isCurrentlyOffRoute = false;
+    offRouteStrikes = 0;
     offRouteMutedByUser = false;
     if (audioCtx) {
       audioCtx.close().catch(() => {});

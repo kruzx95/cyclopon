@@ -8,6 +8,7 @@
     "dev": "nodemon server.js",
     "test": "node --test",
     "benchmark": "node scripts/benchmark.js",
+    "loadtest": "node scripts/loadtest-viewers.js",
     "test:report": "node scripts/generate-test-report.js",
     "clean:data": "node scripts/clean-demo-data.js",
     "seed:demo": "node scripts/seed-demo.js",

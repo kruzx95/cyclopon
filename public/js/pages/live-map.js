@@ -2222,6 +2222,7 @@ async function renderLiveMap(params) {
         batteryLevel: null,
         isOffRoute: false,
         deviationMeters: 0,
+        offRouteStrikes: 0,
         hasPassedStart: false,
         isFinished: false,
         lastRouteIndex: null,
@@ -2295,7 +2296,22 @@ async function renderLiveMap(params) {
     if (routeCoords.length && typeof checkOffRoute === 'function') {
       offRoute = checkOffRoute(pos.latitude, pos.longitude, routeCoords, 100);
     }
-    telem.isOffRoute = offRoute.isOffRoute;
+    // Akurasi GPS ikut dihitung dan label nyasar butuh 2 fix berturut-turut,
+    // supaya satu titik yang melenceng di tengah hutan tidak membuat rider langsung nyasar.
+    const rawAccuracy = pos.attributes && pos.attributes.accuracy != null
+      ? pos.attributes.accuracy
+      : pos.accuracy;
+    const accuracyMeters = rawAccuracy != null && Number.isFinite(Number(rawAccuracy)) ? Number(rawAccuracy) : null;
+    const offRouteState = typeof resolveOffRouteState === 'function'
+      ? resolveOffRouteState(
+        { isOffRoute: telem.isOffRoute, strikes: telem.offRouteStrikes },
+        offRoute.deviationMeters,
+        accuracyMeters,
+        100
+      )
+      : { isOffRoute: offRoute.isOffRoute, strikes: 0 };
+    telem.isOffRoute = offRouteState.isOffRoute;
+    telem.offRouteStrikes = offRouteState.strikes;
     telem.deviationMeters = offRoute.deviationMeters;
 
     // Selalu tampilkan total jarak gowes GPS aktual (bukan proyeksi KM GPX),

@@ -76,6 +76,7 @@ traccar_logs/
 reports/test-report-*.md
 # Contoh berkas Excel hasil ekspor (dibuat ulang oleh scripts/ala-ultra-export-sample.js)
 reports/*.xlsx
+loadtest-results/
 coverage/
 .nyc_output/
 .superpowers/
