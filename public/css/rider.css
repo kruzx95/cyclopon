@@ -205,7 +205,7 @@
 
 .event-inline-dropdown summary::-webkit-details-marker { display: none; }
 .event-inline-dropdown[open] summary { border-color: #047857; }
-.event-dropdown-chevron { color: #047857; font-size: 20px; line-height: 1; }
+.event-dropdown-chevron { display: inline-flex; align-items: center; color: #047857; line-height: 1; }
 .event-inline-dropdown[open] .event-dropdown-chevron { transform: rotate(180deg); }
 
 .event-dropdown-options {

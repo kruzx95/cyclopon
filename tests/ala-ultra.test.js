@@ -10,6 +10,10 @@ const { generateAdminSession } = require('../lib/admin-auth');
 
 const ROOT = path.join(__dirname, '..');
 
+function addDaysWib(days) {
+  return new Date(Date.now() + 7 * 3600000 + days * 86400000).toISOString().slice(0, 10);
+}
+
 // Membaca isi arsip .xlsx (zip tanpa data descriptor) untuk verifikasi ekspor.
 function readZipEntries(buffer) {
   const entries = new Map();
@@ -85,6 +89,10 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
   let testEventId;
   let initialActiveCount = 0;
   const createdRegIds = [];
+  // Relative dates keep the active Early Bid period valid no matter when tests run.
+  const activeOpenDate = addDaysWib(-1);
+  const activeCloseDate = addDaysWib(30);
+  const activeEarlyBidEndDate = addDaysWib(20);
 
   await t.test('setup server, snapshot config, and create test event', async () => {
     origConfig = db.getAlaUltraConfig.get();
@@ -120,9 +128,9 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
       body: JSON.stringify({
         linked_event_id: testEventId,
         is_open: true,
-        open_date: '2026-11-29',
+        open_date: activeOpenDate,
         open_time: '17:00',
-        close_date: '2027-01-15',
+        close_date: activeCloseDate,
         max_quota: initialActiveCount + 2,
         min_strava_km: 100,
         fee_amount: '250000',
@@ -137,7 +145,7 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
         event_elevation: '2.500 Meter',
         event_location: 'Garut',
         early_bid_price: '275000',
-        early_bid_end_date: '2026-12-20',
+        early_bid_end_date: activeEarlyBidEndDate,
         early_bid_quota: initialActiveCount + 20,
         early_bid_period_label: 'Periode sampai 20 Desember 2026.',
         early_bid_benefit: 'Bonus jersey resmi event untuk pendaftar Early Bid (pilihan ukuran M, L, XL).',
@@ -170,7 +178,7 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
     assert.equal(pubData.event_elevation, '2.500 Meter');
     assert.equal(pubData.event_location, 'Garut');
     assert.equal(pubData.early_bid_price, '275000');
-    assert.equal(pubData.early_bid_end_date, '2026-12-20');
+    assert.equal(pubData.early_bid_end_date, activeEarlyBidEndDate);
     assert.equal(pubData.early_bid_period_label, 'Periode sampai 20 Desember 2026.');
     assert.equal(pubData.early_bid_jersey_enabled, true);
     assert.deepEqual(pubData.early_bid_jersey_options, ['M', 'L', 'XL']);

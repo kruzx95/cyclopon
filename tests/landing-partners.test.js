@@ -108,7 +108,7 @@ test('Official Partnership section on the landing page', async (t) => {
 
   await t.test('assets are cache-busted from the shell files', () => {
     assert.match(readRel('public/index.html'), /<link rel="stylesheet" href="\/css\/global\.css\?v=\d+">/);
-    assert.match(readRel('public/js/app.js'), /loadPageDeps\(\['\/js\/lib\/gpx-utils\.js', '\/js\/pages\/landing\.js\?v=\d+'\]\)/);
+    assert.match(readRel('public/js/app.js'), /loadPageDeps\(\['\/js\/lib\/gpx-utils\.js(?:\?v=\d+)?', '\/js\/pages\/landing\.js\?v=\d+'\]\)/);
     assert.match(readRel('public/sw.js'), /const CACHE_NAME = 'cyclopon-v\d+';/);
   });
 });

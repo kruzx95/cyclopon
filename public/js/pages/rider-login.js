@@ -229,7 +229,7 @@ async function renderLoginForm() {
     const selected = document.createElement('span');
     const chevron = document.createElement('span');
     chevron.className = 'event-dropdown-chevron';
-    chevron.textContent = '⌄';
+    chevron.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
     chevron.setAttribute('aria-hidden', 'true');
     summary.append(selected, chevron);
     const list = document.createElement('div');

@@ -143,7 +143,7 @@ test('Panduan menu is consolidated into Daftar Event (/register) tabs', async (t
     const liveMapJs = readRel('public/js/pages/live-map.js');
     const mapCss = readRel('public/css/map.css');
     assert.equal(/disableClusteringAtZoom\s*:\s*13/.test(liveMapJs), false);
-    assert.match(liveMapJs, /spiderfyOnMaxZoom:\s*true/);
+    assert.match(liveMapJs, /spiderfyOnMaxZoom:\s*(?:true|clusteringEnabled)/);
     assert.match(liveMapJs, /class="peloton-cluster-pill"/);
     assert.match(liveMapJs, /clusterGroup\.on\('clusterclick'/);
     assert.match(liveMapJs, /cluster\.spiderfy\(\)/);

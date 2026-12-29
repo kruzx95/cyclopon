@@ -897,12 +897,12 @@ function renderAlaUltraRegisterPage() {
         return { text: `Tulis nominal sesuai bukti transfer, contoh: ${feeExampleDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`, color: '' };
       }
       if (payNum < 1000) {
-        return { text: `Terbaca sebagai: Rp ${payFormatted} — nominal terlalu kecil (contoh: ${feeExampleDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.')})`, color: '#991B1B' };
+        return { text: `Terbaca sebagai: Rp ${payFormatted}. Nominal terlalu kecil (contoh: ${feeExampleDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.')})`, color: '#991B1B' };
       }
       if (feeExpectedNum && payNum === feeExpectedNum) {
         return { text: `Terbaca sebagai: Rp ${payFormatted} (sesuai tarif ${activeTierLabel})`, color: '#166534' };
       }
-      return { text: `Terbaca sebagai: Rp ${payFormatted} — berbeda dari tarif ${activeTierLabel} (${feeDisplay})`, color: '#B45309' };
+      return { text: `Terbaca sebagai: Rp ${payFormatted}. Berbeda dari tarif ${activeTierLabel} (${feeDisplay})`, color: '#B45309' };
     })();
     const bankDisplay = cfg.bank_name || '[DIISI PANITIA]';
     const holderDisplay = cfg.account_holder || '[DIISI PANITIA]';
@@ -1612,7 +1612,7 @@ function renderAlaUltraRegisterPage() {
             payAmountHintEl.style.color = '';
             payAmountHintEl.style.fontWeight = '';
           } else if (num < 1000) {
-            payAmountHintEl.textContent = `Terbaca sebagai: Rp ${formatted} — nominal terlalu kecil (contoh: ${tierFmt})`;
+            payAmountHintEl.textContent = `Terbaca sebagai: Rp ${formatted}. Nominal terlalu kecil (contoh: ${tierFmt})`;
             payAmountHintEl.style.color = '#991B1B';
             payAmountHintEl.style.fontWeight = '700';
           } else if (tierPrice && num === tierPrice) {
@@ -1620,7 +1620,7 @@ function renderAlaUltraRegisterPage() {
             payAmountHintEl.style.color = '#166534';
             payAmountHintEl.style.fontWeight = '700';
           } else {
-            payAmountHintEl.textContent = `Terbaca sebagai: Rp ${formatted} — berbeda dari tarif ${tierLabel} (Rp ${tierFmt})`;
+            payAmountHintEl.textContent = `Terbaca sebagai: Rp ${formatted}. Berbeda dari tarif ${tierLabel} (Rp ${tierFmt})`;
             payAmountHintEl.style.color = '#B45309';
             payAmountHintEl.style.fontWeight = '700';
           }

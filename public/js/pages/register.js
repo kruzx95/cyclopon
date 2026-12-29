@@ -5,7 +5,7 @@
 
 async function renderRegisterPage(params) {
   const app = document.getElementById('app');
-  document.title = 'Daftar Event — CycloPon Live Tracker';
+  document.title = 'Daftar Event - CycloPon Live Tracker';
 
   app.innerHTML = `
     <div class="register-page">
@@ -949,7 +949,7 @@ async function renderRegisterPage(params) {
         }
       }
     } else {
-      document.title = 'Daftar Event — CycloPon Live Tracker';
+      document.title = 'Daftar Event - CycloPon Live Tracker';
       if (typeof tabPanelGuide?._refreshGuideScroll === 'function') {
         tabPanelGuide._refreshGuideScroll();
       }
