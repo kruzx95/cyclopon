@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Public Event Registration & Rider Guide Tabs ──
   Router.register('/register', async (params) => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/libs/qrcode.min.js', '/js/pages/guide.js?v=104', '/js/pages/register.js?v=111'],
+      ['/js/lib/utils.js', '/js/libs/qrcode.min.js', '/js/pages/guide.js?v=105', '/js/pages/register.js?v=111'],
       ['/css/register.css?v=94']
     );
     renderRegisterPage(params);
@@ -119,7 +119,7 @@ document.addEventListener('DOMContentLoaded', () => {
           sessionStorage.setItem('event_pin_' + data.event.id, data.event.access_pin);
         }
         showToast(`Selamat datang, ${data.rider.name}!`, 'success');
-        Router.navigate('/rider/cockpit');
+        Router.navigate('/rider/setup');
       } else {
         showToast(data.error || 'Tautan Magic Link tidak valid.', 'error');
         Router.navigate('/rider');
@@ -133,7 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
   Router.register('/login', () => Router.navigate('/rider'));
 
   Router.register('/rider', async () => {
-    await loadPageDeps(['/js/pages/rider-login.js?v=94'], ['/css/rider.css?v=99']);
+    await loadPageDeps(['/js/pages/rider-login.js?v=95'], ['/css/rider.css?v=99']);
     renderRiderLogin();
   });
 
@@ -147,7 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/rider/cockpit', async () => {
     await loadPageDeps(
-      ['/js/lib/gpx-utils.js?v=7', '/js/lib/utils.js', '/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=7', '/js/pages/rider-cockpit.js?v=115'],
+      ['/js/lib/gpx-utils.js?v=7', '/js/lib/utils.js', '/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=7', '/js/pages/rider-cockpit.js?v=116'],
       ['/css/cockpit.css?v=106', '/css/rider.css?v=99']
     );
     renderRiderCockpit();

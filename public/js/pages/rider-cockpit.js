@@ -1100,16 +1100,7 @@ async function renderRiderCockpit() {
 
   connectCockpitWs();
 
-  // ── 8. Real Browser Geolocation Watcher with Offline Resilience ──
-  let lastCockpitReportTime = 0;
-  let offlineTelemetryQueue = [];
-  try {
-    const saved = localStorage.getItem('cyclopon_cockpit_offline');
-    if (saved) offlineTelemetryQueue = JSON.parse(saved);
-  } catch (e) {
-    offlineTelemetryQueue = [];
-  }
-
+  // Browser geolocation stays local to the HUD; tracking upload remains with Traccar Client or the native app.
   if (nativeAndroid) {
     let lastNativeFixTime = 0;
     const gpsStatus = document.getElementById('cockpitGpsStatus');
@@ -1147,63 +1138,12 @@ async function renderRiderCockpit() {
   } else if ('geolocation' in navigator) {
     cockpitGeoWatchId = navigator.geolocation.watchPosition(
       pos => {
-        // GPS Accuracy & Jitter Filter: Ignore fixes with excessive error (> 100m)
         if (pos.coords.accuracy && pos.coords.accuracy > 100) {
           return;
         }
 
         const rawSpeed = pos.coords.speed != null ? pos.coords.speed * 3.6 : 0;
         updateTelemetry(pos.coords.latitude, pos.coords.longitude, rawSpeed, currentBatteryLevel, true);
-
-        // If Pocket Mode (GpsKeeper) is actively running, let GpsKeeper handle server reporting
-        // to prevent duplicate simultaneous telemetry submissions & distance jumps!
-        if (window.GpsKeeper && GpsKeeper.isActive()) {
-          return;
-        }
-
-        // Auto-report telemetry to server every 5 seconds for live tracking
-        const now = Date.now();
-        if (now - lastCockpitReportTime >= 5000) {
-          lastCockpitReportTime = now;
-          const point = {
-            rider_id: rider.id,
-            latitude: pos.coords.latitude,
-            longitude: pos.coords.longitude,
-            // Cockpit tidak menghitung kecepatan; kirim 0 agar kolom warisan tetap terisi.
-            speed: 0,
-            distance_km: coveredKm,
-            battery: currentBatteryLevel,
-            recorded_at: new Date().toISOString()
-          };
-
-          const payload = offlineTelemetryQueue.length > 0
-            ? { positions: [...offlineTelemetryQueue, point] }
-            : point;
-
-          const historyPin = sessionStorage.getItem('event_pin_' + event.id) || '';
-          fetch(`/api/events/${event.id}/history`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(historyPin ? { 'x-event-pin': historyPin } : {}),
-              ...(rider && rider.token ? { 'x-rider-token': rider.token } : {})
-            },
-            body: JSON.stringify(payload)
-          }).then(res => {
-            if (res.ok) {
-              offlineTelemetryQueue = [];
-              try { localStorage.removeItem('cyclopon_cockpit_offline'); } catch (e) {}
-            } else {
-              offlineTelemetryQueue.push(point);
-              if (offlineTelemetryQueue.length > 100) offlineTelemetryQueue.shift();
-              try { localStorage.setItem('cyclopon_cockpit_offline', JSON.stringify(offlineTelemetryQueue)); } catch (e) {}
-            }
-          }).catch(() => {
-            offlineTelemetryQueue.push(point);
-            if (offlineTelemetryQueue.length > 100) offlineTelemetryQueue.shift();
-            try { localStorage.setItem('cyclopon_cockpit_offline', JSON.stringify(offlineTelemetryQueue)); } catch (e) {}
-          });
-        }
       },
       err => console.log('[Cockpit Geolocation] Info:', err.message),
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }

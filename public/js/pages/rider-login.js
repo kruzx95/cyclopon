@@ -15,7 +15,7 @@ function renderRiderLogin() {
     try {
       const savedConfig = JSON.parse(savedConfigStr);
       if (savedConfig && savedConfig.rider && savedConfig.event) {
-        Router.navigate('/rider/cockpit');
+        Router.navigate('/rider/setup');
         return;
       }
     } catch {
@@ -353,7 +353,7 @@ async function renderLoginForm() {
         localStorage.setItem('riderConfig', JSON.stringify(data));
         if (eventPin) sessionStorage.setItem('event_pin_' + eventId, eventPin);
         showToast(`Selamat datang, ${data.rider.name}!`, 'success');
-        Router.navigate('/rider/cockpit');
+        Router.navigate('/rider/setup');
       } else {
         errEl.textContent = data.error || 'Login gagal. Periksa nomor BIB dan PIN.';
         pin = '';

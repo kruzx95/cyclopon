@@ -325,18 +325,18 @@ function buildGuideContentHtml(traccarServerUrl, options = {}) {
     </section>
 
     <!-- ══════════════════════════════════════════════════════════════════════════════
-         BAB 3: RIDER COCKPIT HUD (PELACAK WEB BROWSER)
+         BAB 3: RIDER COCKPIT HUD (TAMPILAN WEB)
          ══════════════════════════════════════════════════════════════════════════════ -->
     <section class="landing-guide-section" id="cockpitGuideSection">
       <div class="landing-guide-header">
         <div class="guide-tag-wrap">
-          <span class="guide-mono-tag">// PELACAK WEB BROWSER · TANPA INSTALL APLIKASI</span>
+          <span class="guide-mono-tag">// COCKPIT HUD WEB · PELACAKAN VIA TRACCAR CLIENT</span>
           <h2 class="guide-main-title">
             <span class="guide-chapter-num">03</span>
             <span class="guide-title-text">Rider Cockpit HUD</span>
           </h2>
           <p class="guide-subtitle">
-            Alternatif praktis pelacakan langsung dari browser smartphone dengan navigasi jalur GPX dan alarm peringatan deviasi.
+            Layar stang di browser smartphone untuk navigasi jalur GPX, alarm peringatan deviasi, dan SOS. Pengiriman posisi ke Live Map tetap melalui Traccar Client atau APK CycloPon Rider.
           </p>
         </div>
         <div class="guide-header-actions">
@@ -359,10 +359,10 @@ function buildGuideContentHtml(traccarServerUrl, options = {}) {
 
         <div class="guide-step-card">
           <div class="step-card-num">FITUR 2</div>
-          <div class="step-card-title">Mode Kantong Jersey (Layar Mati)</div>
+          <div class="step-card-title">Pelacakan Tetap via Traccar Client</div>
           <ul class="step-checklist">
-            <li>Pilih <strong>Mode Kantong Jersey</strong> untuk hemat daya maksimal.</li>
-            <li>Sistem memutar loop audio sunyi di background agar browser terus aktif mengirimkan koordinat saat layar HP terkunci di saku.</li>
+            <li>Cockpit browser hanya memakai GPS untuk tampilan HUD dan peringatan rute.</li>
+            <li>Pengiriman posisi ke Live Map dilakukan <strong>Traccar Client</strong> atau APK CycloPon Rider agar tidak ada pelacakan ganda.</li>
           </ul>
         </div>
 
