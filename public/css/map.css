@@ -1757,8 +1757,8 @@
   }
 
   .map-viewport.sidebar-open.sidebar-expanded .map-sidebar {
-    max-height: 82dvh;
-    height: 82dvh;
+    max-height: 82dvh !important;
+    height: 82dvh !important;
   }
 
   .map-viewport.sidebar-open.sidebar-expanded {

@@ -1,5 +1,5 @@
 async function renderLiveMap(params) {
-  loadCss('/css/map.css?v=95');
+  loadCss('/css/map.css?v=99');
 
   const eventId = params.eventId;
   const fromCockpit = params.query?.from === 'cockpit';

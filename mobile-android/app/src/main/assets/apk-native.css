@@ -891,6 +891,10 @@ html.cp-apk .map-sidebar {
     border-radius: 20px 20px 0 0 !important;
     box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.12) !important;
   }
+
+  html.cp-apk .map-viewport.sidebar-open.sidebar-expanded .map-sidebar {
+    max-height: 82dvh !important;
+  }
 }
 
 html.cp-apk .map-sidebar-header {
