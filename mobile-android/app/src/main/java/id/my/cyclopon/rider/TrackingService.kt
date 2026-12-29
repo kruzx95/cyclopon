@@ -27,6 +27,7 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.OutputStreamWriter
@@ -45,11 +46,16 @@ class TrackingService : Service() {
     private lateinit var queueDb: LocationQueueDb
     private val uploadExecutor = Executors.newSingleThreadExecutor()
     private val isUploading = AtomicBoolean(false)
+    private val flushRequested = AtomicBoolean(false)
+    private var currentLocationCts: CancellationTokenSource? = null
 
     private var activeIntervalMs: Long = INTERVAL_MOVING_MS
     private var lastAnchorLocation: Location? = null
     private var consecutiveIdleFixes = 0
     private var sosBoost = false
+    private var firstFixPending = false
+    private var sessionStartedAtMs = 0L
+    private var lastHandledFixKey: String? = null
     private val endSosBoost = Runnable {
         sosBoost = false
         if (TrackingPrefs.isTracking(applicationContext)) requestLocationUpdates(INTERVAL_MOVING_MS)
@@ -62,7 +68,7 @@ class TrackingService : Service() {
         override fun run() {
             if (!TrackingPrefs.isTracking(applicationContext)) return
             maybeFlush()
-            uploadHandler.postDelayed(this, if (activeIntervalMs == INTERVAL_IDLE_MS) UPLOAD_IDLE_MS else UPLOAD_MOVING_MS)
+            uploadHandler.postDelayed(this, UPLOAD_CHECK_MS)
         }
     }
 
@@ -75,42 +81,77 @@ class TrackingService : Service() {
 
     private val locationCallback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
-            val deviceId = TrackingPrefs.getDeviceId(applicationContext)
-            if (deviceId.isBlank()) return
+            handleLocations(result.locations)
+        }
+    }
 
-            var latest: Location? = null
-            for (loc in result.locations) {
-                if (loc.accuracy > MAX_ACCEPTABLE_ACCURACY_M) continue
+    private fun handleLocations(locations: List<Location>) {
+        if (locations.isEmpty()) return
+        var acceptedAny = false
+        for (loc in locations) {
+            if (enqueueLocation(loc)) acceptedAny = true
+        }
+        if (!acceptedAny) return
 
-                val timestampIso = isoFormat.format(Date(if (loc.time > 0) loc.time else System.currentTimeMillis()))
-                val batteryRatio = readBatteryRatio()
-                val speedMps = if (loc.hasSpeed() && loc.speed >= 0f) loc.speed else 0f
-
-                queueDb.enqueue(
-                    deviceId = deviceId,
-                    lat = loc.latitude,
-                    lon = loc.longitude,
-                    accuracy = loc.accuracy,
-                    speedMps = speedMps,
-                    batteryRatio = batteryRatio,
-                    timestampIso = timestampIso
-                )
-
-                TrackingPrefs.setLastFixTime(applicationContext, wibClockFormat.format(Date()) + " WIB")
-                TrackingPrefs.setLastAccuracyM(applicationContext, loc.accuracy)
-                TrackingPrefs.setLastSpeedKmh(applicationContext, speedMps * 3.6f)
-                latest = loc
-                updateAdaptiveInterval(loc)
-            }
-            latest?.let { loc ->
-                TrackingPrefs.setLocationSnapshot(applicationContext, JSONObject()
-                    .put("lat", loc.latitude).put("lng", loc.longitude)
-                    .put("accuracy", loc.accuracy).put("speed", if (loc.hasSpeed()) maxOf(0f, loc.speed) else 0f)
-                    .put("time", if (loc.time > 0) loc.time else System.currentTimeMillis()))
-            }
+        if (firstFixPending) {
+            firstFixPending = false
+            triggerFlush()
+        } else {
             maybeFlush()
+        }
+        refreshNotificationAndBroadcast()
+    }
 
-            refreshNotificationAndBroadcast()
+    private fun enqueueLocation(loc: Location): Boolean {
+        val deviceId = TrackingPrefs.getDeviceId(applicationContext)
+        if (deviceId.isBlank()) return false
+        if (loc.accuracy > MAX_ACCEPTABLE_ACCURACY_M) return false
+
+        val fixKey = "${loc.time}:${loc.latitude}:${loc.longitude}"
+        if (fixKey == lastHandledFixKey) return false
+        lastHandledFixKey = fixKey
+
+        val timestampIso = isoFormat.format(Date(if (loc.time > 0) loc.time else System.currentTimeMillis()))
+        val batteryRatio = readBatteryRatio()
+        val speedMps = if (loc.hasSpeed() && loc.speed >= 0f) loc.speed else 0f
+
+        queueDb.enqueue(
+            deviceId = deviceId,
+            lat = loc.latitude,
+            lon = loc.longitude,
+            accuracy = loc.accuracy,
+            speedMps = speedMps,
+            batteryRatio = batteryRatio,
+            timestampIso = timestampIso
+        )
+
+        TrackingPrefs.setLastFixTime(applicationContext, wibClockFormat.format(Date()) + " WIB")
+        TrackingPrefs.setLastAccuracyM(applicationContext, loc.accuracy)
+        TrackingPrefs.setLastSpeedKmh(applicationContext, speedMps * 3.6f)
+        TrackingPrefs.setLocationSnapshot(applicationContext, JSONObject()
+            .put("lat", loc.latitude).put("lng", loc.longitude)
+            .put("accuracy", loc.accuracy).put("speed", if (loc.hasSpeed()) maxOf(0f, loc.speed) else 0f)
+            .put("time", if (loc.time > 0) loc.time else System.currentTimeMillis()))
+        updateAdaptiveInterval(loc)
+        return true
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun requestFreshFix() {
+        if (!hasLocationPermission()) return
+        try {
+            currentLocationCts?.cancel()
+            val cts = CancellationTokenSource()
+            currentLocationCts = cts
+            fusedClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cts.token)
+                .addOnSuccessListener { loc ->
+                    if (loc == null) return@addOnSuccessListener
+                    if (loc.time > 0 && sessionStartedAtMs > 0 && loc.time < sessionStartedAtMs - 30_000L) {
+                        return@addOnSuccessListener
+                    }
+                    handleLocations(listOf(loc))
+                }
+        } catch (_: Exception) {
         }
     }
 
@@ -156,10 +197,22 @@ class TrackingService : Service() {
                 TrackingPrefs.clearLocationSnapshot(applicationContext)
                 TrackingPrefs.setTracking(applicationContext, true)
                 TrackingPrefs.setLastMode(applicationContext, "Bergerak (10d)")
+                sosBoost = false
+                uploadHandler.removeCallbacks(endSosBoost)
+                lastAnchorLocation = null
+                consecutiveIdleFixes = 0
+                lastUploadAtMs = 0L
+                lastAttemptAtMs = 0L
+                uploadFailed = false
+                flushRequested.set(false)
+                firstFixPending = true
+                sessionStartedAtMs = System.currentTimeMillis()
+                lastHandledFixKey = null
                 requestLocationUpdates(INTERVAL_MOVING_MS)
-                triggerFlush()
+                if (queueDb.count() > 0) triggerFlush()
                 uploadHandler.removeCallbacks(uploadTick)
-                uploadHandler.postDelayed(uploadTick, UPLOAD_MOVING_MS)
+                uploadHandler.postDelayed(uploadTick, UPLOAD_CHECK_MS)
+                requestFreshFix()
                 refreshNotificationAndBroadcast()
                 return START_STICKY
             }
@@ -171,6 +224,8 @@ class TrackingService : Service() {
     override fun onDestroy() {
         uploadHandler.removeCallbacks(uploadTick)
         uploadHandler.removeCallbacks(endSosBoost)
+        currentLocationCts?.cancel()
+        currentLocationCts = null
         try {
             fusedClient.removeLocationUpdates(locationCallback)
         } catch (_: Exception) {
@@ -205,7 +260,7 @@ class TrackingService : Service() {
         )
             .setMinUpdateIntervalMillis(if (isIdle) 25_000L else 5_000L)
             .setMinUpdateDistanceMeters(if (isSos) 5f else if (isIdle) 25f else 12f)
-            .setMaxUpdateDelayMillis(if (isSos) 5_000L else if (isIdle) 60_000L else 20_000L)
+            .setMaxUpdateDelayMillis(if (isSos) 0L else if (isIdle) 60_000L else 5_000L)
             .build()
 
         activeIntervalMs = intervalMs
@@ -237,7 +292,10 @@ class TrackingService : Service() {
     }
 
     private fun triggerFlush() {
-        if (!isUploading.compareAndSet(false, true)) return
+        if (!isUploading.compareAndSet(false, true)) {
+            flushRequested.set(true)
+            return
+        }
         lastAttemptAtMs = System.currentTimeMillis()
         uploadExecutor.execute {
             val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
@@ -253,18 +311,22 @@ class TrackingService : Service() {
                     }
                 }
                 isUploading.set(false)
+                if (flushRequested.getAndSet(false) && TrackingPrefs.isTracking(applicationContext)) {
+                    triggerFlush()
+                }
                 refreshNotificationAndBroadcast()
             }
         }
     }
 
     private fun maybeFlush() {
-        if (queueDb.count() == 0) return
+        val queued = queueDb.count()
+        if (queued == 0) return
         val now = System.currentTimeMillis()
         val window = if (sosBoost) MIN_UPLOAD_GAP_MS else if (activeIntervalMs == INTERVAL_IDLE_MS) UPLOAD_IDLE_MS else UPLOAD_MOVING_MS
         if (uploadFailed && now - lastAttemptAtMs < 60_000L) return
-        if (now - lastAttemptAtMs < MIN_UPLOAD_GAP_MS) return
-        if (lastUploadAtMs == 0L || now - lastUploadAtMs >= window || queueDb.count() >= 50) triggerFlush()
+        if (now - lastAttemptAtMs < MIN_UPLOAD_GAP_MS && queued < 50) return
+        if (lastUploadAtMs == 0L || now - lastUploadAtMs >= window || queued >= 50) triggerFlush()
     }
 
     private fun flushQueueToServer() {
@@ -346,6 +408,9 @@ class TrackingService : Service() {
     private fun stopTrackingCleanly() {
         uploadHandler.removeCallbacks(uploadTick)
         uploadHandler.removeCallbacks(endSosBoost)
+        currentLocationCts?.cancel()
+        currentLocationCts = null
+        flushRequested.set(false)
         sosBoost = false
         TrackingPrefs.setTracking(applicationContext, false)
         TrackingPrefs.setLastMode(applicationContext, "Siaga")
@@ -468,9 +533,10 @@ class TrackingService : Service() {
         private const val INTERVAL_IDLE_MS = 45_000L
         private const val UPLOAD_MOVING_MS = 25_000L
         private const val UPLOAD_IDLE_MS = 60_000L
+        private const val UPLOAD_CHECK_MS = 10_000L
         private const val MIN_UPLOAD_GAP_MS = 8_000L
         private const val IDLE_MOVE_THRESHOLD_M = 18f
-        private const val MAX_ACCEPTABLE_ACCURACY_M = 150f
+        private const val MAX_ACCEPTABLE_ACCURACY_M = 50f
 
         fun start(context: Context) {
             val intent = Intent(context, TrackingService::class.java).apply {

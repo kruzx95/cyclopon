@@ -5164,6 +5164,7 @@ async function renderLiveMap(params) {
   let liveWsBackoffMs = 2000;
   isLiveMapMounted = true;
   let historyPollInterval = null;
+  let slowReconcileTimer = null;
   let statusRefreshInterval = null;
 
   function refreshStaleStatuses() {
@@ -5233,6 +5234,10 @@ async function renderLiveMap(params) {
       clearTimeout(historyPollInterval);
       clearInterval(historyPollInterval);
       historyPollInterval = null;
+    }
+    if (slowReconcileTimer) {
+      clearTimeout(slowReconcileTimer);
+      slowReconcileTimer = null;
     }
     if (statusRefreshInterval) {
       clearInterval(statusRefreshInterval);
@@ -5480,6 +5485,19 @@ async function renderLiveMap(params) {
     }, jitterMs);
   }
 
+  function scheduleSlowReconcile() {
+    if (slowReconcileTimer) clearTimeout(slowReconcileTimer);
+    slowReconcileTimer = null;
+    if (!isLiveMapMounted || isReplayActive) return;
+    const delayMs = 20000 + Math.random() * 10000;
+    slowReconcileTimer = setTimeout(() => {
+      if (isLiveMapMounted && !isReplayActive && liveWs && liveWs.readyState === WebSocket.OPEN) {
+        syncLatestPositionsFromHistory().catch(() => {});
+      }
+      scheduleSlowReconcile();
+    }, delayMs);
+  }
+
   // Check and update pocket mode indicator if rider navigated to map with Pocket Mode active
   function checkPocketModeIndicator() {
     const pill = document.getElementById('riderPocketActivePill');
@@ -5495,6 +5513,7 @@ async function renderLiveMap(params) {
   // Fetch immediately on load
   syncLatestPositionsFromHistory();
   scheduleNextFallbackSync();
+  scheduleSlowReconcile();
   statusRefreshInterval = setInterval(refreshStaleStatuses, 15000);
 
   window.addEventListener('popstate', cleanupLiveMapTimers, { once: true });

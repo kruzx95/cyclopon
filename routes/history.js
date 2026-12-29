@@ -384,4 +384,6 @@ router.delete('/events/:id/history', requireAdminAuth, (req, res) => {
   }
 });
 
+router.invalidateLatestPositionsCache = invalidateLatestPositionsCache;
+
 module.exports = router;

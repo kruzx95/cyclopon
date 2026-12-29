@@ -3,6 +3,7 @@ const router = express.Router();
 const db = require('../db/database');
 const ingest = require('../lib/telemetry-ingest');
 const { getClientIp } = require('../lib/event-access');
+const historyRoutes = require('./history');
 
 // Rate limiter for public OsmAnd/Traccar telemetry endpoint (120 req / min per IP)
 const OSMAND_RATE_WINDOW_MS = 60 * 1000;
@@ -350,6 +351,10 @@ function ingestPoint(entry, isBatchSubsequent) {
     moved_m:     prepared.moved_m,
     is_idle:     prepared.is_idle
   });
+
+  if (typeof historyRoutes.invalidateLatestPositionsCache === 'function') {
+    historyRoutes.invalidateLatestPositionsCache(rider.event_id);
+  }
 
   if (typeof wsBroadcastFn === 'function') {
     const devId = rider.traccar_device_id || (rider.bib ? Number(rider.bib) : rider.id) || rider.id;
