@@ -74,7 +74,7 @@
                     android:layout_marginStart="4dp"
                     android:clickable="true"
                     android:focusable="true"
-                    android:contentDescription="Status GPS saat ini. Ketuk untuk membuka Cockpit GPS."
+                    android:contentDescription="Status GPS saat ini. Ketuk untuk membuka layar GPS."
                     app:cardBackgroundColor="@color/cp_secondary_container"
                     app:cardCornerRadius="18dp"
                     app:cardElevation="0dp"
@@ -117,7 +117,7 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <!-- Tab 1: Native Rider Cockpit -->
+        <!-- Tab 1: Native GPS Control -->
         <androidx.core.widget.NestedScrollView
             android:id="@+id/cockpitContainer"
             android:layout_width="match_parent"
@@ -537,19 +537,19 @@
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 
-        <!-- Tab 2: Rider Hub WebView (kept alive for instant switching) -->
+        <!-- Tab 2: Rider Cockpit WebView (kept alive for instant switching) -->
         <WebView
             android:id="@+id/riderWebView"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:visibility="gone" />
+            android:visibility="invisible" />
 
         <!-- Tab 3: Live Map WebView (kept alive for instant switching) -->
         <WebView
             android:id="@+id/liveMapWebView"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:visibility="gone" />
+            android:visibility="invisible" />
 
         <!-- WebView Loading Progress -->
         <com.google.android.material.progressindicator.LinearProgressIndicator
@@ -623,7 +623,7 @@
                 android:layout_marginTop="8dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="Kembali ke Cockpit"
+                android:text="Kembali ke GPS"
                 android:textAllCaps="false"
                 android:textSize="14sp"
                 app:cornerRadius="12dp" />

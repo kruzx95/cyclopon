@@ -28,6 +28,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.content.res.ColorStateList
 import android.view.View
+import android.view.animation.DecelerateInterpolator
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -80,6 +81,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var queueDb: LocationQueueDb
     private var currentTab: Tab = Tab.COCKPIT
+    private var tabSelectionInitialized: Boolean = false
     private var riderLoadedUrl: String = ""
     private var liveMapLoadedUrl: String = ""
     private var liveMapEventId: Int = -1
@@ -101,6 +103,14 @@ class MainActivity : AppCompatActivity() {
     private var riderScreenAwake = false
 
     private val syncHandler = Handler(Looper.getMainLooper())
+    private val preloadWebTabsRunnable = Runnable {
+        if (isFinishing || isDestroyed) return@Runnable
+        // Warm the heaviest first-load tab (Live Map) first, then Cockpit.
+        preloadLiveMapIfNeeded()
+        syncHandler.postDelayed({
+            if (!isFinishing && !isDestroyed) preloadRiderTabIfNeeded()
+        }, 650L)
+    }
     private val syncRunnable = object : Runnable {
         override fun run() {
             syncRiderConfigFromWebView()
@@ -251,6 +261,9 @@ class MainActivity : AppCompatActivity() {
             selectTab(restoredTab)
         }
         updateStatusBar()
+        // Preload hidden WebView tabs after the native GPS screen has painted so
+        // the first switch to Cockpit / Live Map does not pay the cold-start.
+        syncHandler.postDelayed(preloadWebTabsRunnable, 350L)
     }
 
     override fun onResume() {
@@ -287,6 +300,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         syncHandler.removeCallbacks(syncRunnable)
+        syncHandler.removeCallbacks(preloadWebTabsRunnable)
+        syncHandler.removeCallbacksAndMessages(null)
         destroyWebView(riderWebView)
         destroyWebView(liveMapWebView)
         super.onDestroy()
@@ -643,7 +658,33 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun resetTabAnimations() {
+        listOf(cockpitContainer, riderWebView, liveMapWebView, webErrorContainer).forEach { view ->
+            view.animate().cancel()
+            view.alpha = 1f
+            view.translationY = 0f
+        }
+    }
+
+    private fun animateTabIn(view: View) {
+        view.animate().cancel()
+        val lift = 6f * resources.displayMetrics.density
+        view.alpha = 0f
+        view.translationY = lift
+        view.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setDuration(160L)
+            .setInterpolator(DecelerateInterpolator(1.5f))
+            .start()
+    }
+
     private fun selectTab(tab: Tab) {
+        val previousTab = currentTab
+        val shouldAnimate = tabSelectionInitialized && previousTab != tab
+        tabSelectionInitialized = true
+        resetTabAnimations()
+
         if (tab != Tab.RIDER) window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else if (riderScreenAwake) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         currentTab = tab
@@ -660,11 +701,12 @@ class MainActivity : AppCompatActivity() {
 
         if (tab == Tab.COCKPIT) {
             cockpitContainer.visibility = View.VISIBLE
-            riderWebView.visibility = View.GONE
-            liveMapWebView.visibility = View.GONE
+            riderWebView.visibility = View.INVISIBLE
+            liveMapWebView.visibility = View.INVISIBLE
             webProgressBar.visibility = View.GONE
             webErrorContainer.visibility = View.GONE
             btnRefreshWeb.visibility = View.GONE
+            if (shouldAnimate) animateTabIn(cockpitContainer)
             updateStatusBar()
             return
         }
@@ -684,7 +726,7 @@ class MainActivity : AppCompatActivity() {
         btnRefreshWeb.visibility = View.VISIBLE
         val targetView = if (tab == Tab.RIDER) riderWebView else liveMapWebView
         val otherView = if (tab == Tab.RIDER) liveMapWebView else riderWebView
-        otherView.visibility = View.GONE
+        otherView.visibility = View.INVISIBLE
 
         val desiredUrl = when (tab) {
             Tab.RIDER -> {
@@ -702,15 +744,22 @@ class MainActivity : AppCompatActivity() {
         val eventChanged = tab == Tab.LIVE_MAP && liveMapEventId != activeEventId
         val needsInitialLoad = targetView.url.isNullOrBlank() || currentLoaded.isBlank() || eventChanged
 
-        if (getTabError(tab) && !eventChanged) {
-            targetView.visibility = View.GONE
+        val showingError = getTabError(tab) && !eventChanged
+        if (showingError) {
+            targetView.visibility = View.INVISIBLE
             webErrorContainer.visibility = View.VISIBLE
+            webProgressBar.visibility = View.GONE
         } else {
             if (eventChanged) setTabError(tab, false)
             webErrorContainer.visibility = View.GONE
             targetView.visibility = View.VISIBLE
+            val stillLoading = needsInitialLoad || targetView.progress < 100
+            webProgressBar.progress = targetView.progress
+            webProgressBar.visibility = if (stillLoading) View.VISIBLE else View.GONE
         }
-        webProgressBar.visibility = View.GONE
+        if (shouldAnimate) {
+            animateTabIn(if (showingError) webErrorContainer else targetView)
+        }
 
         if (needsInitialLoad) {
             if (tab == Tab.RIDER) {
@@ -721,6 +770,29 @@ class MainActivity : AppCompatActivity() {
             }
             targetView.loadUrl(desiredUrl)
         }
+    }
+
+    private fun preloadLiveMapIfNeeded() {
+        if (isFinishing || isDestroyed || liveMapHasError) return
+        val activeEventId = TrackingPrefs.getEventId(this)
+        if (activeEventId <= 0) return
+        if (liveMapLoadedUrl.isNotBlank() && liveMapEventId == activeEventId) return
+        val url = "https://cyclopon.my.id/watch/$activeEventId"
+        liveMapLoadedUrl = url
+        liveMapEventId = activeEventId
+        liveMapWebView.loadUrl(url)
+    }
+
+    private fun preloadRiderTabIfNeeded() {
+        if (isFinishing || isDestroyed || riderHasError) return
+        if (!riderWebView.url.isNullOrBlank() || riderLoadedUrl.isNotBlank()) return
+        val url = if (TrackingPrefs.getDeviceId(this).isNotBlank()) {
+            "https://cyclopon.my.id/rider/cockpit"
+        } else {
+            TrackingPrefs.DEFAULT_WEB_URL
+        }
+        riderLoadedUrl = url
+        riderWebView.loadUrl(url)
     }
 
     private fun setupBackNavigation() {
@@ -939,6 +1011,7 @@ class MainActivity : AppCompatActivity() {
                 val riderName = rider.optString("name", "")
                 if (eventId > 0 && bib.isNotBlank()) {
                     TrackingPrefs.saveRider(this, eventId, eventName, bib, riderName)
+                    runOnUiThread { preloadLiveMapIfNeeded() }
                 }
             } catch (_: Exception) {
             }
@@ -1038,7 +1111,7 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     "Tekan Mulai GPS untuk pelacakan hemat baterai."
                 }
-                btnOpenRiderLogin.text = "Buka Rider Cockpit"
+                btnOpenRiderLogin.text = "Buka Cockpit"
                 btnOpenRiderLogin.visibility = View.VISIBLE
             } else {
                 tvRiderStatus.text = "Belum Login Rider"

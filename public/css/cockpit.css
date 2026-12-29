@@ -55,6 +55,33 @@ body.cockpit-active {
   width: 100%;
 }
 
+.cockpit-identity {
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px;
+}
+
+.cockpit-rider-name {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--cockpit-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+
+.cockpit-event-name {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--cockpit-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+  margin-top: 1px;
+}
+
 .cockpit-hub-link {
   color: #0F172A;
   text-decoration: none;
@@ -344,10 +371,10 @@ body.cockpit-active {
   100% { border-color: #10B981; box-shadow: 0 4px 22px rgba(16, 185, 129, 0.4); }
 }
 
-/* ── Metrics Grid (4-box High Contrast) ── */
+/* ── Metrics Grid (single-card, GPS status) ── */
 .cockpit-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: 1fr;
   gap: 12px;
 }
 
@@ -402,19 +429,49 @@ body.cockpit-active {
   margin-top: 6px;
 }
 
+#cockpitGpsStatus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 21px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+#cockpitGpsStatus::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+#cockpitGpsStatus[data-state="live"] {
+  color: var(--cockpit-green);
+}
+
+#cockpitGpsStatus[data-state="standby"],
+#cockpitGpsStatus[data-state="waiting"] {
+  color: var(--cockpit-yellow);
+}
+
 .cockpit-gps-action {
-  align-self: flex-start;
+  align-self: stretch;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  margin-top: 8px;
-  padding: 0 12px;
-  border: 1px solid #9cc8b9;
-  border-radius: 8px;
-  background: #e1f2eb;
-  color: #065f46;
-  font: 700 13px/1.2 system-ui, sans-serif;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 10px;
+  padding: 0 14px;
+  border: 2px solid #047857;
+  border-radius: 10px;
+  background: #047857;
+  color: #FFFFFF;
+  font: 800 13px/1.2 system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
 }
@@ -430,11 +487,15 @@ body.cockpit-active {
 
 .cockpit-gps-action:hover {
   text-decoration: none;
-  color: #065f46;
+  background: #065F46;
+  border-color: #065F46;
+  color: #FFFFFF;
 }
 
 .cockpit-gps-action:active {
-  background: #c5e7d8;
+  background: #064E3B;
+  border-color: #064E3B;
+  color: #FFFFFF;
 }
 
 .cockpit-container.night-mode .cockpit-gps-action {
@@ -608,20 +669,20 @@ body.cockpit-active {
 }
 
 .cockpit-cp-status-pill.safe {
-  background: #ECFDF5;
-  color: #047857;
+  background: #047857;
+  color: #FFFFFF;
   border-color: #047857;
 }
 
 .cockpit-cp-status-pill.warning {
-  background: #FFFBEB;
-  color: #B45309;
+  background: #B45309;
+  color: #FFFFFF;
   border-color: #B45309;
 }
 
 .cockpit-cp-status-pill.late {
-  background: #FEF2F2;
-  color: #B91C1C;
+  background: #B91C1C;
+  color: #FFFFFF;
   border-color: #B91C1C;
 }
 
@@ -643,7 +704,7 @@ body.cockpit-active {
 
 .cockpit-cp-details {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
   text-align: center;
 }
@@ -666,7 +727,7 @@ body.cockpit-active {
 
 .cockpit-cp-detail-val {
   font-family: 'JetBrains Mono', 'Fira Code', monospace;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 900;
   color: var(--cockpit-text);
   margin-top: 3px;

@@ -1,9 +1,7 @@
 /**
  * CycloPon Rider Live Cockpit HUD (/rider/cockpit)
- * Tampilan stang sepeda mobile-first: jarak, waktu bergerak, total idle,
+ * Tampilan stang sepeda mobile-first: jarak, status GPS,
  * COT countdown, peringatan off-route, dan SOS.
- *
- * Basis perhitungan adalah perpindahan nyata (jarak) dan waktu.
  */
 
 let cockpitActive = false;
@@ -12,21 +10,10 @@ let cockpitWs = null;
 let cockpitWsReconnectTimer = null;
 let cockpitWsBackoffMs = 2000;
 let cockpitGeoWatchId = null;
-let cockpitTimerInterval = null;
 let cockpitCotTimer = null;
 let audioCtx = null;
 let audioAlertEnabled = localStorage.getItem('cyclopon_cockpit_audio') !== 'false';
 const notifiedCpSet = new Set();
-
-/** Jarak dua koordinat dalam meter (great-circle). */
-function haversineMeters(lat1, lon1, lat2, lon2) {
-  const R = 6371000;
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a = Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
 
 function playCheckpointChime() {
   if (!audioAlertEnabled) return;
@@ -194,10 +181,14 @@ async function renderRiderCockpit() {
 
       <!-- Top Bar -->
       <div class="cockpit-topbar">
-        <!-- Baris 1: Hub (Kiri) & BIB (Kanan) -->
+        <!-- Baris 1: Hub (Kiri), Identitas, & BIB (Kanan) -->
         <div class="cockpit-topbar-row">
           <a href="/rider/setup" data-link class="cockpit-hub-link" title="Kembali ke Rider Hub">Hub</a>
-          <span class="cockpit-bib-badge" title="Nomor Peserta BIB #${rider.bib}">BIB #${rider.bib}</span>
+          <div class="cockpit-identity">
+            <div class="cockpit-rider-name">${escapeHtml(rider.name || 'Rider')}</div>
+            <div class="cockpit-event-name">${escapeHtml(event.name || '')}</div>
+          </div>
+          <span class="cockpit-bib-badge" title="Nomor Peserta BIB #${escapeHtml(rider.bib)}">BIB #${escapeHtml(rider.bib)}</span>
         </div>
 
         <!-- Baris 2: Toggle Layar Melek (Penuh 100%) -->
@@ -259,7 +250,7 @@ async function renderRiderCockpit() {
         </button>
       </div>
 
-      <!-- Primary Metrics Grid (4-box High Contrast) -->
+      <!-- GPS Status Card -->
       <section id="cockpitSosStatus" class="cockpit-sos-status" aria-live="polite" hidden>
         <div class="sos-status-heading">Status SOS</div>
         <strong id="cockpitSosStatusTitle"></strong>
@@ -280,19 +271,9 @@ async function renderRiderCockpit() {
       <div class="cockpit-grid">
         <div class="cockpit-stat-box">
           <div class="cockpit-stat-label">
-            Waktu Bergerak
-          </div>
-          <div class="cockpit-stat-value" id="cockpitMovingTime" style="font-size:22px">
-            00:00:00
-          </div>
-          <div class="cockpit-stat-sub">Idle <span id="cockpitIdleTime">00:00:00</span></div>
-        </div>
-
-        <div class="cockpit-stat-box">
-          <div class="cockpit-stat-label">
             Status Sinyal
           </div>
-          <div class="cockpit-stat-value" id="cockpitGpsStatus" style="font-size:18px;color:var(--cockpit-green)">
+          <div class="cockpit-stat-value" id="cockpitGpsStatus" data-state="standby">
             GPS Standby
           </div>
           <div class="cockpit-stat-sub" id="cockpitCoordsSub">Menunggu lokasi</div>
@@ -579,13 +560,6 @@ async function renderRiderCockpit() {
   let lastNearestIndex = null;
   let lastOdoLat = null;
   let lastOdoLng = null;
-  let movingSeconds = 0;
-  // Idle dihitung dari jarak tempuh antar fix GPS.
-  let idleSeconds = 0;
-  let lastMoveLat = null;
-  let lastMoveLng = null;
-  let lastMoveTimeMs = null;
-  const IDLE_THRESHOLD_M = 30;
   let currentBatteryLevel = null;
   let deviceBatteryManager = null;
   let batteryChangeHandler = null;
@@ -697,24 +671,7 @@ async function renderRiderCockpit() {
     Router.onUnmount(teardownRiderCockpit);
   }
 
-  // ── 3. Moving & Idle Clock ──
-  // Durasi dihitung dari perpindahan nyata (lihat updateTelemetry).
-  const movingTimeEl = document.getElementById('cockpitMovingTime');
-  const idleTimeEl = document.getElementById('cockpitIdleTime');
-  const formatClock = (totalSec) => {
-    const hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
-    const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
-    const secs = String(totalSec % 60).padStart(2, '0');
-    return `${hrs}:${mins}:${secs}`;
-  };
-  if (cockpitTimerInterval) clearInterval(cockpitTimerInterval);
-  cockpitTimerInterval = setInterval(() => {
-    if (!cockpitActive) return;
-    if (movingTimeEl) movingTimeEl.textContent = formatClock(movingSeconds);
-    if (idleTimeEl) idleTimeEl.textContent = formatClock(idleSeconds);
-  }, 1000);
-
-  // ── 4. Fetch Event & Checkpoints & GPX ──
+  // ── 3. Fetch Event & Checkpoints & GPX ──
   try {
     const cockpitEventPin = sessionStorage.getItem('event_pin_' + event.id) || '';
     const cockpitEventHeaders = cockpitEventPin ? { 'x-event-pin': cockpitEventPin } : {};
@@ -813,24 +770,6 @@ async function renderRiderCockpit() {
     currentLat = lat;
     currentLng = lng;
 
-    // Hitung perpindahan nyata sejak fix terakhir untuk menentukan bergerak / diam.
-    const nowMs = Date.now();
-    if (lastMoveLat != null && lastMoveLng != null && lastMoveTimeMs != null) {
-      const elapsedSec = Math.round((nowMs - lastMoveTimeMs) / 1000);
-      // Abaikan celah panjang (sinyal hilang) agar tidak dihitung sebagai waktu diam.
-      if (elapsedSec > 0 && elapsedSec <= 180) {
-        const movedM = haversineMeters(lastMoveLat, lastMoveLng, lat, lng);
-        if (movedM >= IDLE_THRESHOLD_M) {
-          movingSeconds += elapsedSec;
-        } else {
-          idleSeconds += elapsedSec;
-        }
-      }
-    }
-    lastMoveLat = lat;
-    lastMoveLng = lng;
-    lastMoveTimeMs = nowMs;
-
     // Battery Display with Multi-Format Normalization
     if (batteryLevel != null) {
       const norm = typeof normalizeBattery === 'function' ? normalizeBattery(batteryLevel) : Math.round(Number(batteryLevel));
@@ -873,17 +812,12 @@ async function renderRiderCockpit() {
     coveredKm = offRouteState.isOffRoute
       ? Math.max(nearest.distanceKm, Math.round((totalGroundKm || nearest.distanceKm) * 10) / 10)
       : nearest.distanceKm;
-    document.getElementById('cockpitGpsStatus').textContent = 'GPS Terhubung';
-    document.getElementById('cockpitCoordsSub').textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-
-    // Update OLED Dark Pocket Mode Display
-    const oledDist = document.getElementById('oledDistVal');
-    if (oledDist) {
-      const hrs = String(Math.floor(movingSeconds / 3600)).padStart(2, '0');
-      const mins = String(Math.floor((movingSeconds % 3600) / 60)).padStart(2, '0');
-      const secs = String(movingSeconds % 60).padStart(2, '0');
-      oledDist.textContent = `${coveredKm.toFixed(1)} km • Gowes ${hrs}:${mins}:${secs}`;
+    const gpsStatusEl = document.getElementById('cockpitGpsStatus');
+    if (gpsStatusEl) {
+      gpsStatusEl.textContent = 'GPS Terhubung';
+      gpsStatusEl.dataset.state = 'live';
     }
+    document.getElementById('cockpitCoordsSub').textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
 
     // Off-Route Check (Sound-Only Alert, No Vibration)
     const offRouteBanner = document.getElementById('cockpitOffRouteAlert');
@@ -1125,8 +1059,8 @@ async function renderRiderCockpit() {
       if (!fresh) {
         currentLat = null;
         currentLng = null;
-        lastMoveTimeMs = null;
         gpsStatus.textContent = nativeTracking ? 'Menunggu GPS' : 'GPS Standby';
+        gpsStatus.dataset.state = nativeTracking ? 'waiting' : 'standby';
         coordsStatus.textContent = nativeTracking ? 'Menunggu lokasi akurat' : 'Pelacakan belum aktif';
         return;
       }
@@ -1461,10 +1395,6 @@ function teardownRiderCockpit() {
   if (cockpitActive) {
     cockpitActive = false;
     notifiedCpSet.clear();
-    if (cockpitTimerInterval) {
-      clearInterval(cockpitTimerInterval);
-      cockpitTimerInterval = null;
-    }
     if (cockpitCotTimer) {
       clearInterval(cockpitCotTimer);
       cockpitCotTimer = null;

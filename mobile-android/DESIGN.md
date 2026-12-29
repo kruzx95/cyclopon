@@ -7,7 +7,9 @@ Provide a light Android-native Material 3 cycling cockpit while preserving compa
 
 The interface is a daylight-readable rider dashboard. Use calm energy, consistent spacing, and minimal motion. The CycloPon mark identifies the app header. Green highlights the GPS action and selected navigation destination. Pale green identifies rider identity, while white separates telemetry from the page background. Dividers keep metrics readable at a glance. Rider and Live Map retain their web functions with app-scoped light styling.
 
-Design dials: ENERGY 1 / RHYTHM 2 / MOTION 1.
+Design dials: ENERGY 1 / RHYTHM 2 / MOTION 2.
+
+Tab switches use a short 160 ms cross-fade with a 6 dp upward settle and decelerate easing. No bounce, scale, or long transitions.
 
 ## Brand & Visual Identity
 - **Official Mark**: `ic_cyclopon_mark_light.xml` (derived directly from `/icons/cyclopon-mark.svg` `Orbit Cyclo-Eye`).
@@ -26,8 +28,8 @@ Design dials: ENERGY 1 / RHYTHM 2 / MOTION 1.
 - Error / Stop GPS: `cp_error` (`#B91C1C`), container `cp_error_container` (`#FEE2E2`)
 
 ## Architecture & Key Capabilities
-- **Native Cockpit Tab**: Light identity card (`BIB #`, rider name, event), `Mulai GPS` / `Stop GPS` button, two-column telemetry with six metrics, error banner, and Battery / Location permission status rows.
-- **Bottom Navigation (`BottomNavigationView`)**: 3 real destinations (`Cockpit`, `Rider`, `Live Map`) backed by `riderWebView` and `liveMapWebView` kept alive for instant switching.
+- **Native GPS Tab**: Light identity card (`BIB #`, rider name, event), `Mulai GPS` / `Stop GPS` button, two-column telemetry with six metrics, error banner, and Battery / Location permission status rows.
+- **Bottom Navigation (`BottomNavigationView`)**: 3 real destinations (`GPS`, `Cockpit`, `Live Map`). `GPS` is the native tracking/status tab; `Cockpit` is the rider cockpit WebView (`/rider/cockpit`); `Live Map` is the spectator WebView. Both WebViews stay alive and are preloaded shortly after startup (Live Map first) so the first tab switch does not pay the cold-start.
 - **Live Map Event Sync**: Automatically detects `eventId` changes and reloads `/watch/{eventId}` without requiring an app restart.
 - **WebView Resilience & Lifecycle**: Horizontal loading progress bar, native offline/error fallback with retry, header refresh button on WebView tabs, and full WebView cleanup in `onDestroy()`.
 - **WebView Styling Bridge**: `assets/apk-native.css` remaps web surfaces to Material 3 Light tokens under `html.cp-apk` (never affects desktop web).
