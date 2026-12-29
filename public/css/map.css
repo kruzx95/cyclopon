@@ -1166,18 +1166,6 @@
   flex-shrink: 0;
 }
 
-.speed-pill.moving {
-  background: #F1F5F9;
-  color: #0D1117;
-  border: 1px solid #0D1117;
-}
-
-.speed-pill.idle {
-  background: #F8F9FA;
-  color: #94A3B8;
-  border: 1px solid #E2E8F0;
-}
-
 .eta-pill.eta-active {
   background: #ECFDF5;
   color: #047857;
@@ -2242,12 +2230,6 @@
   background: #ECFDF5;
   color: #047857;
   border-color: #047857;
-}
-
-.speed-badge {
-  background: #F8F9FA;
-  color: #0D1117;
-  border: 1px solid #CBD5E1;
 }
 
 .elev-header-controls {

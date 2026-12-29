@@ -28,7 +28,6 @@ const GpsKeeper = (() => {
   let totalDistanceKm = 0;
   let lastCoord = null;
   let latestAccuracy = null;
-  let latestSpeedKmh = 0;
   let latestBatteryPct = null;
   let offlineQueue = [];
 
@@ -51,7 +50,16 @@ const GpsKeeper = (() => {
   // Load any previously unsent offline points from localStorage
   try {
     const saved = localStorage.getItem('cyclopon_offline_gps');
-    if (saved) offlineQueue = JSON.parse(saved);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      offlineQueue = Array.isArray(parsed)
+        ? parsed.map(item => {
+            if (!item || typeof item !== 'object') return item;
+            const { speed, speedKmh, ...rest } = item;
+            return rest;
+          })
+        : [];
+    }
   } catch (e) {
     offlineQueue = [];
   }
@@ -105,16 +113,15 @@ const GpsKeeper = (() => {
   /**
    * Update Lock Screen info via MediaSession API
    */
-  function updateMediaSession(speedKmh, distKm) {
+  function updateMediaSession(distKm) {
     if (!('mediaSession' in navigator) || !currentRider) return;
 
     try {
-      const speedStr = (speedKmh || 0).toFixed(1);
       const distStr = (distKm || 0).toFixed(1);
       const accStr = latestAccuracy != null ? `±${Math.round(latestAccuracy)}m` : 'GPS';
 
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: `CycloPon GPS (${speedStr} km/h • KM ${distStr})`,
+        title: `CycloPon GPS (KM ${distStr})`,
         artist: `BIB #${currentRider.bib} ${currentRider.name}`,
         album: `${currentEvent ? currentEvent.name : 'Live Tracking'} • Akurasi ${accStr}`
       });
@@ -185,9 +192,8 @@ const GpsKeeper = (() => {
   async function sendTraccarOsmand(pos) {
     try {
       const uniqueId = currentTraccar.deviceIdentifier || `BIB-${currentRider.bib}`;
-      const knots = (pos.speed || 0) / 1.852;
       const epochSec = Math.floor(new Date(pos.recorded_at).getTime() / 1000);
-      const url = `${currentTraccar.serverUrl}/?id=${encodeURIComponent(uniqueId)}&lat=${pos.latitude}&lon=${pos.longitude}&speed=${knots.toFixed(1)}&timestamp=${epochSec}`;
+      const url = `${currentTraccar.serverUrl}/?id=${encodeURIComponent(uniqueId)}&lat=${pos.latitude}&lon=${pos.longitude}&timestamp=${epochSec}`;
       // fire and forget via no-cors or standard fetch
       fetch(url, { mode: 'no-cors' }).catch(() => {});
     } catch (e) {}
@@ -234,7 +240,6 @@ const GpsKeeper = (() => {
         pointsSent: totalPointsSent,
         offlineQueueCount: offlineQueue.length,
         accuracy: latestAccuracy,
-        speedKmh: latestSpeedKmh,
         distanceKm: totalDistanceKm,
         isAudioActive: !!(audioEl && !audioEl.paused)
       });
@@ -289,7 +294,7 @@ const GpsKeeper = (() => {
       }
 
       // 3. MediaSession Setup
-      updateMediaSession(0, totalDistanceKm);
+      updateMediaSession(totalDistanceKm);
 
       // 4. Geolocation High-Accuracy Watcher
       if ('geolocation' in navigator) {
@@ -297,12 +302,6 @@ const GpsKeeper = (() => {
           pos => {
             const lat = pos.coords.latitude;
             const lng = pos.coords.longitude;
-            const rawSpeed = pos.coords.speed != null ? pos.coords.speed * 3.6 : 0;
-            if (typeof normalizeSpeedKmh === 'function') {
-              latestSpeedKmh = normalizeSpeedKmh(rawSpeed, true);
-            } else {
-              latestSpeedKmh = rawSpeed < 1.8 ? 0 : Math.max(0, Math.round(rawSpeed * 10) / 10);
-            }
             latestAccuracy = pos.coords.accuracy;
 
             // Distance calculation with jitter filter (> 3 meters)
@@ -317,14 +316,13 @@ const GpsKeeper = (() => {
             }
 
             // Update MediaSession lock screen
-            updateMediaSession(latestSpeedKmh, totalDistanceKm);
+            updateMediaSession(totalDistanceKm);
 
             // Notify UI
             if (updateCallback) {
               updateCallback({
                 latitude: lat,
                 longitude: lng,
-                speed: latestSpeedKmh,
                 accuracy: latestAccuracy,
                 distanceKm: Math.round(totalDistanceKm * 10) / 10,
                 battery: latestBatteryPct,
@@ -341,7 +339,6 @@ const GpsKeeper = (() => {
                 rider_id: currentRider.id,
                 latitude: lat,
                 longitude: lng,
-                speed: latestSpeedKmh,
                 distance_km: Math.round(totalDistanceKm * 10) / 10,
                 battery: latestBatteryPct,
                 recorded_at: new Date().toISOString()
@@ -426,7 +423,6 @@ const GpsKeeper = (() => {
         pointsSent: totalPointsSent,
         offlineQueueCount: offlineQueue.length,
         accuracy: latestAccuracy,
-        speedKmh: latestSpeedKmh,
         distanceKm: totalDistanceKm,
         isAudioActive: !!(audioEl && !audioEl.paused)
       };

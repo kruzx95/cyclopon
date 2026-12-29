@@ -135,7 +135,7 @@ function parseTcxActivity(text) {
 }
 /**
  * Derive ride metrics from an ordered track.
- * Moving time discards stops (> 2 min gap) and implausible speeds.
+ * Moving time discards stops (> 2 min gap) and implausible paces.
  */
 function computeTrackStats(points) {
   const list = Array.isArray(points) ? points : [];
@@ -145,7 +145,6 @@ function computeTrackStats(points) {
   let minEle = null;
   let maxEle = null;
   let movingSec = 0;
-  let maxKmh = 0;
 
   for (let i = 0; i < list.length; i++) {
     const point = list[i];
@@ -168,10 +167,9 @@ function computeTrackStats(points) {
     if (prev.time !== null && point.time !== null) {
       const dtSec = (point.time - prev.time) / 1000;
       if (dtSec > 0 && dtSec <= CARD_PAUSE_GAP_SEC) {
-        const speedKmh = (dKm / dtSec) * 3600;
-        if (speedKmh >= CARD_MOVING_MIN_KMH && speedKmh <= CARD_MOVING_MAX_KMH) {
+        const paceKmh = (dKm / dtSec) * 3600;
+        if (paceKmh >= CARD_MOVING_MIN_KMH && paceKmh <= CARD_MOVING_MAX_KMH) {
           movingSec += dtSec;
-          if (speedKmh > maxKmh) maxKmh = speedKmh;
         }
       }
     }
@@ -187,9 +185,7 @@ function computeTrackStats(points) {
     minEle: minEle === null ? null : Math.round(minEle),
     maxEle: maxEle === null ? null : Math.round(maxEle),
     movingSec: Math.round(movingSec),
-    elapsedSec: Math.round(elapsedSec),
-    avgKmh: movingSec > 0 ? cardRound(distanceKm / (movingSec / 3600), 1) : null,
-    maxKmh: maxKmh > 0 ? cardRound(maxKmh, 1) : null
+    elapsedSec: Math.round(elapsedSec)
   };
 }
 
@@ -275,11 +271,6 @@ function formatDuration(seconds) {
 function formatDistance(km) {
   const n = Number(km);
   return Number.isFinite(n) ? n.toFixed(2) : '0.00';
-}
-
-function formatSpeed(kmh) {
-  const n = Number(kmh);
-  return Number.isFinite(n) && n > 0 ? n.toFixed(1) : '—';
 }
 
 /**
@@ -479,7 +470,6 @@ const CARD_MODEL_API = {
   chaikinSmooth,
   formatDuration,
   formatDistance,
-  formatSpeed,
   formatDateId,
   formatRoleLabel,
   formatParticipantPosterMeta,

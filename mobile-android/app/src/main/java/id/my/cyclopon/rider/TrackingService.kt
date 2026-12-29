@@ -113,24 +113,21 @@ class TrackingService : Service() {
 
         val timestampIso = isoFormat.format(Date(if (loc.time > 0) loc.time else System.currentTimeMillis()))
         val batteryRatio = readBatteryRatio()
-        val speedMps = if (loc.hasSpeed() && loc.speed >= 0f) loc.speed else 0f
 
         queueDb.enqueue(
             deviceId = deviceId,
             lat = loc.latitude,
             lon = loc.longitude,
             accuracy = loc.accuracy,
-            speedMps = speedMps,
             batteryRatio = batteryRatio,
             timestampIso = timestampIso
         )
 
         TrackingPrefs.setLastFixTime(applicationContext, wibClockFormat.format(Date()) + " WIB")
         TrackingPrefs.setLastAccuracyM(applicationContext, loc.accuracy)
-        TrackingPrefs.setLastSpeedKmh(applicationContext, speedMps * 3.6f)
         TrackingPrefs.setLocationSnapshot(applicationContext, JSONObject()
             .put("lat", loc.latitude).put("lng", loc.longitude)
-            .put("accuracy", loc.accuracy).put("speed", if (loc.hasSpeed()) maxOf(0f, loc.speed) else 0f)
+            .put("accuracy", loc.accuracy)
             .put("time", if (loc.time > 0) loc.time else System.currentTimeMillis()))
         updateAdaptiveInterval(loc)
         return true
@@ -271,7 +268,7 @@ class TrackingService : Service() {
         if (sosBoost) return
         val prev = lastAnchorLocation
         val movedM = if (prev != null) prev.distanceTo(current) else Float.MAX_VALUE
-        val movingNow = movedM >= IDLE_MOVE_THRESHOLD_M || (current.hasSpeed() && current.speed >= 1.2f)
+        val movingNow = movedM >= IDLE_MOVE_THRESHOLD_M
 
         if (movingNow) {
             lastAnchorLocation = current
@@ -344,7 +341,6 @@ class TrackingService : Service() {
                     .put("latitude", item.lat)
                     .put("longitude", item.lon)
                     .put("accuracy", item.accuracy.toDouble())
-                    .put("speed", item.speedMps.toDouble())
 
                 val locObj = JSONObject()
                     .put("timestamp", item.timestampIso)

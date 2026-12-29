@@ -11,7 +11,6 @@ data class QueuedLocation(
     val lat: Double,
     val lon: Double,
     val accuracy: Float,
-    val speedMps: Float,
     val batteryRatio: Float?,
     val timestampIso: String
 )
@@ -28,7 +27,6 @@ class LocationQueueDb(context: Context) :
                 lat REAL NOT NULL,
                 lon REAL NOT NULL,
                 accuracy REAL NOT NULL,
-                speed_mps REAL NOT NULL,
                 battery_ratio REAL,
                 timestamp_iso TEXT NOT NULL
             )
@@ -37,8 +35,27 @@ class LocationQueueDb(context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS $TABLE_QUEUE")
-        onCreate(db)
+        if (oldVersion < 2) {
+            db.beginTransaction()
+            try {
+                db.execSQL("ALTER TABLE $TABLE_QUEUE RENAME TO ${TABLE_QUEUE}_v1")
+                onCreate(db)
+                db.execSQL(
+                    """
+                    INSERT INTO $TABLE_QUEUE (id, device_id, lat, lon, accuracy, battery_ratio, timestamp_iso)
+                    SELECT id, device_id, lat, lon, accuracy, battery_ratio, timestamp_iso
+                    FROM ${TABLE_QUEUE}_v1
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TABLE ${TABLE_QUEUE}_v1")
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+        } else {
+            db.execSQL("DROP TABLE IF EXISTS $TABLE_QUEUE")
+            onCreate(db)
+        }
     }
 
     fun enqueue(
@@ -46,7 +63,6 @@ class LocationQueueDb(context: Context) :
         lat: Double,
         lon: Double,
         accuracy: Float,
-        speedMps: Float,
         batteryRatio: Float?,
         timestampIso: String
     ) {
@@ -56,7 +72,6 @@ class LocationQueueDb(context: Context) :
             put("lat", lat)
             put("lon", lon)
             put("accuracy", accuracy.toDouble())
-            put("speed_mps", speedMps.toDouble())
             if (batteryRatio != null) {
                 put("battery_ratio", batteryRatio.toDouble())
             } else {
@@ -82,7 +97,7 @@ class LocationQueueDb(context: Context) :
         val db = readableDatabase
         val cursor = db.query(
             TABLE_QUEUE,
-            arrayOf("id", "device_id", "lat", "lon", "accuracy", "speed_mps", "battery_ratio", "timestamp_iso"),
+            arrayOf("id", "device_id", "lat", "lon", "accuracy", "battery_ratio", "timestamp_iso"),
             "device_id = ?",
             arrayOf(deviceId),
             null,
@@ -92,7 +107,7 @@ class LocationQueueDb(context: Context) :
         )
         cursor.use { c ->
             while (c.moveToNext()) {
-                val batt = if (c.isNull(6)) null else c.getDouble(6).toFloat()
+                val batt = if (c.isNull(5)) null else c.getDouble(5).toFloat()
                 items.add(
                     QueuedLocation(
                         id = c.getLong(0),
@@ -100,9 +115,8 @@ class LocationQueueDb(context: Context) :
                         lat = c.getDouble(2),
                         lon = c.getDouble(3),
                         accuracy = c.getDouble(4).toFloat(),
-                        speedMps = c.getDouble(5).toFloat(),
                         batteryRatio = batt,
-                        timestampIso = c.getString(7)
+                        timestampIso = c.getString(6)
                     )
                 )
             }
@@ -127,7 +141,7 @@ class LocationQueueDb(context: Context) :
 
     companion object {
         private const val DB_NAME = "cyclopon_gps_queue.db"
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
         private const val TABLE_QUEUE = "gps_queue"
         private const val MAX_ROWS = 5000
     }

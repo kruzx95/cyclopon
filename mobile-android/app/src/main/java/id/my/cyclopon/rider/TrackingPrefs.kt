@@ -20,7 +20,6 @@ object TrackingPrefs {
     private const val KEY_LAST_MODE = "last_mode"
     private const val KEY_LAST_ERROR = "last_error"
     private const val KEY_LAST_ACCURACY_M = "last_accuracy_m"
-    private const val KEY_LAST_SPEED_KMH = "last_speed_kmh"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
@@ -86,7 +85,7 @@ object TrackingPrefs {
             .putString(KEY_LAST_MODE, "Bergerak")
             .putString(KEY_LAST_ERROR, "")
             .putFloat(KEY_LAST_ACCURACY_M, -1f)
-            .putFloat(KEY_LAST_SPEED_KMH, -1f)
+            .remove("last_speed_kmh")
             .apply()
     }
 
@@ -114,10 +113,5 @@ object TrackingPrefs {
     fun getLastAccuracyM(context: Context): Float = prefs(context).getFloat(KEY_LAST_ACCURACY_M, -1f)
     fun setLastAccuracyM(context: Context, accuracyM: Float) {
         prefs(context).edit().putFloat(KEY_LAST_ACCURACY_M, accuracyM).apply()
-    }
-
-    fun getLastSpeedKmh(context: Context): Float = prefs(context).getFloat(KEY_LAST_SPEED_KMH, -1f)
-    fun setLastSpeedKmh(context: Context, speedKmh: Float) {
-        prefs(context).edit().putFloat(KEY_LAST_SPEED_KMH, speedKmh).apply()
     }
 }

@@ -288,29 +288,6 @@ function normalizeBattery(raw) {
 }
 
 /**
- * Normalizes raw GPS speed to km/h, removing jitter, applying deadband and capping realistic limits.
- * Handles knot-to-km/h conversion and sanity bounds for cycling.
- * @param {number|string|null} rawSpeed
- * @param {boolean} [isKmh=false]
- * @returns {number} Speed in km/h rounded to 1 decimal place
- */
-function normalizeSpeedKmh(rawSpeed, isKmh = false) {
-  if (rawSpeed == null || rawSpeed === '') return 0;
-  const num = Number(rawSpeed);
-  if (isNaN(num) || num <= 0) return 0;
-
-  // Convert knots if not already km/h
-  // If raw > 70 and isKmh is false, heuristic assumes it's already km/h
-  const kmh = isKmh ? num : (num > 70 ? num : num * 1.852);
-
-  // Low-speed deadband: cycling speeds under 1.8 km/h are usually GPS noise/drift while stopped
-  if (kmh < 1.8) return 0;
-
-  // Clamp realistic cycling speed ceiling (90 km/h)
-  return Math.min(90, Math.round(kmh * 10) / 10);
-}
-
-/**
  * Prompts user for Event Access PIN if event is restricted (has access_pin_required: true).
  * If already verified in sessionStorage, calls onSuccess(pin) immediately.
  * Otherwise shows a modal notifying that the event is restricted,
@@ -790,7 +767,6 @@ if (typeof module !== 'undefined' && module.exports) {
     loadScript,
     loadScripts,
     normalizeBattery,
-    normalizeSpeedKmh,
     resolveRiderStatus,
     promptEventAccess,
     validateStravaUrl,

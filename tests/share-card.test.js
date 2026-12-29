@@ -60,12 +60,10 @@ test('share card — formatting helpers', async (t) => {
     assert.equal(model.formatDuration(undefined), null);
   });
 
-  await t.test('distance and speed never render NaN', () => {
+  await t.test('distance never renders NaN', () => {
     assert.equal(model.formatDistance(45.594), '45.59');
     assert.equal(model.formatDistance(0), '0.00');
     assert.equal(model.formatDistance(undefined), '0.00');
-    assert.equal(model.formatSpeed(21.04), '21.0');
-    assert.equal(model.formatSpeed(null), '—');
   });
 
   await t.test('formatDateId is UTC-stable', () => {
@@ -100,8 +98,8 @@ test('share card — GPX parsing and metrics', async (t) => {
     const stats = model.computeTrackStats(model.parseGpxActivity(GPX_WITH_TIME));
     assert.equal(stats.movingSec, 90);
     assert.equal(stats.elapsedSec, 690);
-    assert.equal(stats.avgKmh, 13.3);
-    assert.ok(stats.maxKmh >= 13 && stats.maxKmh <= 14, `unexpected maxKmh ${stats.maxKmh}`);
+    assert.equal(stats.avgKmh, undefined);
+    assert.equal(stats.maxKmh, undefined);
   });
 
   await t.test('falls back gracefully when the file has no timestamps', () => {
@@ -110,7 +108,6 @@ test('share card — GPX parsing and metrics', async (t) => {
     assert.equal(built.startedAt, null);
     assert.equal(built.stats.movingSec, 0);
     assert.equal(built.stats.elapsedSec, 0);
-    assert.equal(built.stats.avgKmh, null);
     assert.equal(model.formatDuration(built.stats.movingSec), '0m');
     assert.equal(model.formatDateId(built.startedAt), null);
     assert.equal(built.hasElevation, true);
@@ -143,7 +140,6 @@ test('share card — TCX parsing', async (t) => {
     assert.equal(built.stats.distanceKm, 0.22);
     assert.equal(built.stats.elevGainM, 8);
     assert.equal(built.stats.movingSec, 60);
-    assert.equal(built.stats.avgKmh, 13.3);
     assert.equal(built.hasTime, true);
     assert.equal(built.hasElevation, true);
   });
@@ -479,7 +475,6 @@ test('share card — real GPX fixture stays consistent with gpx-utils', async (t
     assert.equal(built.hasTime, true);
     assert.ok(built.stats.movingSec > 0);
     assert.ok(built.stats.movingSec < built.stats.elapsedSec, 'moving time must exclude stops');
-    assert.ok(built.stats.avgKmh > 5 && built.stats.avgKmh < 45, `unexpected avg ${built.stats.avgKmh}`);
     assert.match(built.startedAt, /^\d{4}-\d{2}-\d{2}T/);
   });
 

@@ -344,65 +344,6 @@ body.cockpit-active {
   100% { border-color: #10B981; box-shadow: 0 4px 22px rgba(16, 185, 129, 0.4); }
 }
 
-/* ── Speedometer Hero Display ── */
-.cockpit-speedo-card {
-  background: #FFFFFF;
-  border: 2px solid var(--cockpit-card-border);
-  border-radius: 8px;
-  padding: 24px 16px 20px 16px;
-  text-align: center;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
-}
-
-.cockpit-speedo-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: var(--cockpit-card-border);
-}
-
-.cockpit-speed-number {
-  font-family: 'JetBrains Mono', 'Fira Code', -apple-system, sans-serif;
-  font-size: 84px;
-  line-height: 1;
-  font-weight: 900;
-  color: var(--cockpit-text);
-  letter-spacing: -3px;
-  font-variant-numeric: tabular-nums;
-  margin-bottom: 2px;
-}
-
-.cockpit-speed-unit {
-  font-family: 'JetBrains Mono', 'Fira Code', monospace;
-  font-size: 14px;
-  font-weight: 900;
-  letter-spacing: 0.15em;
-  color: var(--cockpit-muted);
-  text-transform: uppercase;
-}
-
-.cockpit-speed-sub {
-  margin-top: 14px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 16px;
-  font-family: 'JetBrains Mono', 'Fira Code', monospace;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--cockpit-muted);
-}
-
-.cockpit-speed-sub strong {
-  color: var(--cockpit-text);
-  font-weight: 900;
-}
-
 /* ── Metrics Grid (4-box High Contrast) ── */
 .cockpit-grid {
   display: grid;
@@ -919,12 +860,6 @@ body.cockpit-active {
   .cockpit-container {
     padding: 8px;
   }
-  .cockpit-speedo-card {
-    padding: 12px;
-  }
-  .cockpit-speed-number {
-    font-size: 52px;
-  }
 
 }
 
@@ -1154,27 +1089,6 @@ body.cockpit-active.night-mode #cockpitSosMsgInput {
   flex-direction: column;
   align-items: center;
   text-align: center;
-}
-
-.oled-speed {
-  font-size: 80px;
-  font-weight: 900;
-  line-height: 1;
-  color: #1E293B; /* Very dim to conserve AMOLED power & avoid burn-in */
-  transition: color 0.3s;
-}
-
-.oled-metric-box:hover .oled-speed,
-.oled-speed.active {
-  color: #334155;
-}
-
-.oled-speed-unit {
-  font-size: 14px;
-  font-weight: 800;
-  color: #1E293B;
-  letter-spacing: 0.1em;
-  margin-top: 4px;
 }
 
 .oled-distance {

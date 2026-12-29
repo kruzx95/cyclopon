@@ -1,5 +1,5 @@
 async function renderLiveMap(params) {
-  loadCss('/css/map.css?v=99');
+  loadCss('/css/map.css?v=100');
 
   const eventId = params.eventId;
   const fromCockpit = params.query?.from === 'cockpit';
@@ -164,7 +164,7 @@ async function renderLiveMap(params) {
               <div class="export-mode-grid">
                 <div class="export-mode-card active" id="cardModeScreen">
                   <div class="mode-title">Rekam Layar Peta</div>
-                  <div class="mode-desc">Merekam langsung seluruh tampilan peta Leaflet dengan animasi marker halus, speedometer, dan leaderboard.</div>
+                  <div class="mode-desc">Merekam langsung seluruh tampilan peta Leaflet dengan animasi marker halus dan leaderboard.</div>
                 </div>
                 <div class="export-mode-card" id="cardModeCanvas">
                   <div class="mode-title">Video Animasi Story</div>
@@ -383,10 +383,6 @@ async function renderLiveMap(params) {
                   <div class="elev-pill-badge diff-moderate" id="elevStatDiff">Moderate</div>
                   <div class="elev-metric-lbl">Difficulty</div>
                 </div>
-                <div class="elev-metric">
-                  <div class="elev-pill-badge speed-badge" id="elevStatSpeed">Moderate: 20 km/h</div>
-                  <div class="elev-metric-lbl">Speed</div>
-                </div>
               </div>
 
               <div class="elev-header-controls">
@@ -473,7 +469,7 @@ async function renderLiveMap(params) {
     await loadScripts([
       'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
       'https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js',
-      '/js/lib/gpx-utils.js?v=7'
+      '/js/lib/gpx-utils.js?v=9'
     ]);
   } catch (err) {
     app.innerHTML = `
@@ -816,8 +812,8 @@ async function renderLiveMap(params) {
   const riderById = {};  // numeric deviceId → rider
   const bibToRider = {};  // "001" or "BIB-001" → rider
   const markerById = {};  // numeric deviceId → Leaflet marker
-  const progressById = {};  // numeric deviceId → { progressPct, distanceKm, speed, lastTime }
-  const telemetryById = {}; // numeric deviceId → { history: [], movingAvg, currentSpeed, remainingKm, etaTime, etaDuration, etaBadgeClass, isFinished }
+  const progressById = {};  // numeric deviceId → { progressPct, distanceKm, lastTime }
+  const telemetryById = {}; // numeric deviceId → { history: [], etaPaceKmh, remainingKm, etaTime, etaDuration, etaBadgeClass, isFinished }
   let searchQuery = '';
 
   riders.forEach(r => {
@@ -2164,8 +2160,6 @@ async function renderLiveMap(params) {
         diffEl.textContent = gpxData.stats.difficulty;
         diffEl.className = `elev-pill-badge diff-${gpxData.stats.difficulty.toLowerCase()}`;
 
-        document.getElementById('elevStatSpeed').textContent = `${gpxData.stats.difficulty}: ${gpxData.stats.avgSpeed}`;
-
         if (!isMobile) {
           setTimeout(redrawElevationChart, 60);
         }
@@ -2194,27 +2188,12 @@ async function renderLiveMap(params) {
     const latlng = [pos.latitude, pos.longitude];
     const fixTime = pos.fixTime || pos.deviceTime || new Date().toISOString();
 
-    // 1. Determine base speed in km/h with deadband & sanity limits
-    let speedKmh = null;
-    if (pos.speed != null) {
-      if (typeof normalizeSpeedKmh === 'function') {
-        speedKmh = normalizeSpeedKmh(pos.speed, !!pos.isKmh);
-      } else {
-        const raw = Number(pos.speed);
-        if (!isNaN(raw)) {
-          const converted = pos.isKmh ? raw : (raw > 70 ? raw : raw * 1.852);
-          speedKmh = converted < 1.8 ? 0 : Math.max(0, Math.min(90, Math.round(converted)));
-        }
-      }
-    }
-
-    // 2. Initialize or retrieve rider telemetry state (canonicalized by rider.id)
+    // 1. Initialize or retrieve rider telemetry state (canonicalized by rider.id)
     const telemKey = rider.id || deviceId;
     if (!telemetryById[telemKey]) {
       telemetryById[telemKey] = {
         history: [],
-        movingAvg: 0,
-        currentSpeed: 0,
+        etaPaceKmh: 0,
         remainingKm: 0,
         etaTime: '-',
         etaDuration: '-',
@@ -2318,45 +2297,27 @@ async function renderLiveMap(params) {
     // sehingga rider yang start berbeda, nyasar, atau memotong jalur tercatat jujur sesuai kayuhannya.
     const displayKm = Math.round((telem.totalTraveledKm || 0) * 10) / 10;
 
-    // 4. Compute ground speed from distance delta if speed is missing or 0 while advancing
+    // 4. Push into rolling history window (up to 8 points)
     const nowMs = new Date(fixTime).getTime() || Date.now();
-    const prevPt = telem.history[telem.history.length - 1];
-    if (prevPt) {
-      const dtHr = (nowMs - prevPt.timeMs) / 3600000;
-      const dDistKm = displayKm - prevPt.distanceKm;
-      if (dtHr > 0.001 && dDistKm > 0) {
-        const derivedSpeed = Math.round((dDistKm / dtHr) * 10) / 10;
-        if (speedKmh == null || (speedKmh === 0 && derivedSpeed > 1)) {
-          speedKmh = Math.min(90, Math.max(0, Math.round(derivedSpeed)));
-        }
-      }
-    }
-    if (speedKmh == null) speedKmh = 0;
-
-    // 5. Push into rolling history window (up to 8 points)
     telem.history.push({
       timeMs: nowMs,
-      distanceKm: displayKm,
-      speed: speedKmh
+      distanceKm: displayKm
     });
     if (telem.history.length > 8) telem.history.shift();
 
-    // 6. Laju tempuh rata-rata (km/jam) dihitung dari JARAK & WAKTU,
-    //    dipakai hanya untuk estimasi ETA. Bukan fitur kecepatan yang ditampilkan.
+    // 5. Laju tempuh rata-rata dari jarak & waktu untuk estimasi ETA
     const windowPts = telem.history.filter(h => Number.isFinite(h.distanceKm));
     if (windowPts.length >= 2) {
       const first = windowPts[0];
       const last = windowPts[windowPts.length - 1];
       const dtHr = (last.timeMs - first.timeMs) / 3600000;
       const dKm = last.distanceKm - first.distanceKm;
-      telem.movingAvg = (dtHr > 0.001 && dKm > 0) ? Math.round((dKm / dtHr) * 10) / 10 : 0;
+      telem.etaPaceKmh = (dtHr > 0.001 && dKm > 0) ? Math.round((dKm / dtHr) * 10) / 10 : 0;
     } else {
-      telem.movingAvg = 0;
+      telem.etaPaceKmh = 0;
     }
 
-    telem.currentSpeed = speedKmh;
-
-    // 7. Route distance remaining & ETA calculation
+    // 6. Route distance remaining & ETA calculation
     const totalDist = routeKm || (gpxData && gpxData.stats ? gpxData.stats.totalKm : 0);
     const remainingKm = Math.max(0, Math.round((totalDist - calc.distanceKm) * 10) / 10);
     telem.remainingKm = remainingKm;
@@ -2412,9 +2373,8 @@ async function renderLiveMap(params) {
         calc.distanceKm = totalDist;
       }
     } else if (totalDist > 0 && remainingKm > 0) {
-      const speedRef = telem.movingAvg > 3 ? telem.movingAvg : (telem.currentSpeed > 3 ? telem.currentSpeed : 0);
-      if (speedRef >= 3) {
-        const hoursLeft = remainingKm / speedRef;
+      if (telem.etaPaceKmh >= 3) {
+        const hoursLeft = remainingKm / telem.etaPaceKmh;
         const etaDate = new Date(Date.now() + (hoursLeft * 3600 * 1000));
         const hh = String(etaDate.getHours()).padStart(2, '0');
         const mm = String(etaDate.getMinutes()).padStart(2, '0');
@@ -2643,7 +2603,7 @@ async function renderLiveMap(params) {
       routeDistanceKm: isFinished ? (totalDist > 0 ? totalDist : calc.distanceKm) : calc.distanceKm,
       progressPct: isFinished ? 100 : calc.progressPct,
       remainingKm: isFinished ? 0 : telem.remainingKm,
-      // Status bergerak/diam berasal dari ingest berbasis jarak (moved_m), bukan kecepatan.
+      // Status bergerak/diam berasal dari ingest berbasis jarak (moved_m).
       movedM: telem.lastMovedM != null ? telem.lastMovedM : null,
       isIdle: telem.lastIsIdle != null ? telem.lastIsIdle : null,
       etaTime: telem.etaTime,
@@ -3259,9 +3219,6 @@ async function renderLiveMap(params) {
           nameEl.textContent = e.rider.name;
           nameEl.title = e.rider.name;
         }
-
-        const speedPill = card.querySelector('.speed-pill');
-        if (speedPill) speedPill.remove();
 
         const etaPill = card.querySelector('.eta-pill');
         if (e.isFinished) {
@@ -3919,7 +3876,6 @@ async function renderLiveMap(params) {
         latitude: ptA.latitude + (ptB.latitude - ptA.latitude) * ratio,
         longitude: ptA.longitude + (ptB.longitude - ptA.longitude) * ratio,
         distance_km: (ptA.distance_km || 0) + ((ptB.distance_km || 0) - (ptA.distance_km || 0)) * ratio,
-        speed: (ptA.speed || 0) + ((ptB.speed || 0) - (ptA.speed || 0)) * ratio,
         recorded_at: new Date(targetTimeMs).toISOString()
       };
     }
@@ -3930,7 +3886,6 @@ async function renderLiveMap(params) {
       latitude: ptA.latitude + (ptB.latitude - ptA.latitude) * ratio,
       longitude: ptA.longitude + (ptB.longitude - ptA.longitude) * ratio,
       distance_km: (ptA.distance_km || 0) + ((ptB.distance_km || 0) - (ptA.distance_km || 0)) * ratio,
-      speed: (ptA.speed || 0) + ((ptB.speed || 0) - (ptA.speed || 0)) * ratio,
       recorded_at: new Date(targetTimeMs).toISOString()
     };
   }
@@ -3962,9 +3917,7 @@ async function renderLiveMap(params) {
           updateRiderPosition(devKey, {
             latitude: interpolated.latitude,
             longitude: interpolated.longitude,
-            speed: interpolated.speed || 0,
             distance_km: interpolated.distance_km,
-            isKmh: true,
             fixTime: interpolated.recorded_at,
             attributes: {}
           });
@@ -4807,13 +4760,11 @@ async function renderLiveMap(params) {
       ctx.fillText(eventTitle.length > 28 ? eventTitle.substring(0, 26) + '...' : eventTitle, 60, 138);
 
       let curDist = 0;
-      let curSpeed = 0;
 
       if (isSingleRider) {
         const ptIndex = Math.min(pts.length - 1, Math.floor(progress * pts.length));
         const curPt = pts[ptIndex];
         curDist = curPt.distance_km || 0;
-        curSpeed = curPt.speed || 0;
 
         const riderName = targetRider ? targetRider.name : (curPt.rider_name || 'Rider');
         const riderBib = targetRider ? targetRider.bib : (curPt.rider_bib || '-');
@@ -4945,7 +4896,6 @@ async function renderLiveMap(params) {
 
         if (leadRider) {
           curDist = leadDist;
-          curSpeed = leadRider.latest.speed || 0;
         }
       }
 
@@ -5083,8 +5033,8 @@ async function renderLiveMap(params) {
   function openH2hModal(riderA, riderB) {
     const devA = riderA.traccar_device_id || riderA.id;
     const devB = riderB.traccar_device_id || riderB.id;
-    const progA = progressById[devA] || { distanceKm: 0, speed: 0, movingAvg: 0, progressPct: 0, etaTime: '-', etaDuration: '-' };
-    const progB = progressById[devB] || { distanceKm: 0, speed: 0, movingAvg: 0, progressPct: 0, etaTime: '-', etaDuration: '-' };
+    const progA = progressById[devA] || { distanceKm: 0, progressPct: 0, etaTime: '-', etaDuration: '-' };
+    const progB = progressById[devB] || { distanceKm: 0, progressPct: 0, etaTime: '-', etaDuration: '-' };
 
     const distGap = Math.round(Math.abs(progA.distanceKm - progB.distanceKm) * 10) / 10;
     let gapLeader = null;
@@ -5461,8 +5411,6 @@ async function renderLiveMap(params) {
         updateRiderPosition(devKey, {
           latitude: pt.latitude,
           longitude: pt.longitude,
-          speed: pt.speed || 0,
-          isKmh: true,
           distance_km: Number(pt.max_distance_km || pt.distance_km || 0),
           moved_m: pt.moved_m,
           is_idle: pt.is_idle,

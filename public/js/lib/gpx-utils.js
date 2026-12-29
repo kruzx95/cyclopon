@@ -41,7 +41,6 @@ function totalRouteKm(coords) {
  *     minEle: number,
  *     maxEle: number,
  *     estTime: string,
- *     avgSpeed: string,
  *     difficulty: string
  *   }
  * }}
@@ -137,8 +136,6 @@ function parseGpxData(gpxText) {
   const estM = Math.round((totalHours - estH) * 60);
   const estTimeStr = `${estH}h ${estM < 10 ? '0' : ''}${estM}m`;
 
-  const avgSpeedVal = totalHours > 0 ? (roundedKm / totalHours).toFixed(1) : '20.0';
-
   let difficulty = 'Moderate';
   if (roundedKm > 100 || roundGain > 1400) difficulty = 'Hard';
   if (roundedKm > 160 || roundGain > 2400) difficulty = 'Expert';
@@ -157,7 +154,6 @@ function parseGpxData(gpxText) {
       minEle: safeMin,
       maxEle: safeMax,
       estTime: estTimeStr,
-      avgSpeed: `${avgSpeedVal} km/h`,
       difficulty
     }
   };

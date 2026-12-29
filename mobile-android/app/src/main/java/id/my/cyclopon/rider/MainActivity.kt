@@ -70,7 +70,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvMetricLastFix: TextView
     private lateinit var tvMetricMode: TextView
     private lateinit var tvMetricAccuracy: TextView
-    private lateinit var tvMetricSpeed: TextView
     private lateinit var btnOpenRiderLogin: Button
     private lateinit var btnRefreshWeb: View
     private lateinit var btnToggleGps: MaterialButton
@@ -226,7 +225,6 @@ class MainActivity : AppCompatActivity() {
         tvMetricLastFix = findViewById(R.id.tvMetricLastFix)
         tvMetricMode = findViewById(R.id.tvMetricMode)
         tvMetricAccuracy = findViewById(R.id.tvMetricAccuracy)
-        tvMetricSpeed = findViewById(R.id.tvMetricSpeed)
         btnOpenRiderLogin = findViewById(R.id.btnOpenRiderLogin)
         btnRefreshWeb = findViewById(R.id.btnRefreshWeb)
         btnToggleGps = findViewById(R.id.btnToggleGps)
@@ -958,7 +956,6 @@ class MainActivity : AppCompatActivity() {
         val mode = TrackingPrefs.getLastMode(this)
         val lastErr = TrackingPrefs.getLastError(this)
         val lastAcc = TrackingPrefs.getLastAccuracyM(this)
-        val lastSpeed = TrackingPrefs.getLastSpeedKmh(this)
 
         tvMetricSent.text = sent.toString()
         tvMetricQueued.text = queued.toString()
@@ -966,11 +963,6 @@ class MainActivity : AppCompatActivity() {
         tvMetricMode.text = if (active) mode else "Siaga"
         tvMetricAccuracy.text = if (active && lastAcc >= 0f) {
             "±${Math.round(lastAcc)} m"
-        } else {
-            "-"
-        }
-        tvMetricSpeed.text = if (active && lastSpeed >= 0f) {
-            String.format(java.util.Locale.US, "%.1f km/j", lastSpeed)
         } else {
             "-"
         }

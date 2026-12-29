@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ── Landing page ──
   Router.register('/', async () => {
-    await loadPageDeps(['/js/lib/gpx-utils.js', '/js/pages/landing.js?v=131']);
+    await loadPageDeps(['/js/lib/gpx-utils.js?v=9', '/js/pages/landing.js?v=131']);
     renderLanding();
   });
 
@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
   Router.register('/share', async () => {
     await loadPageDeps(
       [
-        '/js/lib/card-model.js?v=6',
+        '/js/lib/card-model.js?v=7',
         '/js/lib/card-map.js?v=2',
         '/js/lib/card-templates.js?v=3',
         '/js/lib/card-renderer.js?v=7',
@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Public Event Registration & Rider Guide Tabs ──
   Router.register('/register', async (params) => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/libs/qrcode.min.js', '/js/pages/guide.js?v=105', '/js/pages/register.js?v=111'],
+      ['/js/lib/utils.js?v=79', '/js/libs/qrcode.min.js', '/js/pages/guide.js?v=106', '/js/pages/register.js?v=111'],
       ['/css/register.css?v=94']
     );
     renderRegisterPage(params);
@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── ALA-ALA ULTRA 2027 Dedicated Registration Form ──
   Router.register('/ala-ala-ultra', async () => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/pages/ala-ultra-register.js?v=34'],
+      ['/js/lib/utils.js?v=79', '/js/pages/ala-ultra-register.js?v=34'],
       ['/css/ala-ultra.css?v=18']
     );
     renderAlaUltraRegisterPage();
@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Pembelian Jersey Mandiri & Nota Pre-Order ──
   Router.register('/jersey', async () => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/libs/qrcode.min.js', '/js/pages/jersey.js?v=3'],
+      ['/js/lib/utils.js?v=79', '/js/libs/qrcode.min.js', '/js/pages/jersey.js?v=3'],
       ['/css/jersey.css?v=3']
     );
     renderJerseyPage({});
@@ -82,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/jersey/nota/:orderCode', async (params) => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/libs/qrcode.min.js', '/js/pages/jersey.js?v=3'],
+      ['/js/lib/utils.js?v=79', '/js/libs/qrcode.min.js', '/js/pages/jersey.js?v=3'],
       ['/css/jersey.css?v=3']
     );
     renderJerseyPage(params);
@@ -139,7 +139,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/rider/setup', async () => {
     await loadPageDeps(
-      ['/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=7', '/js/pages/rider-setup.js?v=105'],
+      ['/js/lib/gps-keeper.js?v=4', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=7', '/js/pages/rider-setup.js?v=106'],
       ['/css/rider.css?v=99']
     );
     renderRiderSetup();
@@ -147,8 +147,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/rider/cockpit', async () => {
     await loadPageDeps(
-      ['/js/lib/gpx-utils.js?v=8', '/js/lib/utils.js', '/js/lib/gps-keeper.js?v=3', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=7', '/js/pages/rider-cockpit.js?v=117'],
-      ['/css/cockpit.css?v=106', '/css/rider.css?v=99']
+      ['/js/lib/gpx-utils.js?v=9', '/js/lib/utils.js?v=79', '/js/lib/gps-keeper.js?v=4', '/js/libs/jsqr.min.js', '/js/lib/qr-scanner.js?v=7', '/js/pages/rider-cockpit.js?v=118'],
+      ['/css/cockpit.css?v=107', '/css/rider.css?v=99']
     );
     renderRiderCockpit();
   });
@@ -166,8 +166,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Live map (public) ──
   Router.register('/watch/:eventId', async (params) => {
     await loadPageDeps(
-      ['/js/lib/gpx-utils.js?v=8', '/js/lib/utils.js', '/js/pages/live-map.js?v=125'],
-      ['/css/map.css?v=99']
+      ['/js/lib/gpx-utils.js?v=9', '/js/lib/utils.js?v=79', '/js/pages/live-map.js?v=126'],
+      ['/css/map.css?v=100']
     );
     renderLiveMap(params);
   });
@@ -192,7 +192,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Official Event Results & Brevet Certificate ──
   Router.register('/events/:id/results', async (params) => {
     await loadPageDeps(
-      ['/js/lib/utils.js', '/js/pages/event-results.js?v=101'],
+      ['/js/lib/utils.js?v=79', '/js/pages/event-results.js?v=101'],
       ['/css/results.css?v=89']
     );
     renderEventResults(params);

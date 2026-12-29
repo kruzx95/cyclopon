@@ -3,8 +3,7 @@
  * Tampilan stang sepeda mobile-first: jarak, waktu bergerak, total idle,
  * COT countdown, peringatan off-route, dan SOS.
  *
- * Catatan: cockpit ini sengaja TIDAK menampilkan kecepatan. Basis perhitungan
- * adalah perpindahan nyata (jarak) dan waktu.
+ * Basis perhitungan adalah perpindahan nyata (jarak) dan waktu.
  */
 
 let cockpitActive = false;
@@ -581,7 +580,7 @@ async function renderRiderCockpit() {
   let lastOdoLat = null;
   let lastOdoLng = null;
   let movingSeconds = 0;
-  // Idle dihitung dari jarak tempuh antar fix GPS, bukan dari kecepatan.
+  // Idle dihitung dari jarak tempuh antar fix GPS.
   let idleSeconds = 0;
   let lastMoveLat = null;
   let lastMoveLng = null;
@@ -699,7 +698,7 @@ async function renderRiderCockpit() {
   }
 
   // ── 3. Moving & Idle Clock ──
-  // Durasi dihitung dari perpindahan nyata (lihat updateTelemetry), bukan dari kecepatan.
+  // Durasi dihitung dari perpindahan nyata (lihat updateTelemetry).
   const movingTimeEl = document.getElementById('cockpitMovingTime');
   const idleTimeEl = document.getElementById('cockpitIdleTime');
   const formatClock = (totalSec) => {
@@ -810,9 +809,7 @@ async function renderRiderCockpit() {
   cockpitCotTimer = setInterval(refreshCotStatus, 10000);
 
   // ── 5. Telemetry Update Handler ──
-  // Parameter speed dipertahankan agar pemanggil lama tetap valid, tetapi tidak dipakai:
-  // cockpit ini fokus pada pergerakan, jarak, dan idle.
-  function updateTelemetry(lat, lng, speedKmh, batteryLevel = null, isKmh = true, gpsAccuracyM = null) {
+  function updateTelemetry(lat, lng, batteryLevel = null, gpsAccuracyM = null) {
     currentLat = lat;
     currentLng = lng;
 
@@ -1081,12 +1078,10 @@ async function renderRiderCockpit() {
                                  pos.deviceId === rider.traccar_device_id;
 
             if (matchesRider) {
-              const rawSpeed = Number(pos.speed || 0);
-              const isKmh = !!pos.isKmh;
               const rawBatt = pos.attributes?.batteryLevel != null
                 ? pos.attributes.batteryLevel
                 : (pos.battery != null ? pos.battery : null);
-              updateTelemetry(pos.latitude, pos.longitude, rawSpeed, rawBatt, isKmh,
+              updateTelemetry(pos.latitude, pos.longitude, rawBatt,
                 pos.attributes?.accuracy != null ? Number(pos.attributes.accuracy) : null);
             }
           });
@@ -1137,7 +1132,7 @@ async function renderRiderCockpit() {
       }
       if (Number(loc.time) === lastNativeFixTime) return;
       lastNativeFixTime = Number(loc.time);
-      updateTelemetry(Number(loc.lat), Number(loc.lng), Math.max(0, Number(loc.speed) || 0) * 3.6, currentBatteryLevel, true);
+      updateTelemetry(Number(loc.lat), Number(loc.lng), currentBatteryLevel);
     }
     const onNativeLocation = e => applyNativeLocation(e.detail);
     window.addEventListener('cyclopon-native-location', onNativeLocation);
@@ -1154,8 +1149,7 @@ async function renderRiderCockpit() {
           return;
         }
 
-        const rawSpeed = pos.coords.speed != null ? pos.coords.speed * 3.6 : 0;
-        updateTelemetry(pos.coords.latitude, pos.coords.longitude, rawSpeed, currentBatteryLevel, true,
+        updateTelemetry(pos.coords.latitude, pos.coords.longitude, currentBatteryLevel,
           pos.coords.accuracy != null ? Number(pos.coords.accuracy) : null);
       },
       err => console.log('[Cockpit Geolocation] Info:', err.message),
@@ -1166,9 +1160,9 @@ async function renderRiderCockpit() {
   // Initial update: resume from the persisted position when available, otherwise route start
   if (!nativeAndroid && routeCoords.length) {
     if (resumePoint) {
-      updateTelemetry(resumePoint.lat, resumePoint.lng, 0, currentBatteryLevel, true);
+      updateTelemetry(resumePoint.lat, resumePoint.lng, currentBatteryLevel);
     } else {
-      updateTelemetry(routeCoords[0][0], routeCoords[0][1], 0, currentBatteryLevel, true);
+      updateTelemetry(routeCoords[0][0], routeCoords[0][1], currentBatteryLevel);
     }
   }
 

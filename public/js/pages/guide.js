@@ -194,7 +194,6 @@ function buildGuideContentHtml(traccarServerUrl, options = {}) {
             <li><strong>Interval 45 Detik (Disarankan):</strong> Standar endurance yang paling hemat baterai untuk event jarak jauh.</li>
             <li><strong>Interval 30s / 15s:</strong> Pembaruan lebih rapat untuk segmen road race, criterium, atau tanjakan cepat.</li>
             <li><strong>Distance: Wajib 0 meter</strong> agar transmisi posisi murni berdasarkan waktu detik dan tidak tertahan saat rider pelan.</li>
-            <li><strong>Tanpa Metrik Speed:</strong> Kecepatan seketika ditiadakan demi fokus pada akurasi jarak tempuh (KM) &amp; profil elevasi.</li>
           </ul>
         </div>
 

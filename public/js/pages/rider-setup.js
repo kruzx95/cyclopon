@@ -279,7 +279,7 @@ function renderRiderSetup() {
               </div>
               <div class="hub-action-title">Cockpit HUD</div>
               <p class="hub-action-desc">
-                Layar speedometer stang sepeda: timer batas Cut-Off Time (COT), peringatan off-route, dan anti-layar mati.
+                Layar HUD stang sepeda: timer batas Cut-Off Time (COT), peringatan off-route, dan anti-layar mati.
               </p>
             </div>
             <a href="/rider/cockpit" data-link class="btn-hub-primary">
