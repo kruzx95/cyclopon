@@ -53,6 +53,10 @@ function invalidateCheckpointCache(eventId) {
 function invalidateSplitsCache(eventId) {
   if (eventId != null) eventSplitsCache.delete(Number(eventId));
   else eventSplitsCache.clear();
+  try {
+    const { invalidateResultsCache } = require('./results');
+    if (typeof invalidateResultsCache === 'function') invalidateResultsCache(eventId);
+  } catch (e) {}
 }
 
 const requireEventAccessForEvent = requireEventAccess();

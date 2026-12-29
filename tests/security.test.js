@@ -1,8 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const crypto = require('node:crypto');
 const app = require('../server');
 const db = require('../db/database');
+const { verifyAdminSession } = require('../lib/admin-auth');
 
 test('Production Security Hardening & Headers', async (t) => {
   let server;
@@ -20,6 +22,24 @@ test('Production Security Hardening & Headers', async (t) => {
         resolve();
       });
     });
+  });
+
+  await t.test('rejects .env.example SESSION_SECRET as a signing key in production', () => {
+    const origEnv = process.env.NODE_ENV;
+    const origSecret = process.env.SESSION_SECRET;
+    process.env.NODE_ENV = 'production';
+    process.env.SESSION_SECRET = 'change_this_to_random_32char_string';
+    try {
+      const payload = `${Date.now() + 3600000}:deadbeefcafe`;
+      const forgedHmac = crypto.createHmac('sha256', 'change_this_to_random_32char_string')
+        .update(payload).digest('hex');
+      assert.equal(verifyAdminSession(`${payload}.${forgedHmac}`), false);
+    } finally {
+      if (origEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = origEnv;
+      if (origSecret === undefined) delete process.env.SESSION_SECRET;
+      else process.env.SESSION_SECRET = origSecret;
+    }
   });
 
   await t.test('disables X-Powered-By header', async () => {
@@ -81,11 +101,25 @@ test('Production Security Hardening & Headers', async (t) => {
 
   await t.test('rate limits rapid SOS emergency alerts flooding', async () => {
     let hitSosRateLimit = false;
+    const sosRider = db.createRider.run({
+      event_id: testEventId,
+      bib: 'SOS-01',
+      name: 'SOS Flood Rider',
+      pin: '1234'
+    });
+    const sosRiderId = Number(sosRider.lastInsertRowid);
+    const sosToken = db.getRiderById.get(sosRiderId).token;
     for (let i = 0; i < 8; i++) {
       const res = await fetch(`${baseUrl}/api/events/${testEventId}/alerts`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rider_id: 1, type: 'SOS', message: 'Test Flood' })
+        body: JSON.stringify({
+          rider_id: sosRiderId,
+          token: sosToken,
+          session_version: db.getEventById.get(testEventId)?.rider_session_version ?? 1,
+          type: 'SOS',
+          message: 'Test Flood'
+        })
       });
       if (res.status === 429) {
         hitSosRateLimit = true;

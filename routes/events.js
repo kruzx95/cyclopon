@@ -261,7 +261,8 @@ router.put('/admin/settings/map', requireAdminAuth, (req, res) => {
     db.setSetting.run('map_clustering_enabled', enabled ? '1' : '0');
     res.json({ success: true, clustering_enabled: enabled });
   } catch (err) {
-    res.status(500).json({ error: 'Gagal menyimpan pengaturan peta: ' + err.message });
+    console.error('[Events] Gagal menyimpan pengaturan peta:', err.message);
+    res.status(500).json({ error: 'Gagal menyimpan pengaturan peta.' });
   }
 });
 
@@ -347,6 +348,10 @@ function invalidateEventPublicCaches(eventId) {
   eventRidersCache.delete(id);
   virtualCotCache.delete(id);
   eventSponsorsCache.delete(id);
+  try {
+    const { invalidateResultsCache } = require('./results');
+    if (typeof invalidateResultsCache === 'function') invalidateResultsCache(id);
+  } catch (e) {}
 }
 
 // GET /api/events/:id/riders — public rider list (no PIN)
@@ -450,6 +455,7 @@ router.post('/:id/virtual-cot/void/:riderId', requireAdminAuth, (req, res) => {
   if (!ok) return res.status(409).json({ error: 'Gagal membatalkan DNF' });
 
   virtualCotCache.delete(Number(event.id));
+  invalidateEventPublicCaches(event.id);
   res.json({ success: true, ledger: virtualCot.getDnfLedger(event.id) });
 });
 
@@ -467,6 +473,7 @@ router.post('/:id/virtual-cot/reset', requireAdminAuth, (req, res, next) => {
       mode: body.mode
     });
     virtualCotCache.delete(Number(event.id));
+    invalidateEventPublicCaches(event.id);
 
     res.json({
       success: true,
@@ -631,7 +638,8 @@ router.post('/admin/:id/gpx', requireAdminAuth, upload.single('gpx'), (req, res)
     res.json({ success: true, gpx_path: gpxUrl });
   } catch (err) {
     try { if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath); } catch (e) {}
-    res.status(500).json({ error: 'Gagal memproses file GPX: ' + err.message });
+    console.error('[Events] Gagal memproses file GPX:', err.message);
+    res.status(500).json({ error: 'Gagal memproses file GPX.' });
   }
 });
 

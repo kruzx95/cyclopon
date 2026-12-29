@@ -90,6 +90,7 @@ async function runBenchmark() {
     benchDeviceIds.push(devId);
   }
 
+  const benchRiderToken = db.getRiderById.get(riderId)?.token || '';
   const batchMs = Number(process.env.WS_BATCH_MS || 0);
   console.log(`\n[1/3] Benchmarking WebSocket Fan-out (${WS_CONCURRENCY} viewers, ${RIDERS_COUNT} riders, batch=${batchMs}ms)...`);
   const wsStartTime = performance.now();
@@ -190,7 +191,7 @@ async function runBenchmark() {
         // Telemetry batch POST
         res = await fetch(`http://127.0.0.1:${appPort}/api/events/${eventId}/history`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-rider-token': benchRiderToken },
           body: JSON.stringify({
             rider_id: riderId,
             latitude: -6.9175,

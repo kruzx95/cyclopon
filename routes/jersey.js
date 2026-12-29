@@ -389,7 +389,11 @@ publicRouter.post('/orders', submitRateLimiter, (req, res) => {
       });
     } catch (err) {
       cleanupFile(req.file);
-      return res.status(err.status || 500).json({ error: err.message || 'Gagal menyimpan pesanan jersey.' });
+      const status = err.status || 500;
+      if (status >= 500) console.error('[Jersey] Gagal menyimpan pesanan:', err.message);
+      return res.status(status).json({
+        error: status < 500 ? (err.message || 'Permintaan tidak valid.') : 'Gagal menyimpan pesanan jersey.'
+      });
     }
   });
 });

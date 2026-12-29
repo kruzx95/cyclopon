@@ -197,22 +197,24 @@ router.post('/events/:id/alerts', requireEventAccessForAlerts, (req, res) => {
     return res.status(400).json({ error: 'type alert wajib diisi' });
   }
 
-  if (!allowSosAlert(rider_id, req)) {
+  // A rider_id claim must be backed by that rider's session token; anonymous
+  // SOS (no rider_id) is still allowed but rate-limited per IP.
+  let validRiderId = null;
+  let existingRider = null;
+  if (rider_id != null && rider_id !== '') {
+    existingRider = authenticatedSosRider(req);
+    if (!existingRider) {
+      return res.status(401).json({ error: 'Sesi rider tidak valid. Silakan login kembali.' });
+    }
+    validRiderId = existingRider.id;
+  }
+
+  if (!allowSosAlert(validRiderId, req)) {
     return res.status(429).json({ error: 'Terlalu banyak panggilan darurat dalam waktu singkat. Harap tunggu 1 menit.' });
   }
 
   const type = normalizeAlertType(rawType);
   const message = normalizeAlertMessage(type, req.body.message);
-
-  // Verify rider_id exists for this event to prevent FOREIGN KEY violation
-  let validRiderId = null;
-  let existingRider = null;
-  if (rider_id) {
-    existingRider = db.getRiderById.get(Number(rider_id));
-    if (existingRider && existingRider.event_id === event_id) {
-      validRiderId = existingRider.id;
-    }
-  }
 
   // Fallback GPS position from rider's latest recorded location in position_history if not provided
   if ((latitude == null || longitude == null || (Number(latitude) === 0 && Number(longitude) === 0)) && validRiderId) {
@@ -260,7 +262,6 @@ router.post('/events/:id/alerts', requireEventAccessForAlerts, (req, res) => {
           ...publicAlert(created),
           rider_bib:   existingRider?.bib,
           rider_name:  existingRider?.name,
-          rider_phone: existingRider?.phone,
           rider_color: existingRider?.color
         };
         wsBroadcastFn(JSON.stringify({
@@ -272,7 +273,8 @@ router.post('/events/:id/alerts', requireEventAccessForAlerts, (req, res) => {
       }
     }
   } catch (err) {
-    res.status(500).json({ error: 'Gagal membuat alert: ' + err.message });
+    console.error('[Alerts] Gagal membuat alert:', err.message);
+    res.status(500).json({ error: 'Gagal membuat alert. Coba lagi beberapa saat.' });
   }
 });
 
@@ -308,7 +310,8 @@ router.get('/admin/alerts/active', requireAdminAuth, (req, res) => {
     const alerts = db.getAllActiveAlerts.all();
     res.json(alerts);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('[Alerts] Gagal mengambil alert aktif:', err.message);
+    res.status(500).json({ error: 'Gagal mengambil alert aktif.' });
   }
 });
 
@@ -320,7 +323,8 @@ router.get('/admin/alerts/history', requireAdminAuth, (req, res) => {
     const alerts = db.getRecentAlerts.all(limit);
     res.json(alerts);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('[Alerts] Gagal mengambil riwayat alert:', err.message);
+    res.status(500).json({ error: 'Gagal mengambil riwayat alert.' });
   }
 });
 

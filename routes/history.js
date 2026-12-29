@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db/database');
-const { requireAdminAuth, safeStringCompare } = require('../lib/admin-auth');
+const { requireAdminAuth, safeStringCompare, isAdminRequest } = require('../lib/admin-auth');
 const { requireEventAccess } = require('../lib/event-access');
 const { haversineKm } = require('../lib/telemetry-ingest');
 const virtualCot = require('../lib/virtual-cot');
@@ -176,7 +176,8 @@ router.get('/events/:id/positions/latest', requireEventAccessForHistory, (req, r
     latestPositionsCache.set(eventId, { timestamp: now, data: enriched || [] });
     res.json(enriched || []);
   } catch (err) {
-    res.status(500).json({ error: 'Gagal mengambil posisi terbaru: ' + err.message });
+    console.error('[History] Gagal mengambil posisi terbaru:', err.message);
+    res.status(500).json({ error: 'Gagal mengambil posisi terbaru.' });
   }
 });
 
@@ -198,7 +199,8 @@ router.get('/events/:id/history/meta', requireEventAccessForHistory, (req, res) 
     `).get(eventId);
     res.json(meta || { start_time: null, end_time: null, total_points: 0, rider_count: 0 });
   } catch (err) {
-    res.status(500).json({ error: 'Gagal mengambil metadata history: ' + err.message });
+    console.error('[History] Gagal mengambil metadata history:', err.message);
+    res.status(500).json({ error: 'Gagal mengambil metadata history.' });
   }
 });
 
@@ -241,7 +243,8 @@ router.get('/events/:id/history', requireEventAccessForHistory, (req, res) => {
     history = db.db.prepare(query).all(...params);
     res.json(history);
   } catch (err) {
-    res.status(500).json({ error: 'Gagal mengambil data history: ' + err.message });
+    console.error('[History] Gagal mengambil data history:', err.message);
+    res.status(500).json({ error: 'Gagal mengambil data history.' });
   }
 });
 
@@ -267,6 +270,11 @@ router.post('/events/:id/history', requireEventAccessForHistory, (req, res) => {
   }
 
   const headerRiderToken = req.headers && req.headers['x-rider-token'];
+  const isAdminWriter = isAdminRequest(req);
+  const hasValidRiderToken = (rider, rawToken) => {
+    if (!rawToken || !rider || !rider.token) return false;
+    return safeStringCompare(String(rawToken).trim(), String(rider.token).trim());
+  };
 
   // For single-position submissions, validate the rider immediately to return explicit errors
   if (isSingle) {
@@ -279,11 +287,18 @@ router.post('/events/:id/history', requireEventAccessForHistory, (req, res) => {
     if (!rider || rider.event_id !== eventId) {
       return res.status(400).json({ error: 'Rider tidak valid untuk event ini' });
     }
-    const token = headerRiderToken || singlePos.token;
-    if (token && rider.token && !safeStringCompare(String(token).trim(), String(rider.token).trim())) {
-      return res.status(401).json({ error: 'Token rider tidak valid' });
+    if (!isAdminWriter && !hasValidRiderToken(rider, headerRiderToken || singlePos.token)) {
+      return res.status(401).json({ error: 'Token rider tidak valid atau tidak disertakan' });
     }
   }
+
+  // Batch writes without any rider token are rejected up front instead of
+  // silently dropping every point.
+  if (!isSingle && !isAdminWriter && !headerRiderToken && positions.every(p => !p || !p.token)) {
+    return res.status(401).json({ error: 'Token rider tidak valid atau tidak disertakan' });
+  }
+
+  const MAX_FUTURE_SKEW_MS = 24 * 60 * 60 * 1000;
 
   try {
     const validPositions = [];
@@ -310,21 +325,32 @@ router.post('/events/:id/history', requireEventAccessForHistory, (req, res) => {
         // Rider must exist and belong to this event
         if (!rider || rider.event_id !== eventId) continue;
 
-        // If rider token was provided, verify it
+        // Non-admin writers must present the matching rider token.
         const token = headerRiderToken || pos.token;
-        if (token && rider.token && !safeStringCompare(String(token).trim(), String(rider.token).trim())) {
+        if (!isAdminWriter && !hasValidRiderToken(rider, token)) {
           continue;
         }
+
+        let recordedAt = new Date().toISOString();
+        if (pos.recorded_at) {
+          const parsedMs = new Date(pos.recorded_at).getTime();
+          if (!Number.isFinite(parsedMs) || parsedMs > Date.now() + MAX_FUTURE_SKEW_MS) continue;
+          recordedAt = new Date(parsedMs).toISOString();
+        }
+
+        const speed = Number(pos.speed || 0);
+        const distanceKm = Number(pos.distance_km || 0);
 
         db.recordPositionHistory.run({
           event_id: eventId,
           rider_id: riderId,
           latitude: lat,
           longitude: lon,
-          speed: Number(pos.speed || 0),
-          distance_km: Number(pos.distance_km || 0),
-          recorded_at: pos.recorded_at || new Date().toISOString()
+          speed: Number.isFinite(speed) ? Math.max(0, speed) : 0,
+          distance_km: Number.isFinite(distanceKm) ? Math.max(0, distanceKm) : 0,
+          recorded_at: recordedAt
         });
+        pos.recorded_at = recordedAt;
         count++;
         validPositions.push({ pos, rider });
       }
@@ -365,7 +391,8 @@ router.post('/events/:id/history', requireEventAccessForHistory, (req, res) => {
     invalidateLatestPositionsCache(eventId);
     res.status(201).json({ success: true, inserted });
   } catch (err) {
-    res.status(500).json({ error: 'Gagal menyimpan history: ' + err.message });
+    console.error('[History] Gagal menyimpan history:', err.message);
+    res.status(500).json({ error: 'Gagal menyimpan history.' });
   }
 });
 
@@ -380,7 +407,8 @@ router.delete('/events/:id/history', requireAdminAuth, (req, res) => {
     invalidateLatestPositionsCache(eventId);
     res.json({ success: true, message: `Berhasil menghapus ${info.changes} titik jejak GPS untuk event ini.` });
   } catch (err) {
-    res.status(500).json({ error: 'Gagal membersihkan history: ' + err.message });
+    console.error('[History] Gagal membersihkan history:', err.message);
+    res.status(500).json({ error: 'Gagal membersihkan history.' });
   }
 });
 

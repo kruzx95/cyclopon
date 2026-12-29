@@ -28,7 +28,7 @@ test('SOS response lifecycle and rider access', async () => {
     const send = (url, body, method = 'POST') => fetch(base + url, {
       method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     });
-    const alertBody = { rider_id: riderId, type: 'MEDICAL', client_request_id: 'test-request-123456' };
+    const alertBody = { rider_id: riderId, token, session_version: 1, type: 'MEDICAL', client_request_id: 'test-request-123456' };
     const created = await (await send(`/events/${eventId}/alerts`, alertBody)).json();
     const id = created.alert.id;
     assert.equal((await (await send(`/events/${eventId}/alerts`, alertBody)).json()).alert.id, id);
@@ -50,7 +50,12 @@ test('SOS response lifecycle and rider access', async () => {
 
     // Per-rider SOS limit (5/min): the rider already sent 2 alerts above.
     // The 6th alert is rejected, but another rider behind the same IP is not.
-    const alertFor = (rid) => send(`/events/${eventId}/alerts`, { rider_id: rid, type: 'MEDICAL' });
+    const alertFor = (rid) => send(`/events/${eventId}/alerts`, {
+      rider_id: rid,
+      token: db.getRiderById.get(rid).token,
+      session_version: 1,
+      type: 'MEDICAL'
+    });
     assert.equal((await alertFor(riderId)).status, 201);
     assert.equal((await alertFor(riderId)).status, 201);
     assert.equal((await alertFor(riderId)).status, 201);

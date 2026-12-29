@@ -109,7 +109,7 @@ router.get('/latest', (req, res) => {
     });
   } catch (err) {
     console.error('[Admin Reports] Error fetching latest report:', err);
-    res.status(500).json({ error: 'Gagal membaca laporan diagnostik: ' + err.message });
+    res.status(500).json({ error: 'Gagal membaca laporan diagnostik.' });
   }
 });
 
@@ -139,14 +139,20 @@ router.get('/', (req, res) => {
 });
 
 // POST /api/admin/reports/run — Trigger diagnostic trial from Admin Dashboard
+let diagnosticRunInFlight = false;
 router.post('/run', (req, res) => {
   const scriptPath = path.join(__dirname, '..', 'scripts', 'generate-test-report.js');
   if (!fs.existsSync(scriptPath)) {
     return res.status(500).json({ error: 'Script generator pengujian tidak ditemukan' });
   }
+  if (diagnosticRunInFlight) {
+    return res.status(409).json({ error: 'Uji diagnostik lain sedang berjalan. Tunggu hingga selesai.' });
+  }
 
+  diagnosticRunInFlight = true;
   // Execute trial runner asynchronously
   exec(`node "${scriptPath}"`, { cwd: path.join(__dirname, '..'), timeout: 35000 }, (error, stdout, stderr) => {
+    diagnosticRunInFlight = false;
     if (error && error.code !== 0) {
       console.error('[Admin Reports] Diagnostic run failed:', stderr || stdout);
       return res.status(500).json({

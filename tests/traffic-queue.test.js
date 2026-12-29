@@ -7,7 +7,8 @@ const {
   getQueueSize,
   stopQueue,
   startQueue,
-  pruneOldPageViews
+  pruneOldPageViews,
+  pruneOldPositions
 } = require('../lib/traffic-queue');
 
 test('In-Memory Traffic Analytics Batch Queue', async (t) => {
@@ -89,6 +90,30 @@ test('In-Memory Traffic Analytics Batch Queue', async (t) => {
 
     // Clean up test prune hash
     db.db.prepare("DELETE FROM page_views WHERE ip_hash = ?").run(PRUNE_HASH);
+  });
+
+  await t.test('pruneOldPositions is opt-in and only removes rows older than the threshold', () => {
+    const ev = db.createEvent.run({ name: 'Prune Positions Test', date: '2026-01-01' });
+    const eventId = Number(ev.lastInsertRowid);
+    const rider = db.createRider.run({ event_id: eventId, bib: 'PR-01', name: 'Prune Rider', pin: '1234' });
+    const riderId = Number(rider.lastInsertRowid);
+
+    db.db.prepare(
+      "INSERT INTO position_history (event_id, rider_id, latitude, longitude, distance_km, recorded_at) VALUES (?, ?, 0, 0, 1, datetime('now', '-5000 days'))"
+    ).run(eventId, riderId);
+    db.db.prepare(
+      "INSERT INTO position_history (event_id, rider_id, latitude, longitude, distance_km, recorded_at) VALUES (?, ?, 0, 0, 2, datetime('now', '-5 days'))"
+    ).run(eventId, riderId);
+
+    assert.equal(pruneOldPositions(0), 0, 'disabled when retentionDays <= 0');
+    const deleted = pruneOldPositions(4000);
+    assert.ok(deleted >= 1, 'old position row should be pruned');
+    const remaining = db.db.prepare('SELECT COUNT(*) AS c FROM position_history WHERE event_id = ?').get(eventId).c;
+    assert.equal(remaining, 1, 'recent position row must stay');
+
+    db.db.prepare('DELETE FROM position_history WHERE event_id = ?').run(eventId);
+    db.db.prepare('DELETE FROM riders WHERE event_id = ?').run(eventId);
+    db.db.prepare('DELETE FROM events WHERE id = ?').run(eventId);
   });
 
   await t.test('teardown', async () => {

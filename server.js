@@ -8,7 +8,7 @@ const crypto = require('crypto');
 const compression = require('compression');
 const db = require('./db/database');
 const { enqueuePageView } = require('./lib/traffic-queue');
-const { requireEventAccess, getClientIp } = require('./lib/event-access');
+const { requireEventAccess, getClientIp, hasEventAccess } = require('./lib/event-access');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -67,6 +67,17 @@ app.use('/gpx', requireEventAccess({
   etag: true,
   setHeaders: (res) => {
     res.setHeader('Cache-Control', 'no-cache');
+  }
+}));
+
+// Uploaded assets (sponsor logos, jersey photos) are untrusted files: sandbox
+// them so a direct visit to an uploaded SVG cannot execute scripts.
+app.use('/uploads', express.static(path.join(__dirname, 'public', 'uploads'), {
+  maxAge: 0,
+  etag: true,
+  setHeaders: (res) => {
+    res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; sandbox");
+    res.setHeader('X-Content-Type-Options', 'nosniff');
   }
 }));
 
@@ -208,7 +219,9 @@ app.use((req, res, next) => {
       const eventId = Number(watchMatch[1]);
       const bib = req.query.bib || req.query.rider || null;
       try {
-        const ogData = getOgData(eventId, bib);
+        const eventRow = db.getEventById.get(eventId);
+        const allowProtected = eventRow ? hasEventAccess(req, eventRow) : false;
+        const ogData = getOgData(eventId, bib, { allowProtected });
         if (ogData && ogData.event) {
           const meta = getOgMetadata(ogData, host, protocol);
           const html = injectOgMeta(getCachedIndexHtml(), meta);
@@ -241,8 +254,12 @@ app.use((err, req, res, _next) => {
   if (process.env.NODE_ENV !== 'test') {
     console.error(`[Server Error] ${req.method} ${req.path}:`, err.message || err);
   }
+  // Only expose messages for client errors (validation, not found, etc.).
+  // Unexpected 5xx details stay in the server log.
   res.status(status).json({
-    error: err.message || 'Terjadi kesalahan internal pada server'
+    error: status < 500
+      ? (err.message || 'Permintaan tidak valid')
+      : 'Terjadi kesalahan internal pada server'
   });
 });
 

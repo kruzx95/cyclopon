@@ -35,7 +35,10 @@ test('Telemetry History Logger & API', async (t) => {
     });
     const rider2Id = Number(rider2Result.lastInsertRowid);
 
-    t.context = { eventId, rider1Id, rider2Id };
+    const rider1Token = db.getRiderById.get(rider1Id).token;
+    const rider2Token = db.getRiderById.get(rider2Id).token;
+
+    t.context = { eventId, rider1Id, rider2Id, rider1Token, rider2Token };
 
     await new Promise((resolve) => {
       server = http.createServer(app);
@@ -48,11 +51,11 @@ test('Telemetry History Logger & API', async (t) => {
   });
 
   await t.test('POST /api/events/:id/history logs a single telemetry position', async () => {
-    const { eventId, rider1Id } = t.context;
+    const { eventId, rider1Id, rider1Token } = t.context;
 
     const res = await fetch(`${baseUrl}/api/events/${eventId}/history`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-rider-token': rider1Token },
       body: JSON.stringify({
         rider_id: rider1Id,
         latitude: -6.9175,
@@ -70,7 +73,7 @@ test('Telemetry History Logger & API', async (t) => {
   });
 
   await t.test('POST /api/events/:id/history logs batch telemetry positions', async () => {
-    const { eventId, rider1Id, rider2Id } = t.context;
+    const { eventId, rider1Id, rider2Id, rider1Token, rider2Token } = t.context;
 
     const res = await fetch(`${baseUrl}/api/events/${eventId}/history`, {
       method: 'POST',
@@ -79,6 +82,7 @@ test('Telemetry History Logger & API', async (t) => {
         positions: [
           {
             rider_id: rider1Id,
+            token: rider1Token,
             latitude: -6.9200,
             longitude: 107.6250,
             speed: 31.0,
@@ -87,6 +91,7 @@ test('Telemetry History Logger & API', async (t) => {
           },
           {
             rider_id: rider2Id,
+            token: rider2Token,
             latitude: -6.9180,
             longitude: 107.6210,
             speed: 26.2,
@@ -159,7 +164,7 @@ test('Telemetry History Logger & API', async (t) => {
   });
 
   await t.test('POST /api/events/:id/history handles PWA offline queue batch flush', async () => {
-    const { eventId, rider1Id } = t.context;
+    const { eventId, rider1Id, rider1Token } = t.context;
 
     // Simulate 5 queued points buffered while rider was in a dead-zone mountain pass
     const offlineBatch = [
@@ -172,7 +177,7 @@ test('Telemetry History Logger & API', async (t) => {
 
     const res = await fetch(`${baseUrl}/api/events/${eventId}/history`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-rider-token': rider1Token },
       body: JSON.stringify({ positions: offlineBatch })
     });
 
@@ -208,7 +213,7 @@ test('Telemetry History Logger & API', async (t) => {
   });
 
   await t.test('POST /api/events/:id/history skips invalid/NaN GPS coordinates safely', async () => {
-    const { eventId, rider1Id } = t.context;
+    const { eventId, rider1Id, rider1Token } = t.context;
     const mixedBatch = [
       { rider_id: rider1Id, latitude: -6.935, longitude: 107.640, speed: 25 },
       { rider_id: rider1Id, latitude: 999.0, longitude: 107.640, speed: 25 }, // Invalid lat (> 90)
@@ -217,7 +222,7 @@ test('Telemetry History Logger & API', async (t) => {
 
     const res = await fetch(`${baseUrl}/api/events/${eventId}/history`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-rider-token': rider1Token },
       body: JSON.stringify({ positions: mixedBatch })
     });
 
@@ -250,6 +255,38 @@ test('Telemetry History Logger & API', async (t) => {
     assert.ok(data.error.includes('Token'));
   });
 
+  await t.test('POST /api/events/:id/history rejects telemetry without a rider token', async () => {
+    const { eventId, rider1Id } = t.context;
+    const singleRes = await fetch(`${baseUrl}/api/events/${eventId}/history`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rider_id: rider1Id, latitude: -6.9, longitude: 107.6, speed: 20 })
+    });
+    assert.equal(singleRes.status, 401);
+
+    const batchRes = await fetch(`${baseUrl}/api/events/${eventId}/history`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ positions: [{ rider_id: rider1Id, latitude: -6.9, longitude: 107.6, speed: 20 }] })
+    });
+    assert.equal(batchRes.status, 401);
+  });
+
+  await t.test('POST /api/events/:id/history refuses implausibly future timestamps', async () => {
+    const { eventId, rider1Id, rider1Token } = t.context;
+    const futureIso = new Date(Date.now() + 48 * 3600 * 1000).toISOString();
+    const res = await fetch(`${baseUrl}/api/events/${eventId}/history`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-rider-token': rider1Token },
+      body: JSON.stringify({
+        positions: [{ rider_id: rider1Id, latitude: -6.9, longitude: 107.6, speed: 20, recorded_at: futureIso }]
+      })
+    });
+    assert.equal(res.status, 201);
+    const data = await res.json();
+    assert.equal(data.inserted, 0);
+  });
+
   await t.test('GET /api/events/:id/positions/latest requires passing Start and reaching Finish line', async () => {
     const fs = require('node:fs');
     const path = require('node:path');
@@ -262,10 +299,11 @@ test('Telemetry History Logger & API', async (t) => {
     fs.writeFileSync(gpxFile, gpxXml, 'utf8');
 
     try {
+      const { rider1Token } = t.context;
       // 1. Reaches Finish (-6.9195) WITHOUT passing Start (-6.9000) -> NOT finished
       await fetch(`${baseUrl}/api/events/${eventId}/history`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-rider-token': rider1Token },
         body: JSON.stringify({
           rider_id: rider1Id,
           latitude: -6.9195,
@@ -286,7 +324,7 @@ test('Telemetry History Logger & API', async (t) => {
       // 2. Passes Start (-6.9000) then still ~1.1 km away from Finish (-6.9100) -> NOT finished
       await fetch(`${baseUrl}/api/events/${eventId}/history`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-rider-token': rider1Token },
         body: JSON.stringify({
           positions: [
             {
@@ -318,7 +356,7 @@ test('Telemetry History Logger & API', async (t) => {
       // 3. Reaches within 250m of finish endpoint (-6.9195, 107.6000) after Start -> finished
       await fetch(`${baseUrl}/api/events/${eventId}/history`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-rider-token': rider1Token },
         body: JSON.stringify({
           rider_id: rider1Id,
           latitude: -6.9195,
@@ -340,7 +378,7 @@ test('Telemetry History Logger & API', async (t) => {
       // 4. Rider rides > 4 km away from finish heading home -> MUST stay finished with original finish_time
       await fetch(`${baseUrl}/api/events/${eventId}/history`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-rider-token': rider1Token },
         body: JSON.stringify({
           rider_id: rider1Id,
           latitude: -6.9600,

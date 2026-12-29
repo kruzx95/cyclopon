@@ -571,7 +571,11 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
       });
     } catch (err) {
       cleanupUploadedFile(req.file);
-      return res.status(err.status || 500).json({ error: err.message || 'Gagal menyimpan pendaftaran.' });
+      const status = err.status || 500;
+      if (status >= 500) console.error('[ALA Ultra] Gagal menyimpan pendaftaran:', err.message);
+      return res.status(status).json({
+        error: status < 500 ? (err.message || 'Permintaan tidak valid.') : 'Gagal menyimpan pendaftaran.'
+      });
     }
   });
 });

@@ -62,7 +62,13 @@ test('Scale optimizations: API micro-cache invalidation & WS batch coalescing', 
     const createRes = await fetch(`http://127.0.0.1:${port}/api/events/${eventId}/alerts`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ rider_id: riderId, type: 'MEDICAL', message: 'Uji SOS instan' })
+      body: JSON.stringify({
+        rider_id: riderId,
+        token: db.getRiderById.get(riderId).token,
+        session_version: db.getEventById.get(eventId)?.rider_session_version ?? 1,
+        type: 'MEDICAL',
+        message: 'Uji SOS instan'
+      })
     });
     assert.equal(createRes.status, 201);
     const created = (await createRes.json()).alert;

@@ -145,6 +145,7 @@ async function runDiagnosticTrial() {
     color: '#00E5FF'
   });
   const trialRider1Id = Number(rider1Res.lastInsertRowid);
+  const trialRider1Token = db.getRiderById.get(trialRider1Id).token;
   // The WS proxy only forwards devices that are mapped to the event being
   // watched (unmapped devices would leak across events), so the diagnostic
   // fan-out must use a device owned by this trial event.
@@ -159,6 +160,7 @@ async function runDiagnosticTrial() {
     color: '#FFB300'
   });
   const trialRider2Id = Number(rider2Res.lastInsertRowid);
+  const trialRider2Token = db.getRiderById.get(trialRider2Id).token;
 
   const cp1Res = db.createCheckpoint.run({
     event_id: trialEventId,
@@ -193,6 +195,7 @@ async function runDiagnosticTrial() {
     const isRider1 = i % 2 === 0;
     positionsPayload.push({
       rider_id: isRider1 ? trialRider1Id : trialRider2Id,
+      token: isRider1 ? trialRider1Token : trialRider2Token,
       latitude: -6.9175 + (i * 0.001),
       longitude: 107.6191 + (i * 0.001),
       speed: 24.5 + (i % 10),
@@ -392,6 +395,8 @@ async function runDiagnosticTrial() {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       rider_id: trialRider1Id,
+      token: trialRider1Token,
+      session_version: 1,
       type: 'SOS',
       latitude: -6.9175,
       longitude: 107.6191,

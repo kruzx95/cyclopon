@@ -147,6 +147,22 @@ describe('Social Media Infograph & Open Graph Engine', () => {
     assert.equal(homeMeta.pageUrl, 'https://cyclopon.my.id/');
   });
 
+  test('getOgData hides rider details for PIN-protected events unless access is verified', () => {
+    db.updateEventAccessPin.run('4321', testEventId);
+    try {
+      const locked = getOgData(testEventId, testRiderBib);
+      assert.equal(locked.rider, null);
+      assert.equal(locked.latestPos, null);
+      assert.equal(locked.totalRiders, 1);
+
+      const allowed = getOgData(testEventId, testRiderBib, { allowProtected: true });
+      assert.ok(allowed.rider);
+      assert.equal(allowed.rider.bib, testRiderBib);
+    } finally {
+      db.updateEventAccessPin.run(null, testEventId);
+    }
+  });
+
   test('OG PNG HTTP endpoint caches rendered buffer across repeated requests', async () => {
     let server;
     let baseUrl;

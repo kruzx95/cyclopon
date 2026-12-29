@@ -10,6 +10,35 @@ const VALID_MANUAL_STATUSES = new Set(['IN_PROGRESS', 'FINISHER', 'OVER_COT', 'D
 
 const requireEventAccessForResults = requireEventAccess();
 
+// Results aggregate the full position history per event. Spectator pages poll
+// this endpoint, so reuse the last snapshot briefly instead of recomputing it
+// on every request. Admin mutations invalidate immediately.
+const RESULTS_CACHE_TTL_MS = 2000;
+const resultsCache = new Map(); // eventId -> { at, data }
+
+function getCachedEventResults(eventId) {
+  const id = Number(eventId);
+  const now = Date.now();
+  const cached = resultsCache.get(id);
+  if (cached && now - cached.at < RESULTS_CACHE_TTL_MS) {
+    return cached.data;
+  }
+  const data = calculateEventResults(id);
+  if (data) {
+    if (resultsCache.size >= 200) {
+      const oldestKey = resultsCache.keys().next().value;
+      if (oldestKey !== undefined) resultsCache.delete(oldestKey);
+    }
+    resultsCache.set(id, { at: now, data });
+  }
+  return data;
+}
+
+function invalidateResultsCache(eventId) {
+  if (eventId != null) resultsCache.delete(Number(eventId));
+  else resultsCache.clear();
+}
+
 const getHistoryStatsByEventStmt = db.db.prepare(`
   SELECT
     rider_id,
@@ -483,7 +512,7 @@ function calculateEventResults(eventId) {
 // ── GET /api/events/admin/:id/results ── (Admin access, bypasses public event PIN)
 router.get('/events/admin/:id/results', requireAdminAuth, (req, res) => {
   const eventId = Number(req.params.id);
-  const data = calculateEventResults(eventId);
+  const data = getCachedEventResults(eventId);
   if (!data) {
     return res.status(404).json({ error: 'Event tidak ditemukan' });
   }
@@ -519,6 +548,7 @@ router.put('/events/admin/:id/riders/:riderId/status', requireAdminAuth, (req, r
   const nextUpdatedAt = isAutoReset ? null : new Date().toISOString();
 
   db.updateRiderManualStatus.run(nextStatus, cleanNote, nextUpdatedAt, riderId, eventId);
+  invalidateResultsCache(eventId);
 
   const data = calculateEventResults(eventId);
   res.json({
@@ -534,7 +564,7 @@ router.put('/events/admin/:id/riders/:riderId/status', requireAdminAuth, (req, r
 // ── GET /api/events/:id/results ──
 router.get('/events/:id/results', requireEventAccessForResults, (req, res) => {
   const eventId = Number(req.params.id);
-  const data = calculateEventResults(eventId);
+  const data = getCachedEventResults(eventId);
 
   if (!data) {
     return res.status(404).json({ error: 'Event tidak ditemukan' });
@@ -664,7 +694,7 @@ router.get('/events/admin/:id/export/xlsx', requireAdminAuth, (req, res) => {
 // ── GET /api/events/:id/export/csv ──
 router.get('/events/:id/export/csv', requireEventAccessForResults, (req, res) => {
   const eventId = Number(req.params.id);
-  const data = calculateEventResults(eventId);
+  const data = getCachedEventResults(eventId);
 
   if (!data) {
     return res.status(404).send('Event tidak ditemukan');
@@ -696,3 +726,4 @@ router.get('/events/:id/export/csv', requireEventAccessForResults, (req, res) =>
 });
 
 module.exports = router;
+module.exports.invalidateResultsCache = invalidateResultsCache;

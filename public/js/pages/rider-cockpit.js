@@ -1411,6 +1411,8 @@ async function renderRiderCockpit() {
     }
     const payload = {
       rider_id: rider.id,
+      token: rider.token,
+      session_version: event.rider_session_version ?? 1,
       client_request_id: requestId,
       type: selectedSosType,
       lat: currentLat,

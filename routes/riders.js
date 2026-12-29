@@ -10,8 +10,9 @@ const { determineColorForRole } = require('../lib/constants');
 router.use(requireAdminAuth);
 
 function resolvePin(pin, phone) {
-  if (pin && String(pin).trim().length >= 4) {
-    return String(pin).trim();
+  const explicit = pin != null ? String(pin).trim() : '';
+  if (/^\d{4,6}$/.test(explicit)) {
+    return explicit;
   }
   if (phone) {
     const digits = String(phone).replace(/\D/g, '');
@@ -55,14 +56,17 @@ router.post('/', (req, res) => {
     ? String(role).toLowerCase()
     : 'rider';
 
+  if (pin != null && String(pin).trim() !== '' && !/^\d{4,6}$/.test(String(pin).trim())) {
+    return res.status(400).json({ error: 'PIN harus 4-6 digit angka' });
+  }
   const finalPin = resolvePin(pin, phone);
-  if (finalPin.length < 4 || finalPin.length > 6) {
+  if (!/^\d{4,6}$/.test(finalPin)) {
     return res.status(400).json({ error: 'PIN harus 4-6 digit angka' });
   }
 
   const existing = db.getRidersByEvent.all(Number(event_id));
   const color = determineColorForRole(cleanRole, existing.length);
-  const token = crypto.randomBytes(6).toString('hex');
+  const token = crypto.randomBytes(16).toString('hex');
 
   try {
     const result = db.createRider.run({
@@ -83,7 +87,8 @@ router.post('/', (req, res) => {
     if (err.message.includes('UNIQUE')) {
       return res.status(409).json({ error: `Nomor BIB ${cleanBib} sudah terdaftar di event ini` });
     }
-    res.status(500).json({ error: err.message });
+    console.error('[Riders] Gagal menambah rider:', err.message);
+    res.status(500).json({ error: 'Gagal menambah rider.' });
   }
 });
 
@@ -173,9 +178,14 @@ router.post('/events/:id/import', (req, res) => {
         : 'rider';
       const cleanName = String(item.name || `Rider ${cleanBib}`).trim();
       const cleanPhone = item.phone ? String(item.phone).trim() : null;
-      const finalPin = resolvePin(item.pin, cleanPhone);
+      const rawPin = item.pin != null ? String(item.pin).trim() : '';
+      if (rawPin && !/^\d{4,6}$/.test(rawPin)) {
+        skipped.push({ bib: cleanBib, reason: 'PIN harus 4-6 digit angka' });
+        continue;
+      }
+      const finalPin = resolvePin(rawPin, cleanPhone);
       const color = determineColorForRole(cleanRole, nextIdx++);
-      const token = crypto.randomBytes(6).toString('hex');
+      const token = crypto.randomBytes(16).toString('hex');
 
       try {
         const res = db.createRider.run({

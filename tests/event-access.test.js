@@ -173,6 +173,8 @@ test('Event Access PIN — locked events for trial riders', async (t) => {
 
     const alertPayload = {
       rider_id: riderId,
+      token: db.getRiderById.get(riderId).token,
+      session_version: db.getEventById.get(eventId)?.rider_session_version ?? 1,
       type: 'MEDICAL',
       latitude: -6.9,
       longitude: 107.6,
@@ -196,6 +198,7 @@ test('Event Access PIN — locked events for trial riders', async (t) => {
     const historyPayload = {
       positions: [{
         rider_id: riderId,
+        token: db.getRiderById.get(riderId).token,
         latitude: -6.9,
         longitude: 107.6,
         speed: 20,

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cyclopon-v277';
+const CACHE_NAME = 'cyclopon-v278';
 
 // Core shell assets to cache on install
 const SHELL_ASSETS = [
@@ -45,6 +45,7 @@ const SHELL_ASSETS = [
   '/js/pages/rider-setup.js',
   '/js/pages/rider-cockpit.js',
   '/js/pages/cp-checkin.js',
+  '/js/lib/live-map-helpers.js',
   '/js/pages/live-map.js',
   '/js/pages/event-results.js',
   '/js/pages/event-activity.js',

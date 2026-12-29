@@ -179,7 +179,7 @@ router.get('/ga4', async (req, res) => {
     res.json({
       success: true,
       configured: true,
-      error: err.message || 'Gagal mengambil data dari Google Analytics 4'
+      error: 'Gagal mengambil data dari Google Analytics 4'
     });
   }
 });

@@ -1,5 +1,42 @@
 const express = require('express');
 const router = express.Router();
+const db = require('../db/database');
+const { hasEventAccess, getClientIp } = require('../lib/event-access');
+
+// Public OG image rendering is CPU-heavy: cap requests per IP and clean up stale buckets.
+const OG_RATE_WINDOW_MS = 60 * 1000;
+const OG_RATE_MAX = 120;
+const OG_RATE_MAX_KEYS = 5000;
+const ogRateBuckets = new Map();
+const ogRateCleanupTimer = setInterval(() => {
+  const now = Date.now();
+  for (const [ip, bucket] of ogRateBuckets.entries()) {
+    if (now > bucket.resetAt) ogRateBuckets.delete(ip);
+  }
+}, 60 * 1000);
+if (typeof ogRateCleanupTimer.unref === 'function') ogRateCleanupTimer.unref();
+
+function ogRateLimiter(req, res, next) {
+  const ip = getClientIp(req);
+  const now = Date.now();
+  let bucket = ogRateBuckets.get(ip);
+  if (!bucket || now > bucket.resetAt) {
+    if (ogRateBuckets.size >= OG_RATE_MAX_KEYS) {
+      const oldestKey = ogRateBuckets.keys().next().value;
+      if (oldestKey !== undefined) ogRateBuckets.delete(oldestKey);
+    }
+    ogRateBuckets.set(ip, { count: 1, resetAt: now + OG_RATE_WINDOW_MS });
+    return next();
+  }
+  bucket.count++;
+  if (bucket.count > OG_RATE_MAX) {
+    res.set('Retry-After', String(Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))));
+    return res.status(429).type('text/plain').send('Too many Open Graph requests');
+  }
+  return next();
+}
+
+router.use(ogRateLimiter);
 const {
   getOgData,
   generateOgSvg,
@@ -292,8 +329,12 @@ function handleOgImageRequest(req, res, forceFormat = null) {
     }
   }
 
+  const eventRow = db.getEventById.get(Number(eventId));
+  if (!eventRow) return res.status(404).send('Event not found');
+  const allowProtected = hasEventAccess(req, eventRow);
+
   const normalizedBib = bib ? String(bib).trim().toLowerCase() : '';
-  const cacheKey = `event:${Number(eventId)}:${normalizedBib}:${format}`;
+  const cacheKey = `event:${Number(eventId)}:${normalizedBib}:${format}:${allowProtected ? 'full' : 'locked'}`;
   const cached = getCachedOgOutput(cacheKey, EVENT_OG_CACHE_TTL_MS);
   if (cached) {
     res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
@@ -301,7 +342,7 @@ function handleOgImageRequest(req, res, forceFormat = null) {
     return res.send(cached);
   }
 
-  const data = getOgData(eventId, bib);
+  const data = getOgData(eventId, bib, { allowProtected });
   if (!data || !data.event) {
     return res.status(404).send('Event not found');
   }
@@ -360,7 +401,9 @@ router.get('/preview/:id', (req, res) => {
 
   let data = null;
   try {
-    data = getOgData(eventId, bib || null);
+    const eventRow = db.getEventById.get(Number(eventId));
+    const allowProtected = eventRow ? hasEventAccess(req, eventRow) : false;
+    data = getOgData(eventId, bib || null, { allowProtected });
   } catch (e) {}
   if (!data || !data.event) return res.status(404).send('Event not found');
 

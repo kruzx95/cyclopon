@@ -27,7 +27,8 @@ test('Alerts API & Database', async (t) => {
     });
     const riderId = Number(riderResult.lastInsertRowid);
 
-    t.context = { eventId, riderId };
+    const riderToken = db.getRiderById.get(riderId).token;
+    t.context = { eventId, riderId, riderToken };
 
     // Start HTTP server on dynamic port
     await new Promise((resolve) => {
@@ -40,14 +41,26 @@ test('Alerts API & Database', async (t) => {
     });
   });
 
-  await t.test('POST /api/events/:id/alerts creates a new SOS alert', async () => {
+  await t.test('POST /api/events/:id/alerts rejects spoofed rider_id without a valid rider token', async () => {
     const { eventId, riderId } = t.context;
+    const res = await fetch(`${baseUrl}/api/events/${eventId}/alerts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rider_id: riderId, type: 'CRASH' })
+    });
+    assert.equal(res.status, 401);
+  });
+
+  await t.test('POST /api/events/:id/alerts creates a new SOS alert', async () => {
+    const { eventId, riderId, riderToken } = t.context;
 
     const res = await fetch(`${baseUrl}/api/events/${eventId}/alerts`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         rider_id: riderId,
+        token: riderToken,
+        session_version: db.getEventById.get(eventId)?.rider_session_version ?? 1,
         type: 'CRASH',
         latitude: -6.9147,
         longitude: 107.6098,
@@ -96,7 +109,7 @@ test('Alerts API & Database', async (t) => {
   });
 
   await t.test('POST /api/events/:id/alerts falls back to latest GPS coordinates from position_history when coordinates not provided', async () => {
-    const { eventId, riderId } = t.context;
+    const { eventId, riderId, riderToken } = t.context;
 
     // Seed position_history for the rider
     db.recordPositionHistory.run({
@@ -114,6 +127,8 @@ test('Alerts API & Database', async (t) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         rider_id: riderId,
+        token: riderToken,
+        session_version: db.getEventById.get(eventId)?.rider_session_version ?? 1,
         type: 'MEDICAL',
         latitude: null,
         longitude: null,
@@ -129,13 +144,15 @@ test('Alerts API & Database', async (t) => {
   });
 
   await t.test('POST /api/events/:id/alerts fills a descriptive default message when the rider leaves a note empty', async () => {
-    const { eventId, riderId } = t.context;
+    const { eventId, riderId, riderToken } = t.context;
 
     const res = await fetch(`${baseUrl}/api/events/${eventId}/alerts`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         rider_id: riderId,
+        token: riderToken,
+        session_version: db.getEventById.get(eventId)?.rider_session_version ?? 1,
         type: 'crash',
         latitude: -7.25,
         longitude: 112.76,
@@ -150,13 +167,15 @@ test('Alerts API & Database', async (t) => {
   });
 
   await t.test('POST /api/events/:id/alerts replaces legacy generic messages with a condition description', async () => {
-    const { eventId, riderId } = t.context;
+    const { eventId, riderId, riderToken } = t.context;
 
     const res = await fetch(`${baseUrl}/api/events/${eventId}/alerts`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         rider_id: riderId,
+        token: riderToken,
+        session_version: db.getEventById.get(eventId)?.rider_session_version ?? 1,
         type: 'MEDICAL',
         message: 'Sinyal SOS dari Cockpit Rider #999'
       })

@@ -330,6 +330,7 @@ db.exec(`
 // ── Migrations for riders table (phone, token, role) ──
 try { db.exec("ALTER TABLE riders ADD COLUMN phone TEXT;"); } catch (e) {}
 try { db.exec("ALTER TABLE riders ADD COLUMN token TEXT;"); } catch (e) {}
+try { db.exec("CREATE INDEX IF NOT EXISTS idx_riders_token ON riders(token);"); } catch (e) {}
 try { db.exec("ALTER TABLE riders ADD COLUMN role TEXT DEFAULT 'rider';"); } catch (e) {}
 try { db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_riders_token ON riders(token);"); } catch (e) {}
 
@@ -432,7 +433,7 @@ try {
   if (missingTokens.length > 0) {
     const setToken = db.prepare("UPDATE riders SET token = ? WHERE id = ?");
     const updateTx = db.transaction((rows) => {
-      for (const r of rows) setToken.run(crypto.randomBytes(6).toString('hex'), r.id);
+      for (const r of rows) setToken.run(crypto.randomBytes(16).toString('hex'), r.id);
     });
     updateTx(missingTokens);
   }
@@ -484,7 +485,7 @@ module.exports = {
         name:              String(data.name).trim(),
         pin:               String(data.pin || '1234').trim(),
         phone:             data.phone ? String(data.phone).trim() : null,
-        token:             data.token ? String(data.token).trim() : crypto.randomBytes(6).toString('hex'),
+        token:             data.token ? String(data.token).trim() : crypto.randomBytes(16).toString('hex'),
         role:              data.role ? String(data.role).trim().toLowerCase() : 'rider',
         traccar_device_id: data.traccar_device_id ? Number(data.traccar_device_id) : null,
         color:             data.color || '#00E5FF'

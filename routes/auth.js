@@ -237,14 +237,14 @@ router.post('/rider/register', registerRateLimiter, (req, res) => {
     ? String(role).toLowerCase()
     : 'rider';
 
-  let finalPin = pin ? String(pin).trim() : '';
-  if (!finalPin || finalPin.length < 4) {
-    if (phone) {
-      const digits = String(phone).replace(/\D/g, '');
-      finalPin = digits.slice(-4) || '1234';
-    } else {
-      finalPin = '1234';
-    }
+  const rawPin = pin != null ? String(pin).trim() : '';
+  if (rawPin && !/^\d{4,6}$/.test(rawPin)) {
+    return res.status(400).json({ error: 'PIN harus 4-6 digit angka' });
+  }
+  let finalPin = rawPin;
+  if (!finalPin) {
+    const digits = phone ? String(phone).replace(/\D/g, '') : '';
+    finalPin = digits.length >= 4 ? digits.slice(-4) : '1234';
   }
 
   try {
@@ -282,7 +282,8 @@ router.post('/rider/register', registerRateLimiter, (req, res) => {
     if (err.message.includes('UNIQUE')) {
       return res.status(409).json({ error: `Nomor BIB ${cleanBib} sudah terdaftar di event ini` });
     }
-    res.status(500).json({ error: err.message });
+    console.error('[Auth] Gagal mendaftarkan rider:', err.message);
+    res.status(500).json({ error: 'Gagal mendaftarkan rider. Coba lagi beberapa saat.' });
   }
 });
 
@@ -364,12 +365,18 @@ router.post('/admin/login', async (req, res) => {
     ? configuredAdminPass
     : (configuredAdminPass || process.env.TRACCAR_PASS || 'admin');
 
-  // Cegah penggunaan password default 'admin' saat mode production aktif di VPS
-  if (isProduction && password === 'admin') {
+  // Tolak password default/placeholder dari .env.example atau yang mudah ditebak di production.
+  const weakProductionPasswords = new Set([
+    'admin',
+    'changeme',
+    'password',
+    'ganti_dengan_password_admin_yang_sangat_kuat'
+  ]);
+  if (isProduction && (weakProductionPasswords.has(password) || weakProductionPasswords.has(adminPass))) {
     recordFailedAdminAttempt('Default password rejected in production');
-    console.error('[SECURITY ALERT] Login admin ditolak: Penggunaan password default "admin" dilarang pada mode production!');
+    console.error('[SECURITY ALERT] Login admin ditolak: ADMIN_PASSWORD default/placeholder dilarang pada mode production!');
     return res.status(403).json({
-      error: 'Akses ditolak: Password default ("admin") dinonaktifkan di VPS/Production. Silakan perbarui ADMIN_PASSWORD di .env.'
+      error: 'Akses ditolak: Password default/placeholder dinonaktifkan di VPS/Production. Silakan perbarui ADMIN_PASSWORD di .env.'
     });
   }
 
@@ -379,11 +386,11 @@ router.post('/admin/login', async (req, res) => {
     : (safeStringCompare(email, adminUser) || email === 'admin' || email === 'admin@example.com' || email === 'admin@cyclopon.local');
 
   if (isUserMatch) {
-    if (isProduction && (!adminPass || adminPass === 'admin')) {
+    if (isProduction && (!adminPass || weakProductionPasswords.has(adminPass))) {
       recordFailedAdminAttempt('ADMIN_PASSWORD missing or default in production');
-      console.error('[SECURITY ALERT] Login admin ditolak: Penggunaan password default "admin" dilarang pada mode production!');
+      console.error('[SECURITY ALERT] Login admin ditolak: ADMIN_PASSWORD default/placeholder dilarang pada mode production!');
       return res.status(403).json({
-        error: 'Akses ditolak: Password default ("admin") dinonaktifkan di VPS/Production. Silakan perbarui ADMIN_PASSWORD di .env.'
+        error: 'Akses ditolak: Password default/placeholder dinonaktifkan di VPS/Production. Silakan perbarui ADMIN_PASSWORD di .env.'
       });
     }
     if (safeStringCompare(password, adminPass)) {

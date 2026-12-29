@@ -24,7 +24,7 @@ router.get('/status', (req, res) => {
     res.json({ success: true, ...status });
   } catch (err) {
     console.error('[Admin Backups] Status error:', err);
-    res.status(500).json({ error: 'Gagal membaca status backup: ' + err.message });
+    res.status(500).json({ error: 'Gagal membaca status backup.' });
   }
 });
 
@@ -50,7 +50,9 @@ router.post('/run', async (req, res) => {
   } catch (err) {
     const statusCode = err.statusCode || 500;
     console.error('[Admin Backups] Run error:', err);
-    res.status(statusCode).json({ error: err.message || 'Gagal membuat backup.' });
+    res.status(statusCode).json({
+      error: statusCode < 500 ? (err.message || 'Permintaan tidak valid.') : 'Gagal membuat backup.'
+    });
   }
 });
 
