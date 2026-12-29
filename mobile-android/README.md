@@ -27,6 +27,40 @@ $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"
 Hasil `.apk` berada di:
 `mobile-android/app/build/outputs/apk/debug/cyclopon-rider.apk`
 
+## Cara Build Release (APK Komunitas)
+
+Release memakai applicationId `id.my.cyclopon.rider` (debug memakai `.beta`), jadi versi release terpasang sebagai aplikasi terpisah dari debug.
+
+1. Naikkan `versionCode` dan `versionName` di `mobile-android/app/build.gradle.kts` bila perlu.
+2. Buat keystore sekali saja (simpan `.jks` dan password-nya dengan aman):
+
+```powershell
+keytool -genkeypair -v `
+  -keystore mobile-android/cyclopon-rider-release.jks `
+  -alias cyclopon-rider `
+  -keyalg RSA -keysize 2048 -validity 10000
+```
+
+3. Salin `mobile-android/keystore.properties.example` menjadi `mobile-android/keystore.properties`, lalu isi password-nya. File ini dan `.jks` sudah di-ignore Git.
+4. Build:
+
+```powershell
+cd mobile-android
+& "$env:USERPROFILE\.gradle\wrapper\dists\gradle-9.1.0-all\7wzd0jkjit61aq2p43wpjgij9\gradle-9.1.0\bin\gradle.bat" assembleRelease --no-daemon
+```
+
+Hasil mengikuti `versionName`, misalnya untuk `1.0.0`:
+`mobile-android/app/build/outputs/apk/release/cyclopon-rider-1.0.0.apk`
+
+5. Opsional verifikasi tanda tangan:
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.1.0\apksigner.bat" verify --verbose `
+  mobile-android/app/build/outputs/apk/release/cyclopon-rider-1.0.0.apk
+```
+
+Update release berikutnya wajib memakai keystore yang sama agar bisa menimpa instalasi lama. Pastikan juga web `cyclopon.my.id` sudah memuat perubahan terbaru sebelum APK dibagikan.
+
 ## Cara Uji Coba di HP Teman
 1. Kirim `cyclopon-rider.apk` ke teman (misal via WhatsApp / Google Drive).
 2. Install di Android (izinkan *Install from unknown sources* bila diminta).

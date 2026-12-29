@@ -10,6 +10,12 @@ val keystorePropertiesFile = rootProject.file("keystore.properties")
 if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
+if (!keystorePropertiesFile.exists() &&
+    gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }) {
+    throw org.gradle.api.GradleException(
+        "keystore.properties tidak ditemukan. Salin keystore.properties.example menjadi keystore.properties dan isi password keystore sebelum build release."
+    )
+}
 
 android {
     namespace = "id.my.cyclopon.rider"
@@ -20,8 +26,8 @@ android {
         applicationId = "id.my.cyclopon.rider"
         minSdk = 24
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.2.1-beta"
+        versionCode = 4
+        versionName = "1.0.0"
     }
 
     signingConfigs {
@@ -57,11 +63,12 @@ android {
 
     applicationVariants.all {
         val buildTypeName = buildType.name
+        val variantVersionName = versionName
         outputs.all {
             val apkName = if (buildTypeName == "debug") {
                 "cyclopon-rider.apk"
             } else {
-                "cyclopon-rider-$buildTypeName.apk"
+                "cyclopon-rider-$variantVersionName.apk"
             }
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName = apkName
         }
