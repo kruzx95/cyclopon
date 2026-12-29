@@ -184,7 +184,7 @@ async function renderAdminSos() {
       }).catch(() => { if (responseAlertId === requestedId) history.textContent = 'Percakapan gagal dimuat.'; });
   }
   const conversationTimer = setInterval(() => {
-    if (responseDialog.open && responseAlertId != null) loadResponseConversation(responseAlertId);
+    if (!document.hidden && responseDialog.open && responseAlertId != null) loadResponseConversation(responseAlertId);
   }, 5000);
   responseForm.addEventListener('submit', async e => {
     e.preventDefault();

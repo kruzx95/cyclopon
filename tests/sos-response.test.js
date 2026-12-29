@@ -47,6 +47,16 @@ test('SOS response lifecycle and rider access', async () => {
     assert.equal((await send(`/alerts/${id}/response`, { status: 'ACKNOWLEDGED' }, 'PUT')).status, 409);
     assert.equal((await send(`/alerts/${id}/response`, { status: 'RESOLVED' }, 'PUT')).status, 200);
     assert.equal((await send(`/events/${eventId}/sos/reply`, { ...credentials, alert_id: id, message: 'Lagi' })).status, 409);
+
+    // Per-rider SOS limit (5/min): the rider already sent 2 alerts above.
+    // The 6th alert is rejected, but another rider behind the same IP is not.
+    const alertFor = (rid) => send(`/events/${eventId}/alerts`, { rider_id: rid, type: 'MEDICAL' });
+    assert.equal((await alertFor(riderId)).status, 201);
+    assert.equal((await alertFor(riderId)).status, 201);
+    assert.equal((await alertFor(riderId)).status, 201);
+    assert.equal((await alertFor(riderId)).status, 429);
+    const rider2 = Number(db.createRider.run({ event_id: eventId, bib: '002', name: 'Rider 2', pin: '1234' }).lastInsertRowid);
+    assert.equal((await alertFor(rider2)).status, 201);
   } finally {
     if (server) await new Promise(resolve => server.close(resolve));
     db?.db.close();

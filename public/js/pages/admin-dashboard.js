@@ -557,6 +557,13 @@ const AdminSosMonitor = {
     this.poll();
     this.intervalId = setInterval(() => this.poll(), 3500);
 
+    if (!window._adminSosVisibilityAttached) {
+      window._adminSosVisibilityAttached = true;
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && AdminSosMonitor.intervalId) AdminSosMonitor.poll();
+      });
+    }
+
     // Audio gesture unlock
     if (!window._adminSosUserGestureAttached) {
       window._adminSosUserGestureAttached = true;
@@ -583,6 +590,7 @@ const AdminSosMonitor = {
   },
 
   async poll() {
+    if (document.hidden) return;
     if (window._isLoggingOut) {
       this.stop();
       return;

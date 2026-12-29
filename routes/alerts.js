@@ -23,31 +23,51 @@ try {
   // WebSocket proxy not loaded in standalone test environment
 }
 
-// In-memory rate limiter for emergency SOS alerts (max 5 per minute per IP)
-const sosRateMap = new Map();
+// In-memory rate limiter for emergency SOS alerts and rider replies.
+// Keyed per rider (so riders sharing a carrier NAT IP don't block each other)
+// with a generous per-IP safety cap for abuse.
+const SOS_RATE_WINDOW_MS = 60000;
+const SOS_ALERT_PER_RIDER_LIMIT = 5;
+const SOS_ALERT_PER_IP_LIMIT = 60;
+const SOS_REPLY_PER_RIDER_LIMIT = 20;
+const SOS_REPLY_PER_IP_LIMIT = 120;
+
+const sosRateBuckets = new Map();
 const sosCleanupTimer = setInterval(() => {
   const now = Date.now();
-  for (const [key, record] of sosRateMap.entries()) {
-    if (now - record.resetTime > 60000) sosRateMap.delete(key);
+  for (const [key, record] of sosRateBuckets.entries()) {
+    if (now - record.resetTime > SOS_RATE_WINDOW_MS) sosRateBuckets.delete(key);
   }
-}, 60000);
+}, SOS_RATE_WINDOW_MS);
 if (sosCleanupTimer.unref) sosCleanupTimer.unref();
 
-function sosRateLimiter(req, res, next) {
-  const ip = getClientIp(req);
+function consumeSosRate(key, limit) {
   const now = Date.now();
-  let record = sosRateMap.get(ip);
-  if (!record || (now - record.resetTime > 60000)) {
+  let record = sosRateBuckets.get(key);
+  if (!record || now - record.resetTime > SOS_RATE_WINDOW_MS) {
     record = { count: 1, resetTime: now };
-    sosRateMap.set(ip, record);
+    sosRateBuckets.set(key, record);
   } else {
     record.count++;
   }
+  return record.count <= limit;
+}
 
-  if (record.count > 5) {
-    return res.status(429).json({ error: 'Terlalu banyak panggilan darurat dalam waktu singkat. Harap tunggu 1 menit.' });
-  }
-  next();
+function riderRateKey(prefix, riderId, req) {
+  const id = Number(riderId);
+  return Number.isInteger(id) && id > 0
+    ? `${prefix}:rider:${id}`
+    : `${prefix}:anon:${getClientIp(req)}`;
+}
+
+function allowSosAlert(riderId, req) {
+  return consumeSosRate(riderRateKey('alert', riderId, req), SOS_ALERT_PER_RIDER_LIMIT) &&
+    consumeSosRate(`alert:ip:${getClientIp(req)}`, SOS_ALERT_PER_IP_LIMIT);
+}
+
+function allowSosReply(riderId, req) {
+  return consumeSosRate(riderRateKey('reply', riderId, req), SOS_REPLY_PER_RIDER_LIMIT) &&
+    consumeSosRate(`reply:ip:${getClientIp(req)}`, SOS_REPLY_PER_IP_LIMIT);
 }
 
 // Friendly Indonesian labels & fallback descriptions per SOS situation type.
@@ -120,9 +140,12 @@ router.post('/events/:id/sos/status', (req, res) => {
   return res.json({ alert, responses });
 });
 
-router.post('/events/:id/sos/reply', sosRateLimiter, (req, res) => {
+router.post('/events/:id/sos/reply', (req, res) => {
   const rider = authenticatedSosRider(req);
   if (!rider) return res.status(401).json({ error: 'Sesi rider tidak valid.' });
+  if (!allowSosReply(rider.id, req)) {
+    return res.status(429).json({ error: 'Terlalu banyak pesan dalam waktu singkat. Harap tunggu sebentar.' });
+  }
   const message = typeof req.body.message === 'string' ? req.body.message.trim() : '';
   const alert = db.getAlertById.get(Number(req.body.alert_id));
   if (!alert || Number(alert.event_id) !== Number(req.params.id) || Number(alert.rider_id) !== Number(rider.id)) {
@@ -163,7 +186,7 @@ router.put('/alerts/:id/response', requireAdminAuth, (req, res) => {
 });
 
 // POST /api/events/:id/alerts — create a new alert (SOS, crash, etc.)
-router.post('/events/:id/alerts', sosRateLimiter, requireEventAccessForAlerts, (req, res) => {
+router.post('/events/:id/alerts', requireEventAccessForAlerts, (req, res) => {
   const event_id = Number(req.params.id);
   const { rider_id } = req.body;
   const rawType = req.body.type;
@@ -172,6 +195,10 @@ router.post('/events/:id/alerts', sosRateLimiter, requireEventAccessForAlerts, (
 
   if (!rawType || !String(rawType).trim()) {
     return res.status(400).json({ error: 'type alert wajib diisi' });
+  }
+
+  if (!allowSosAlert(rider_id, req)) {
+    return res.status(429).json({ error: 'Terlalu banyak panggilan darurat dalam waktu singkat. Harap tunggu 1 menit.' });
   }
 
   const type = normalizeAlertType(rawType);

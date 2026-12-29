@@ -434,6 +434,26 @@ async function renderRiderCockpit() {
   let lastSosSnapshot = '';
   let sosPolling = false;
   let sosDisposed = false;
+  let sosStatusTimer = null;
+  function isSosOpen(alert = currentSos) {
+    if (!alert) return false;
+    return !alert.resolved && (alert.response_status || 'SENT') !== 'RESOLVED';
+  }
+  function stopSosPolling() {
+    if (sosStatusTimer) {
+      clearInterval(sosStatusTimer);
+      sosStatusTimer = null;
+    }
+  }
+  function syncSosPolling() {
+    if (sosDisposed || document.hidden || !isSosOpen()) {
+      stopSosPolling();
+      return;
+    }
+    if (!sosStatusTimer) {
+      sosStatusTimer = setInterval(pollSosStatus, 5000);
+    }
+  }
   function renderSosStatus(alert, responses = []) {
     if (sosDisposed || !alert) return;
     if (currentSos && Number(alert.id) < Number(currentSos.id)) return;
@@ -442,6 +462,7 @@ async function renderRiderCockpit() {
     lastSosSnapshot = snapshot;
     currentSos = alert;
     syncNativeSosMode();
+    syncSosPolling();
     const status = alert.resolved ? 'RESOLVED' : (alert.response_status || 'SENT');
     const index = Math.max(0, sosStates.indexOf(status));
     if (status === 'RESOLVED' && localStorage.getItem(`sosDismissed_${alert.id}`)) {
@@ -482,7 +503,7 @@ async function renderRiderCockpit() {
     document.getElementById('cockpitSosReply').hidden = status === 'RESOLVED';
   }
   async function pollSosStatus() {
-    if (sosPolling || sosDisposed || !rider.token) return;
+    if (sosPolling || sosDisposed || document.hidden || !rider.token) return;
     sosPolling = true;
     try {
       const res = await fetch(`/api/events/${event.id}/sos/status`, {
@@ -493,6 +514,7 @@ async function renderRiderCockpit() {
       const data = await res.json();
       if (data.alert) renderSosStatus(data.alert, data.responses || []);
       syncNativeSosMode();
+      syncSosPolling();
       sosConnection.textContent = '';
     } catch {
       if (currentSos && !sosDisposed) sosConnection.textContent = 'Status belum dapat diperbarui. Periksa koneksi Anda.';
@@ -523,8 +545,23 @@ async function renderRiderCockpit() {
     } catch (err) { result.textContent = err.message || 'Periksa koneksi.'; }
     finally { button.disabled = false; }
   });
-  const sosStatusTimer = setInterval(pollSosStatus, 5000);
-  Router.onUnmount(() => { sosDisposed = true; clearInterval(sosStatusTimer); });
+  function onSosVisibilityChange() {
+    if (sosDisposed) return;
+    if (document.hidden) {
+      stopSosPolling();
+      return;
+    }
+    if (isSosOpen()) {
+      pollSosStatus();
+      syncSosPolling();
+    }
+  }
+  document.addEventListener('visibilitychange', onSosVisibilityChange);
+  Router.onUnmount(() => {
+    sosDisposed = true;
+    stopSosPolling();
+    document.removeEventListener('visibilitychange', onSosVisibilityChange);
+  });
   pollSosStatus();
 
   // ── State Variables ──
