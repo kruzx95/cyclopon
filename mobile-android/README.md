@@ -25,10 +25,10 @@ $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"
 ```
 
 Hasil `.apk` berada di:
-`mobile-android/app/build/outputs/apk/debug/app-debug.apk`
+`mobile-android/app/build/outputs/apk/debug/cyclopon-rider.apk`
 
 ## Cara Uji Coba di HP Teman
-1. Kirim `app-debug.apk` ke teman (misal via WhatsApp / Google Drive).
+1. Kirim `cyclopon-rider.apk` ke teman (misal via WhatsApp / Google Drive).
 2. Install di Android (izinkan *Install from unknown sources* bila diminta).
 3. Login BIB/PIN rider seperti biasa di dalam aplikasi.
 4. Tekan tombol **Baterai** -> izinkan CycloPon tanpa pembatasan baterai (penting untuk Xiaomi/Oppo/Vivo/Samsung).

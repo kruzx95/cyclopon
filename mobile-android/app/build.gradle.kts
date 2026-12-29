@@ -55,6 +55,18 @@ android {
         }
     }
 
+    applicationVariants.all {
+        val buildTypeName = buildType.name
+        outputs.all {
+            val apkName = if (buildTypeName == "debug") {
+                "cyclopon-rider.apk"
+            } else {
+                "cyclopon-rider-$buildTypeName.apk"
+            }
+            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName = apkName
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

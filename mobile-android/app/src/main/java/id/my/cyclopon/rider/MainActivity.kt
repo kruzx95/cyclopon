@@ -62,6 +62,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var cockpitContainer: View
     private lateinit var statusPill: MaterialCardView
     private lateinit var tvRiderStatus: TextView
+    private lateinit var tvBibBadge: TextView
     private lateinit var tvGpsMeta: TextView
     private lateinit var tvStatusBadge: TextView
     private lateinit var ivStatusDot: ImageView
@@ -226,6 +227,7 @@ class MainActivity : AppCompatActivity() {
         cockpitContainer = findViewById(R.id.cockpitContainer)
         statusPill = findViewById(R.id.statusPill)
         tvRiderStatus = findViewById(R.id.tvRiderStatus)
+        tvBibBadge = findViewById(R.id.tvBibBadge)
         tvGpsMeta = findViewById(R.id.tvGpsMeta)
         tvStatusBadge = findViewById(R.id.tvStatusBadge)
         ivStatusDot = findViewById(R.id.ivStatusDot)
@@ -1032,12 +1034,12 @@ class MainActivity : AppCompatActivity() {
 
         tvMetricSent.text = sent.toString()
         tvMetricQueued.text = queued.toString()
-        tvMetricLastFix.text = if (lastFix.isNotBlank()) lastFix else "-"
+        tvMetricLastFix.text = if (lastFix.isNotBlank()) lastFix else "Belum ada"
         tvMetricMode.text = if (active) mode else "Siaga"
         tvMetricAccuracy.text = if (active && lastAcc >= 0f) {
             "±${Math.round(lastAcc)} m"
         } else {
-            "-"
+            "Belum ada"
         }
 
         if (lastErr.isNotBlank()) {
@@ -1080,13 +1082,16 @@ class MainActivity : AppCompatActivity() {
             statusPill.setCardBackgroundColor(ContextCompat.getColor(this, R.color.cp_primary_container))
             tvStatusBadge.text = "AKTIF"
             tvRiderStatus.setTextColor(ContextCompat.getColor(this, R.color.cp_on_surface))
-            tvRiderStatus.text = if (bib.isNotBlank()) {
-                "BIB #$bib" + (if (riderName.isNotBlank()) " · $riderName" else "")
+            if (bib.isNotBlank()) {
+                tvBibBadge.text = "BIB #$bib"
+                tvBibBadge.visibility = View.VISIBLE
+                tvRiderStatus.text = if (riderName.isNotBlank()) riderName else "Rider"
             } else {
-                "Pelacakan GPS Aktif"
+                tvBibBadge.visibility = View.GONE
+                tvRiderStatus.text = "Pelacakan GPS Aktif"
             }
             tvGpsMeta.text = if (eventName.isNotBlank()) {
-                "Event: $eventName · GPS latar belakang berjalan."
+                "Event: $eventName · GPS latar belakang aktif"
             } else {
                 "GPS latar belakang berjalan hemat baterai."
             }
@@ -1105,15 +1110,18 @@ class MainActivity : AppCompatActivity() {
             tvStatusBadge.text = "SIAGA"
             tvRiderStatus.setTextColor(ContextCompat.getColor(this, R.color.cp_on_surface))
             if (bib.isNotBlank()) {
-                tvRiderStatus.text = "BIB #$bib" + (if (riderName.isNotBlank()) " · $riderName" else "")
+                tvBibBadge.text = "BIB #$bib"
+                tvBibBadge.visibility = View.VISIBLE
+                tvRiderStatus.text = if (riderName.isNotBlank()) riderName else "Rider"
                 tvGpsMeta.text = if (eventName.isNotBlank()) {
-                    "Event: $eventName · Tekan Mulai GPS untuk melacak."
+                    "Event: $eventName"
                 } else {
-                    "Tekan Mulai GPS untuk pelacakan hemat baterai."
+                    "Tekan Mulai GPS untuk memulai pelacakan."
                 }
                 btnOpenRiderLogin.text = "Buka Cockpit"
                 btnOpenRiderLogin.visibility = View.VISIBLE
             } else {
+                tvBibBadge.visibility = View.GONE
                 tvRiderStatus.text = "Belum Login Rider"
                 tvGpsMeta.text = "Masuk menggunakan BIB & PIN untuk mengaktifkan pelacakan GPS."
                 btnOpenRiderLogin.text = "Masuk sebagai Rider"

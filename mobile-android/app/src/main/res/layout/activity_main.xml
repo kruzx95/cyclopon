@@ -140,18 +140,16 @@
                     style="@style/Widget.CycloPon.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:cardBackgroundColor="@color/cp_rider_surface"
-                    app:cardCornerRadius="20dp"
-                    app:strokeWidth="0dp">
+                    app:cardCornerRadius="14dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:paddingStart="18dp"
-                        android:paddingTop="16dp"
-                        android:paddingEnd="18dp"
-                        android:paddingBottom="18dp">
+                        android:paddingStart="16dp"
+                        android:paddingTop="14dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="16dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -159,27 +157,37 @@
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
-                            <View
-                                android:layout_width="3dp"
-                                android:layout_height="14dp"
-                                android:layout_marginEnd="8dp"
-                                android:background="@color/cp_primary" />
-
                             <TextView
-                                android:layout_width="wrap_content"
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
+                                android:layout_weight="1"
                                 android:letterSpacing="0.14"
                                 android:text="Identitas rider"
-                                android:textColor="@color/cp_on_surface_variant"
-                                android:textSize="10sp"
+                                android:textColor="@color/cp_on_surface"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvBibBadge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="28dp"
+                                android:background="@drawable/bg_bib_badge"
+                                android:gravity="center_vertical"
+                                android:letterSpacing="0.05"
+                                android:paddingStart="10dp"
+                                android:paddingEnd="10dp"
+                                android:text="BIB"
+                                android:textColor="@color/cp_on_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                android:visibility="gone" />
                         </LinearLayout>
 
                         <TextView
                             android:id="@+id/tvRiderStatus"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginTop="6dp"
                             android:letterSpacing="-0.02"
                             android:text="Belum Login Rider"
                             android:textAppearance="@style/TextAppearance.CycloPon.HeroName"
@@ -191,31 +199,33 @@
                             android:id="@+id/tvGpsMeta"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
+                            android:layout_marginTop="4dp"
                             android:text="Masuk menggunakan BIB &amp; PIN untuk mengaktifkan pelacakan GPS."
                             android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
                             android:textColor="@color/cp_on_surface_variant"
-                            android:lineSpacingExtra="3dp" />
+                            android:lineSpacingExtra="2dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnOpenRiderLogin"
                             style="@style/Widget.Material3.Button.TonalButton"
                             android:layout_width="wrap_content"
-                            android:layout_height="40dp"
-                            android:layout_marginTop="14dp"
+                            android:layout_height="42dp"
+                            android:layout_marginTop="12dp"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minWidth="0dp"
                             android:letterSpacing="0.08"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="14dp"
                             android:text="Masuk sebagai Rider"
-                            android:textAllCaps="false"
+                            android:textAllCaps="true"
                             android:textColor="@color/cp_on_surface"
-                            android:textSize="10.5sp"
+                            android:textSize="11sp"
                             android:textStyle="bold"
                             app:backgroundTint="@android:color/transparent"
-                            app:cornerRadius="12dp"
-                            app:strokeColor="@color/cp_rider_outline"
-                            app:strokeWidth="1dp" />
+                            app:cornerRadius="10dp"
+                            app:strokeColor="@color/cp_outline"
+                            app:strokeWidth="1.5dp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -223,23 +233,23 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnToggleGps"
                     android:layout_width="match_parent"
-                    android:layout_height="60dp"
-                    android:layout_marginTop="16dp"
+                    android:layout_height="54dp"
+                    android:layout_marginTop="14dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:letterSpacing="0.04"
+                    android:letterSpacing="0.06"
                     android:text="Mulai GPS"
                     android:textAllCaps="false"
-                    android:textSize="15sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:textColor="@color/cp_on_primary"
                     android:contentDescription="Mulai atau hentikan pelacakan GPS latar belakang"
                     app:backgroundTint="@color/cp_primary"
-                    app:cornerRadius="18dp"
+                    app:cornerRadius="12dp"
                     app:icon="@drawable/ic_play"
                     app:iconGravity="textStart"
-                    app:iconPadding="10dp"
-                    app:iconSize="26dp"
+                    app:iconPadding="8dp"
+                    app:iconSize="22dp"
                     app:iconTint="@color/cp_on_primary" />
 
                 <!-- Error Banner -->
@@ -261,21 +271,26 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
+                    android:layout_marginStart="2dp"
                     android:layout_marginTop="20dp"
                     android:layout_marginBottom="8dp"
                     android:text="Status Pelacakan"
                     android:textAppearance="@style/TextAppearance.CycloPon.SectionLabel"
-                    android:textColor="@color/cp_on_surface_variant" />
+                    android:textColor="@color/cp_on_surface" />
 
-                <!-- Grouped telemetry: two columns, three rows -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1.5dp"
+                    android:layout_marginStart="2dp"
+                    android:layout_marginEnd="2dp"
+                    android:layout_marginBottom="10dp"
+                    android:background="@color/cp_outline" />
+
+                <!-- Grouped telemetry: 2x2 grid + full-width accuracy row -->
                 <com.google.android.material.card.MaterialCardView
                     style="@style/Widget.CycloPon.Card"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:cardBackgroundColor="@color/cp_surface_container_low"
-                    app:cardCornerRadius="20dp"
-                    app:strokeWidth="0dp">
+                    android:layout_height="wrap_content">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -301,7 +316,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="TERKIRIM"
+                                    android:text="Terkirim"
                                     android:textAppearance="@style/TextAppearance.CycloPon.ScoreLabel"
                                     android:textColor="@color/cp_on_surface_variant" />
 
@@ -333,7 +348,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="ANTRE OFFLINE"
+                                    android:text="Antrean Offline"
                                     android:textAppearance="@style/TextAppearance.CycloPon.ScoreLabel"
                                     android:textColor="@color/cp_on_surface_variant" />
 
@@ -374,7 +389,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="FIX TERAKHIR"
+                                    android:text="Fix Terakhir"
                                     android:textAppearance="@style/TextAppearance.CycloPon.ScoreLabel"
                                     android:textColor="@color/cp_on_surface_variant" />
 
@@ -408,7 +423,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="MODE GPS"
+                                    android:text="Mode GPS"
                                     android:textAppearance="@style/TextAppearance.CycloPon.ScoreLabel"
                                     android:textColor="@color/cp_on_surface_variant" />
 
@@ -435,37 +450,30 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:baselineAligned="false"
-                            android:orientation="horizontal">
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="16dp"
+                            android:paddingTop="12dp"
+                            android:paddingEnd="16dp"
+                            android:paddingBottom="12dp">
 
-                            <LinearLayout
+                            <TextView
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:orientation="vertical"
-                                android:paddingStart="16dp"
-                                android:paddingTop="12dp"
-                                android:paddingEnd="12dp"
-                                android:paddingBottom="12dp">
+                                android:text="Akurasi GPS"
+                                android:textAppearance="@style/TextAppearance.CycloPon.ScoreLabel"
+                                android:textColor="@color/cp_on_surface_variant" />
 
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="AKURASI GPS"
-                                    android:textAppearance="@style/TextAppearance.CycloPon.ScoreLabel"
-                                    android:textColor="@color/cp_on_surface_variant" />
-
-                                <TextView
-                                    android:id="@+id/tvMetricAccuracy"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="4dp"
-                                    android:text="-"
-                                    android:textAppearance="@style/TextAppearance.CycloPon.MetricValueSmall"
-                                    android:textColor="@color/cp_on_surface"
-                                    android:maxLines="1"
-                                    android:ellipsize="end" />
-                            </LinearLayout>
+                            <TextView
+                                android:id="@+id/tvMetricAccuracy"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="-"
+                                android:textAppearance="@style/TextAppearance.CycloPon.MetricValueSmall"
+                                android:textColor="@color/cp_on_surface"
+                                android:maxLines="1"
+                                android:ellipsize="end" />
                         </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -474,66 +482,91 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
+                    android:layout_marginStart="2dp"
                     android:layout_marginTop="20dp"
                     android:layout_marginBottom="8dp"
                     android:text="Perangkat &amp; Izin"
                     android:textAppearance="@style/TextAppearance.CycloPon.SectionLabel"
-                    android:textColor="@color/cp_on_surface_variant" />
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnBattery"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:gravity="start|center_vertical"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="12dp"
-                    android:letterSpacing="0.01"
-                    android:text="Optimasi Baterai: Cek Status"
-                    android:textAllCaps="false"
-                    android:textColor="@color/cp_on_surface"
-                    android:textSize="13.5sp"
-                    android:contentDescription="Atur optimasi baterai untuk pelacakan GPS latar belakang"
-                    app:backgroundTint="@android:color/transparent"
-                    app:cornerRadius="10dp"
-                    app:icon="@drawable/ic_battery_charging"
-                    app:iconGravity="textStart"
-                    app:iconPadding="14dp"
-                    app:iconSize="22dp"
-                    app:iconTint="@color/cp_on_surface_variant" />
+                    android:textColor="@color/cp_on_surface" />
 
                 <View
                     android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginStart="36dp"
-                    android:layout_marginEnd="4dp"
-                    android:background="@color/cp_outline_variant" />
+                    android:layout_height="1.5dp"
+                    android:layout_marginStart="2dp"
+                    android:layout_marginEnd="2dp"
+                    android:layout_marginBottom="10dp"
+                    android:background="@color/cp_outline" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnLocationPermission"
-                    style="@style/Widget.Material3.Button.TextButton"
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.CycloPon.Card"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:gravity="start|center_vertical"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="12dp"
-                    android:letterSpacing="0.01"
-                    android:text="Izin Lokasi: Cek Status"
-                    android:textAllCaps="false"
-                    android:textColor="@color/cp_on_surface"
-                    android:textSize="13.5sp"
-                    android:contentDescription="Buka pengaturan izin lokasi aplikasi"
-                    app:backgroundTint="@android:color/transparent"
-                    app:cornerRadius="10dp"
-                    app:icon="@drawable/ic_shield_check"
-                    app:iconGravity="textStart"
-                    app:iconPadding="14dp"
-                    app:iconSize="22dp"
-                    app:iconTint="@color/cp_on_surface_variant" />
+                    android:layout_height="wrap_content">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnBattery"
+                            style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="50dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:gravity="start|center_vertical"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            android:letterSpacing="0.01"
+                            android:text="Optimasi Baterai: Cek Status"
+                            android:textAllCaps="false"
+                            android:textColor="@color/cp_on_surface"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:contentDescription="Atur optimasi baterai untuk pelacakan GPS latar belakang"
+                            app:backgroundTint="@android:color/transparent"
+                            app:cornerRadius="10dp"
+                            app:icon="@drawable/ic_battery_charging"
+                            app:iconGravity="textStart"
+                            app:iconPadding="12dp"
+                            app:iconSize="20dp"
+                            app:iconTint="@color/cp_on_surface_variant" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginStart="44dp"
+                            android:layout_marginEnd="12dp"
+                            android:background="@color/cp_outline_variant" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnLocationPermission"
+                            style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="50dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:gravity="start|center_vertical"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            android:letterSpacing="0.01"
+                            android:text="Izin Lokasi: Cek Status"
+                            android:textAllCaps="false"
+                            android:textColor="@color/cp_on_surface"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:contentDescription="Buka pengaturan izin lokasi aplikasi"
+                            app:backgroundTint="@android:color/transparent"
+                            app:cornerRadius="10dp"
+                            app:icon="@drawable/ic_shield_check"
+                            app:iconGravity="textStart"
+                            app:iconPadding="12dp"
+                            app:iconSize="20dp"
+                            app:iconTint="@color/cp_on_surface_variant" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 
