@@ -1261,6 +1261,38 @@ function renderAdminLogin() {
 }
 
 /* ── Admin Dashboard ── */
+function applyActiveRidersIndicator(indicator, activeEventCount, activeRidersCount) {
+  if (!indicator) return;
+  if (activeEventCount > 0) {
+    indicator.textContent = `${activeRidersCount.toLocaleString()} Rider Aktif (${activeEventCount} Event Berjalan)`;
+    indicator.style.color = '#047857';
+    indicator.style.background = '#ECFDF5';
+    indicator.style.border = '1px solid #A7F3D0';
+  } else {
+    indicator.textContent = '0 Rider Aktif (Tidak Ada Event Berjalan)';
+    indicator.style.color = '#6B7280';
+    indicator.style.background = '#F3F4F6';
+    indicator.style.border = '1px solid #E5E7EB';
+  }
+  indicator.style.display = 'inline-flex';
+}
+
+function updateEventListAfterDelete() {
+  const grid = document.getElementById('eventsGrid');
+  if (grid && !grid.querySelector('.event-card')) {
+    grid.innerHTML = `
+      <div class="card" style="text-align:center;padding:40px;grid-column:1/-1">
+        <p style="color:var(--text-secondary);margin-bottom:16px">Belum ada event. Buat event pertama Anda!</p>
+        <button class="btn btn-primary" onclick="Router.navigate('/winata/events/new')">+ Buat Event</button>
+      </div>
+    `;
+  }
+  const cards = grid ? Array.from(grid.querySelectorAll('.event-card')) : [];
+  const activeCards = cards.filter(card => card.dataset.eventActive === '1');
+  const activeRidersCount = activeCards.reduce((sum, card) => sum + (Number(card.dataset.riderCount) || 0), 0);
+  applyActiveRidersIndicator(document.getElementById('activeRidersIndicator'), activeCards.length, activeRidersCount);
+}
+
 async function renderAdminDashboard() {
   loadCss('/css/admin.css?v=101');
 
@@ -2434,23 +2466,10 @@ async function renderAdminDashboard() {
     const activeEvents = events.filter(e => e.active);
     const activeRidersCount = activeEvents.reduce((acc, ev) => acc + (Number(ev.rider_count) || 0), 0);
     const indicator = document.getElementById('activeRidersIndicator');
-    if (indicator) {
-      if (activeEvents.length > 0) {
-        indicator.textContent = `${activeRidersCount.toLocaleString()} Rider Aktif (${activeEvents.length} Event Berjalan)`;
-        indicator.style.color = '#047857';
-        indicator.style.background = '#ECFDF5';
-        indicator.style.border = '1px solid #A7F3D0';
-      } else {
-        indicator.textContent = '0 Rider Aktif (Tidak Ada Event Berjalan)';
-        indicator.style.color = '#6B7280';
-        indicator.style.background = '#F3F4F6';
-        indicator.style.border = '1px solid #E5E7EB';
-      }
-      indicator.style.display = 'inline-flex';
-    }
+    applyActiveRidersIndicator(indicator, activeEvents.length, activeRidersCount);
 
     grid.innerHTML = events.map(ev => `
-      <div class="event-card">
+      <div class="event-card" data-event-id="${ev.id}" data-event-active="${ev.active ? '1' : '0'}" data-rider-count="${Number(ev.rider_count) || 0}">
         <div>
           <div class="event-card-header">
             <h3 title="${escapeHtml(ev.name)}">${escapeHtml(ev.name)}</h3>
@@ -2510,7 +2529,13 @@ window.confirmDeleteEvent = async function(id, name) {
     const data = await res.json();
     if (res.ok && data.success) {
       showToast('Event berhasil dihapus!', 'success');
-      renderAdminDashboard();
+      const scrollX = window.scrollX;
+      const scrollY = window.scrollY;
+      const deleteBtn = document.querySelector(`.btn-delete-event[data-event-id="${id}"]`);
+      const card = deleteBtn ? deleteBtn.closest('.event-card') : null;
+      if (card && typeof card.remove === 'function') card.remove();
+      updateEventListAfterDelete();
+      if (typeof window.scrollTo === 'function') window.scrollTo(scrollX, scrollY);
     } else {
       showToast(data.error || 'Gagal menghapus event', 'error');
     }
