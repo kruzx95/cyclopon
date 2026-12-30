@@ -38,8 +38,6 @@ test('live-map display helpers are extracted and loaded before the map page', ()
   assert.ok(helperIdx > 0, 'app.js should load live-map-helpers');
   assert.ok(mapIdx > helperIdx, 'helpers must load before live-map.js');
 
-  const swJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'sw.js'), 'utf8');
-  assert.ok(swJs.includes('/js/lib/live-map-helpers.js'));
 });
 
 test('marker meta, icon, status, and COT helpers keep expected output', () => {

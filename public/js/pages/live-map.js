@@ -2412,7 +2412,7 @@ async function renderLiveMap(params) {
     if (activeMobileSheetRiderId === canonicalId && isMobileViewport()) {
       renderMobileRiderSheet(canonicalId);
     }
-    updateLeaderboard();
+    scheduleLeaderboardUpdate();
   }
 
   function panMarkerToVisibleCenter(m, options = {}) {
@@ -2712,6 +2712,18 @@ async function renderLiveMap(params) {
   }
 
   // ── Leaderboard renderer & search filter ──
+  let leaderboardRafId = null;
+  function scheduleLeaderboardUpdate() {
+    if (leaderboardRafId !== null) return;
+    const raf = typeof requestAnimationFrame === 'function'
+      ? requestAnimationFrame
+      : (cb) => setTimeout(cb, 16);
+    leaderboardRafId = raf(() => {
+      leaderboardRafId = null;
+      if (isLiveMapMounted) updateLeaderboard();
+    });
+  }
+
   function updateLeaderboard() {
     // Helper: non-competitive staff role (sweeper, marshall, medic, media)
     const isSupportRole = r => r && (r.role === 'sweeper' || r.role === 'marshall' || r.role === 'medic' || r.role === 'media');
@@ -3078,11 +3090,15 @@ async function renderLiveMap(params) {
             const isPass = latSp.status === 'IN_TIME';
             let cleanCpName = (latSp.cp_name || 'CP').replace(/\s*\([^)]*\)/g, '').trim();
             cpRow.style.display = 'flex';
-            cpRow.innerHTML = `
+            const cpHtml = `
               <span class="cp-pill ${isPass ? 'cp-in-time' : 'cp-over-cot'}" title="${escapeHtml(latSp.cp_name || 'CP')}">
                 <span class="val-cp-text">${escapeHtml(cleanCpName)} · ${tStr} ${isPass ? '✓ In Time' : 'COT'}</span>
               </span>
             `;
+            if (cpRow.dataset.cpHtml !== cpHtml) {
+              cpRow.innerHTML = cpHtml;
+              cpRow.dataset.cpHtml = cpHtml;
+            }
           } else {
             cpRow.style.display = 'none';
           }
