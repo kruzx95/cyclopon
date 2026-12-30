@@ -69,7 +69,14 @@ test('marker meta, icon, status, and COT helpers keep expected output', () => {
   assert.match(mediaOffRoute.html, /color:#F8FAFC/);
   assert.match(mediaOffRoute.html, /background:#B91C1C/);
   assert.match(mediaOffRoute.html, /color:#FFFFFF/);
-  assert.match(mediaOffRoute.html, /top:-57px/);
+  assert.match(mediaOffRoute.html, /top:-40px/);
+  assert.match(mediaOffRoute.html, /display:inline-flex/);
+  assert.match(mediaOffRoute.html, /max-width:190px/);
+  assert.match(mediaOffRoute.html, />MEDIA<\/span>/);
+  assert.match(mediaOffRoute.html, />\|<\/span>/);
+  assert.match(mediaOffRoute.html, />Guru BP<\/span>/);
+  assert.equal(mediaOffRoute.html.includes('top:-57px'), false);
+  assert.equal(mediaOffRoute.html.includes('border-radius:8px'), false);
 
   const riderOffRoute = helpers.createRiderIcon({ bib: '007', name: 'Raka', role: 'rider' }, true, mediaStatus, false);
   assert.match(riderOffRoute.html, /color:#F8FAFC/);

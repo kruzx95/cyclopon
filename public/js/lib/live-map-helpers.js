@@ -121,8 +121,8 @@
       media: '#5EEAD4'
     };
     const roleTint = roleTintByRole[role] || '#F8FAFC';
-    const isStackedRole = Boolean(meta.isRole && meta.roleLabel && meta.nameLabel);
-    const statusTop = isStackedRole ? '-57px' : '-40px';
+    const hasRoleAndName = Boolean(meta.isRole && meta.roleLabel && meta.nameLabel);
+    const statusTop = '-40px';
     const isOffline = status && (status.isSignalLost || status.text === 'Offline' || status.text === 'Blank Spot');
     const isIdle = status && (status.isStopped || status.text === 'Idle' || status.text === 'Diam' || status.text === 'Istirahat / Diam');
 
@@ -170,8 +170,8 @@
       ">${(status && status.badge) || 'DIAM'}</div>`;
     }
 
-    const labelInnerHtml = isStackedRole
-    ? `<div style="font-size:9px;font-weight:900;letter-spacing:0.06em;color:${roleTint};line-height:1.1">${escapeHtml(meta.roleLabel)}</div><div style="font-size:11px;font-weight:800;line-height:1.2;color:#F8FAFC">${escapeHtml(meta.nameLabel)}</div>`
+    const labelInnerHtml = hasRoleAndName
+    ? `<div style="display:inline-flex;align-items:center;gap:5px;max-width:190px;white-space:nowrap;overflow:hidden"><span style="font-size:9px;font-weight:900;letter-spacing:0.05em;color:${roleTint};line-height:1.1;flex-shrink:0">${escapeHtml(meta.roleLabel)}</span><span style="color:#94A3B8;font-weight:700;flex-shrink:0">|</span><span style="font-size:11px;font-weight:800;line-height:1.2;color:#F8FAFC;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(meta.nameLabel)}</span></div>`
     : escapeHtml(meta.label);
 
     return L.divIcon({
@@ -189,7 +189,7 @@
             position:absolute;bottom:22px;left:50%;transform:translateX(-50%);
             background:rgba(13,17,23,0.94);
             color:#F8FAFC;font-size:10px;font-weight:800;
-            padding:${isStackedRole ? '3px 8px' : '2px 7px'};border-radius:${isStackedRole ? '8px' : '100px'};white-space:nowrap;
+            padding:${hasRoleAndName ? '2px 8px' : '2px 7px'};border-radius:100px;white-space:nowrap;
             border:1px solid ${isOffRoute ? 'rgba(248,113,113,0.9)' : 'rgba(255,255,255,0.22)'};
             box-shadow:0 2px 8px rgba(0,0,0,0.4);
             letter-spacing:0.02em;
