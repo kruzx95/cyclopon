@@ -28,9 +28,17 @@ function loadHelpers() {
 
 test('live-map display helpers are extracted and loaded before the map page', () => {
   const helpers = loadHelpers();
-  for (const name of ['getRiderMarkerMeta', 'createRiderIcon', 'formatTimeAgo', 'getRiderStatus', 'cotDivIcon', 'cotStatusLabel', 'getGradeColor', 'findNearestPointByDist']) {
+  for (const name of ['getRiderMarkerMeta', 'createRiderIcon', 'formatTimeAgo', 'getRiderStatus', 'cotDivIcon', 'cotStatusLabel', 'getGradeColor', 'findNearestPointByDist', 'computeMarkerGlideDuration']) {
     assert.equal(typeof helpers[name], 'function', `${name} should be exported`);
   }
+  assert.equal(helpers.computeMarkerGlideDuration(null, 45000), null);
+  assert.equal(helpers.computeMarkerGlideDuration(1000, 46000), 45000);
+  assert.equal(helpers.computeMarkerGlideDuration(1000, 31000), 30000);
+  assert.equal(helpers.computeMarkerGlideDuration(1000, 16000), 15000);
+  assert.equal(helpers.computeMarkerGlideDuration(1000, 1500), 1000);
+  assert.equal(helpers.computeMarkerGlideDuration(46000, 46000), null);
+  assert.equal(helpers.computeMarkerGlideDuration(46000, 1000), null);
+  assert.equal(helpers.computeMarkerGlideDuration(1000, 200000), null);
 
   const appJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'app.js'), 'utf8');
   const helperIdx = appJs.indexOf('/js/lib/live-map-helpers.js?v=');

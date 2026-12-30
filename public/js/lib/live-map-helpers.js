@@ -70,6 +70,13 @@
     return chosen;
     }
 
+  function computeMarkerGlideDuration(prevFixTimeMs, nextFixTimeMs) {
+    if (!Number.isFinite(prevFixTimeMs) || !Number.isFinite(nextFixTimeMs)) return null;
+    const dt = nextFixTimeMs - prevFixTimeMs;
+    if (dt <= 0 || dt > 90000) return null;
+    return Math.max(1000, Math.min(90000, dt));
+  }
+
   function getRiderMarkerMeta(rider) {
     const role = (rider.role || 'rider').toLowerCase();
     const displayName = rider.name ? String(rider.name).trim() : '';
@@ -176,7 +183,7 @@
 
     return L.divIcon({
     html: `
-      <div style="position:relative;width:20px;height:20px"${isCotDnf ? ' title="DNF · Tertinggal COT Virtual"' : ''}>
+      <div class="rider-marker-glide" style="position:relative;width:20px;height:20px"${isCotDnf ? ' title="DNF · Tertinggal COT Virtual"' : ''}>
         <div style="width:20px;height:20px;opacity:${markerOpacity};filter:${markerFilter}">
           <div style="
             width:14px;height:14px;border-radius:50%;
@@ -237,6 +244,7 @@
 
   window.LiveMapHelpers = {
     getRiderShortName,
+    computeMarkerGlideDuration,
     getRiderMarkerMeta,
     createRiderIcon,
     formatTimeAgo,

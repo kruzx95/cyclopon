@@ -3123,9 +3123,8 @@
   gap: 10px;
 }
 
-/* Smooth marker sliding transition for rider pins */
-.rider-marker-pin {
-  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+/* Rider movement glides on the inner wrapper so Leaflet marker/cluster positions stay exact */
+.rider-marker-glide {
   will-change: transform;
 }
 

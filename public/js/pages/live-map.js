@@ -1,5 +1,5 @@
 async function renderLiveMap(params) {
-  loadCss('/css/map.css?v=100');
+  loadCss('/css/map.css?v=101');
 
   const eventId = params.eventId;
   const fromCockpit = params.query?.from === 'cockpit';
@@ -18,6 +18,7 @@ async function renderLiveMap(params) {
 
   // Pure display helpers extracted to /js/lib/live-map-helpers.js
   const {
+    computeMarkerGlideDuration,
     getRiderMarkerMeta,
     createRiderIcon,
     formatTimeAgo,
@@ -827,6 +828,55 @@ async function renderLiveMap(params) {
   const progressById = {};  // numeric deviceId → { progressPct, distanceKm, lastTime }
   const telemetryById = {}; // numeric deviceId → { history: [], etaPaceKmh, remainingKm, etaTime, etaDuration, etaBadgeClass, isFinished }
   let searchQuery = '';
+  const activeMarkerGlides = new Set();
+
+  function cancelMarkerGlide(marker) {
+    const entry = marker && marker._glideAnim;
+    if (!entry) return;
+    try { entry.animation.cancel(); } catch (e) {}
+    if (entry.el) entry.el.style.transform = '';
+    activeMarkerGlides.delete(entry);
+    marker._glideAnim = null;
+  }
+
+  function cancelAllMarkerGlides() {
+    for (const entry of Array.from(activeMarkerGlides)) {
+      cancelMarkerGlide(entry.marker);
+    }
+    activeMarkerGlides.clear();
+  }
+
+  function animateMarkerToTarget(marker, fromLatLng, toLatLng, durationMs) {
+    if (!marker || !map || !durationMs || durationMs <= 0) return;
+    const iconEl = typeof marker.getElement === 'function' ? marker.getElement() : null;
+    const glideEl = iconEl && iconEl.querySelector ? iconEl.querySelector('.rider-marker-glide') : null;
+    if (!glideEl || typeof glideEl.animate !== 'function') return;
+    cancelMarkerGlide(marker);
+    const zoom = map.getZoom();
+    const fromPt = map.project(L.latLng(fromLatLng[0], fromLatLng[1]), zoom);
+    const toPt = map.project(L.latLng(toLatLng[0], toLatLng[1]), zoom);
+    const dx = fromPt.x - toPt.x;
+    const dy = fromPt.y - toPt.y;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+    const animation = glideEl.animate(
+      [
+        { transform: `translate3d(${dx}px, ${dy}px, 0)` },
+        { transform: 'translate3d(0px, 0px, 0)' }
+      ],
+      { duration: durationMs, easing: 'linear', fill: 'both' }
+    );
+    const entry = { marker, el: glideEl, animation };
+    marker._glideAnim = entry;
+    activeMarkerGlides.add(entry);
+    animation.onfinish = () => {
+      if (marker._glideAnim === entry) marker._glideAnim = null;
+      activeMarkerGlides.delete(entry);
+      try { animation.cancel(); } catch (e) {}
+      if (entry.el) entry.el.style.transform = '';
+    };
+  }
+
+  map.on('zoomstart', cancelAllMarkerGlides);
 
   riders.forEach(r => {
     const cleanBib = String(r.bib).trim();
@@ -1998,6 +2048,8 @@ async function renderLiveMap(params) {
         lastRouteIndex: null,
         lastMovedM: null,
         lastIsIdle: null,
+        lastFixTimeMs: null,
+        lastMarkerLatLng: null,
         totalTraveledKm: (pos.distance_km != null && !isNaN(Number(pos.distance_km))) ? Number(pos.distance_km) : 0
       };
     }
@@ -2005,6 +2057,16 @@ async function renderLiveMap(params) {
     if (deviceId !== telemKey) {
       telemetryById[deviceId] = telem;
     }
+
+    const parsedFixTimeMs = new Date(fixTime).getTime();
+    const fixTimeMs = Number.isFinite(parsedFixTimeMs) ? parsedFixTimeMs : NaN;
+    const prevFixTimeMs = Number.isFinite(telem.lastFixTimeMs) ? telem.lastFixTimeMs : null;
+    const prevMarkerLatLng = Array.isArray(telem.lastMarkerLatLng) ? telem.lastMarkerLatLng : null;
+    const hasNewFixTime = Number.isFinite(fixTimeMs) && (prevFixTimeMs == null || fixTimeMs > prevFixTimeMs);
+    const glideDurationMs = hasNewFixTime && prevFixTimeMs != null && !isReplayActive && typeof computeMarkerGlideDuration === 'function'
+      ? computeMarkerGlideDuration(prevFixTimeMs, fixTimeMs)
+      : null;
+    const shouldMoveMarker = hasNewFixTime || prevFixTimeMs == null || !Number.isFinite(fixTimeMs);
 
     // Penanda bergerak/diam dari ingest (berbasis jarak). Diabaikan bila tidak dikirim.
     if (pos.moved_m != null) telem.lastMovedM = Number(pos.moved_m);
@@ -2302,8 +2364,9 @@ async function renderLiveMap(params) {
       isOffline: !!(status && status.isSignalLost)
     };
 
-    if (marker && (clusterGroup.hasLayer(marker) || map.hasLayer(marker))) {
-      marker.setLatLng(latlng);
+    const hadExistingMarker = !!(marker && (clusterGroup.hasLayer(marker) || map.hasLayer(marker)));
+    if (hadExistingMarker) {
+      if (shouldMoveMarker) marker.setLatLng(latlng);
       marker._pelotonMeta = pelotonMeta;
 
       // Only update icon if status/appearance actually changed to prevent DOM thrashing & popup blinking
@@ -2375,6 +2438,19 @@ async function renderLiveMap(params) {
         offset: [0, -10]
       });
       clusterGroup.addLayer(marker);
+    }
+
+    if (hadExistingMarker && hasNewFixTime && prevMarkerLatLng && !isReplayActive) {
+      const coordsChanged = Math.abs(prevMarkerLatLng[0] - latlng[0]) > 1e-9 || Math.abs(prevMarkerLatLng[1] - latlng[1]) > 1e-9;
+      if (glideDurationMs && coordsChanged) {
+        animateMarkerToTarget(marker, prevMarkerLatLng, latlng, glideDurationMs);
+      } else if (coordsChanged) {
+        cancelMarkerGlide(marker);
+      }
+    }
+    if (hasNewFixTime) {
+      telem.lastFixTimeMs = fixTimeMs;
+      telem.lastMarkerLatLng = [Number(latlng[0]), Number(latlng[1])];
     }
     marker._riderId = canonicalId;
 
@@ -3967,6 +4043,7 @@ async function renderLiveMap(params) {
 
     // 1. RISK 1: Mark active, pause live polling, and close WebSocket
     isReplayActive = true;
+    cancelAllMarkerGlides();
     if (historyPollInterval) {
       clearInterval(historyPollInterval);
       historyPollInterval = null;
@@ -4103,6 +4180,7 @@ async function renderLiveMap(params) {
     if (!isReplayActive) return;
     isReplayActive = false;
     replayIsPlaying = false;
+    cancelAllMarkerGlides();
 
     if (activeScreenRecorder && activeScreenRecorder.state === 'recording') {
       stopScreenRecording(true);
@@ -4997,6 +5075,7 @@ async function renderLiveMap(params) {
 
   function cleanupLiveMapTimers() {
     isLiveMapMounted = false;
+    cancelAllMarkerGlides();
     document.removeEventListener('visibilitychange', handleVisibilityResume);
     if (replayInterval) {
       clearInterval(replayInterval);

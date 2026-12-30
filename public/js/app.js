@@ -166,8 +166,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Live map (public) ──
   Router.register('/watch/:eventId', async (params) => {
     await loadPageDeps(
-      ['/js/lib/gpx-utils.js?v=9', '/js/lib/utils.js?v=79', '/js/lib/live-map-helpers.js?v=4', '/js/pages/live-map.js?v=129'],
-      ['/css/map.css?v=100']
+      ['/js/lib/gpx-utils.js?v=9', '/js/lib/utils.js?v=79', '/js/lib/live-map-helpers.js?v=5', '/js/pages/live-map.js?v=130'],
+      ['/css/map.css?v=101']
     );
     renderLiveMap(params);
   });
