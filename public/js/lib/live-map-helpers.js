@@ -122,7 +122,7 @@
     };
     const roleTint = roleTintByRole[role] || '#F8FAFC';
     const hasRoleAndName = Boolean(meta.isRole && meta.roleLabel && meta.nameLabel);
-    const statusTop = '-40px';
+    const statusTop = '-48px';
     const isOffline = status && (status.isSignalLost || status.text === 'Offline' || status.text === 'Blank Spot');
     const isIdle = status && (status.isStopped || status.text === 'Idle' || status.text === 'Diam' || status.text === 'Istirahat / Diam');
 
