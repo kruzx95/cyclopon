@@ -479,8 +479,8 @@ async function renderLiveMap(params) {
   // ── Load Leaflet & plugins ──
   try {
     await loadScripts([
-      'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
-      'https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js',
+      '/js/libs/leaflet/leaflet.js?v=1',
+      '/js/libs/leaflet.markercluster/leaflet.markercluster.js?v=1',
       '/js/lib/gpx-utils.js?v=9'
     ]);
   } catch (err) {
@@ -493,9 +493,9 @@ async function renderLiveMap(params) {
     `;
     return;
   }
-  loadCss('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
-  loadCss('https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css');
-  loadCss('https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css');
+  loadCss('/js/libs/leaflet/leaflet.css?v=1');
+  loadCss('/js/libs/leaflet.markercluster/MarkerCluster.css?v=1');
+  loadCss('/js/libs/leaflet.markercluster/MarkerCluster.Default.css?v=1');
 
   const urlParams = new URLSearchParams(window.location.search);
   const queryPin = urlParams.get('pin') || urlParams.get('event_pin');

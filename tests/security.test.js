@@ -58,7 +58,7 @@ test('Production Security Hardening & Headers', async (t) => {
     assert.ok(res.headers.get('permissions-policy')?.includes('geolocation=(self)'));
     const csp = res.headers.get('content-security-policy') || '';
     assert.ok(csp.includes("object-src 'none'"));
-    assert.ok(csp.includes('https://unpkg.com'));
+    assert.equal(csp.includes('https://unpkg.com'), false);
   });
 
   await t.test('rate limits excessive registration attempts', async () => {

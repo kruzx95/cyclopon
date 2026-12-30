@@ -64,6 +64,26 @@ test('HTTP cache policy for versioned assets', async (t) => {
     assert.equal(gpxRes.headers.get('cache-control'), 'no-cache');
   });
 
+  await t.test('self-hosted Leaflet assets exist and CSP has no unpkg', async () => {
+    const leafletRes = await fetch(`${baseUrl}/js/libs/leaflet/leaflet.js?v=1`);
+    assert.equal(leafletRes.status, 200);
+    assert.match(await leafletRes.text(), /Leaflet/);
+    for (const p of [
+      '/js/libs/leaflet/leaflet.css?v=1',
+      '/js/libs/leaflet/images/marker-icon.png',
+      '/js/libs/leaflet/images/marker-shadow.png',
+      '/js/libs/leaflet.markercluster/leaflet.markercluster.js?v=1',
+      '/js/libs/leaflet.markercluster/MarkerCluster.css?v=1',
+      '/js/libs/leaflet.markercluster/MarkerCluster.Default.css?v=1'
+    ]) {
+      assert.equal((await fetch(`${baseUrl}${p}`)).status, 200, p);
+    }
+    const csp = (await fetch(`${baseUrl}/api/health`)).headers.get('content-security-policy') || '';
+    assert.equal(csp.includes('unpkg.com'), false);
+    const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'pages', 'live-map.js'), 'utf8');
+    assert.equal(src.includes('unpkg.com'), false);
+  });
+
   await t.test('teardown', async () => {
     if (testEventId) db.db.prepare('DELETE FROM events WHERE id = ?').run(testEventId);
     if (tempGpxPath) {
