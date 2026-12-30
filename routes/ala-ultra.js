@@ -555,7 +555,7 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
         return db.getAlaUltraRegistrationById.get(info.lastInsertRowid);
       });
 
-      const created = insertTx();
+      const created = insertTx.immediate();
 
       return res.status(201).json({
         success: true,

@@ -4,11 +4,41 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
+const { spawn } = require('node:child_process');
 const db = require('../db/database');
 const app = require('../server');
 const { generateAdminSession } = require('../lib/admin-auth');
 
 const ROOT = path.join(__dirname, '..');
+
+
+function holdWriteLock(dbPath, holdMs) {
+  return new Promise((resolve, reject) => {
+    const script = `
+      const Database = require('better-sqlite3');
+      const db = new Database(process.argv[1]);
+      db.exec('BEGIN IMMEDIATE');
+      console.log('LOCKED');
+      setTimeout(() => { db.exec('COMMIT'); db.close(); }, ${holdMs});
+    `;
+    const child = spawn(process.execPath, ['-e', script, dbPath], {
+      cwd: ROOT,
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    const exited = new Promise(resolveExit => child.once('exit', resolveExit));
+    let out = '';
+    let err = '';
+    child.stdout.on('data', chunk => {
+      out += chunk.toString();
+      if (out.includes('LOCKED')) resolve({ child, exited });
+    });
+    child.stderr.on('data', chunk => { err += chunk.toString(); });
+    child.on('error', reject);
+    child.on('exit', code => {
+      if (!out.includes('LOCKED')) reject(new Error(`lock helper exited ${code}: ${err}`));
+    });
+  });
+}
 
 function addDaysWib(days) {
   return new Date(Date.now() + 7 * 3600000 + days * 86400000).toISOString().slice(0, 10);
@@ -283,6 +313,7 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
   });
 
   await t.test('accepts valid registration with upload, serves proof to admin, supports verification, syncs rider, and exports Excel', async () => {
+    const lock = await holdWriteLock(db.db.name, 200);
     const regRes = await fetch(`${baseUrl}/api/ala-ultra/register`, {
       method: 'POST',
       body: buildValidFormData({
@@ -295,6 +326,7 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
         strava_activity_url: 'https://strava.app.link/Ride2026Abc'
       })
     });
+    await lock.exited;
     assert.equal(regRes.status, 201);
     const regData = await regRes.json();
     assert.equal(regData.success, true);
