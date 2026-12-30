@@ -293,7 +293,8 @@ test('Production Security Hardening & Headers', async (t) => {
     assert.match(indexSrc, /addEventListener\('controllerchange'/);
 
     const swSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'sw.js'), 'utf8');
-    assert.match(swSrc, /cache:\s*'no-cache'/);
+    assert.match(swSrc, /const SHELL_ASSETS = \[/);
+    assert.equal(swSrc.includes('admin-event.js'), false);
     assert.match(swSrc, /gpx/);
   });
 
