@@ -14,8 +14,11 @@
     encode gzip zstd
 
     # Immutable long-lived cache header for vendor libraries and icons
-    @immutable path /js/libs/* /icons/*
-    header @immutable Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
+    @vendor path /js/libs/*
+    header @vendor Cache-Control "public, max-age=31536000, immutable"
+
+    @icons path /icons/*
+    header @icons Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
 
     # Keep stdout clean under heavy spectator spikes (log errors only)
     log {

@@ -87,9 +87,15 @@ app.use(express.static(path.join(__dirname, 'public'), {
   setHeaders: (res, filePath) => {
     const normalized = filePath.replace(/\\/g, '/');
     const isVendorLib = normalized.includes('/public/js/libs/');
-    if (
+    const requestedVersion = res.req && res.req.query ? res.req.query.v : null;
+    const isVersioned = typeof requestedVersion === 'string' && requestedVersion.trim() !== '';
+    const isCssOrJs = /\.(css|js)$/i.test(normalized);
+    const isServiceWorker = path.basename(normalized) === 'sw.js';
+    if (isCssOrJs && isVersioned && !isServiceWorker) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    } else if (
       normalized.endsWith('.html') ||
-      path.basename(normalized) === 'sw.js' ||
+      isServiceWorker ||
       (!isVendorLib && /\.(css|js|gpx)$/i.test(normalized))
     ) {
       res.setHeader('Cache-Control', 'no-cache');
