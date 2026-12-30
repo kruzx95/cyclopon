@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cyclopon-v283';
+const CACHE_NAME = 'cyclopon-v284';
 
 const SHELL_ASSETS = [
   '/index.html',
