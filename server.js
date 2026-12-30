@@ -186,7 +186,14 @@ app.use('/api/og', ogRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', time: new Date().toISOString() });
+  const { checkDatabase } = require('./lib/health-check');
+  const ok = checkDatabase(db.db);
+  res.status(ok ? 200 : 503).json({
+    status: ok ? 'ok' : 'error',
+    db: ok ? 'ok' : 'error',
+    time: new Date().toISOString(),
+    uptimeSec: Math.floor(process.uptime())
+  });
 });
 
 let indexHtmlCache = null;
