@@ -277,6 +277,16 @@ const { setupTraccarWsProxy } = require('./lib/traccar-ws-proxy');
 setupTraccarWsProxy(httpServer);
 
 if (require.main === module) {
+  if (process.env.NODE_ENV === 'production') {
+    const { validateProductionConfig } = require('./lib/runtime-config');
+    const { errors, warnings } = validateProductionConfig(process.env);
+    warnings.forEach(w => console.warn(`[Runtime Config] ${w}`));
+    if (errors.length) {
+      errors.forEach(e => console.error(`[Runtime Config] ${e}`));
+      process.exit(1);
+    }
+  }
+
   httpServer.listen(PORT, () => {
     console.log(`CycloPon server running on http://localhost:${PORT}`);
   });
