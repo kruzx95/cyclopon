@@ -23,8 +23,7 @@ async function renderEventActivity(params) {
       </nav>
       <div style="flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:48px 24px">
         <div>
-          <div style="font-family:ui-monospace,monospace;font-size:11px;font-weight:800;color:#1C3E24;letter-spacing:0.06em;margin-bottom:8px">// EVENT DOSSIER</div>
-          <div style="font-size:22px;font-weight:900;letter-spacing:-0.03em;color:#0D1117;margin-bottom:8px">MEMUAT DOSSIER EVENT...</div>
+          <div style="font-size:22px;font-weight:900;letter-spacing:-0.03em;color:#0D1117;margin-bottom:8px">MEMUAT DATA EVENT...</div>
           <div style="font-size:13px;color:#6B7280;font-weight:600">Mengambil data telemetri &amp; roster peserta</div>
         </div>
       </div>
@@ -113,11 +112,6 @@ async function renderEventActivity(params) {
             </div>
           </a>
 
-          <div class="nav-system-status">
-            <span class="system-radar-dot"></span>
-            <span class="mono-label">STAGE #${String(event.id).padStart(2, '0')} · EVENT DOSSIER</span>
-          </div>
-
           <div class="activity-nav-actions">
             <a href="/" data-link class="btn-gpx-chip activity-btn-beranda" title="Kembali ke Beranda">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
@@ -134,12 +128,6 @@ async function renderEventActivity(params) {
 
         <!-- ── Main Editorial Content ── -->
         <main class="activity-main-container fade-in">
-          <!-- Editorial Tech Badge -->
-          <div class="hero-tech-badge" style="margin-bottom:14px">
-            <span class="badge-hash">#</span>
-            <span class="badge-text">EVENT DOSSIER // STAGE #${String(event.id).padStart(2, '0')} · ROSTER &amp; TELEMETRI</span>
-          </div>
-
           <!-- ── Race Dossier Hero Card (Matches Beranda Right Column) ── -->
           <div class="event-detail-hero-card">
             <div class="event-detail-card">
@@ -148,7 +136,6 @@ async function renderEventActivity(params) {
                   ${isRegistrationOpen ? '<span class="live-radar-dot" aria-hidden="true"></span>' : ''}
                   <span>${isRegistrationOpen ? 'PENDAFTARAN BUKA' : 'EVENT SELESAI / ARSIP'}</span>
                 </div>
-                <span class="dossier-stage-code">STAGE ${String(event.id).padStart(2, '0')}</span>
               </div>
 
               <div class="dossier-event-header">

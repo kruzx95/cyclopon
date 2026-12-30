@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ── Landing page ──
   Router.register('/', async () => {
-    await loadPageDeps(['/js/lib/gpx-utils.js?v=9', '/js/pages/landing.js?v=131']);
+    await loadPageDeps(['/js/lib/gpx-utils.js?v=9', '/js/pages/landing.js?v=132']);
     renderLanding();
   });
 
@@ -175,7 +175,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Event Activity & Rider Roster Page (Kuyy.app Style) ──
   Router.register('/events/:id', async (params) => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=98'],
+      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=99'],
       ['/css/activity.css?v=92']
     );
     renderEventActivity(params);
@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/activities/:id', async (params) => {
     await loadPageDeps(
-      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=98'],
+      ['/js/libs/qrcode.min.js', '/js/pages/event-activity.js?v=99'],
       ['/css/activity.css?v=92']
     );
     renderEventActivity(params);

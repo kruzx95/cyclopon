@@ -128,7 +128,7 @@ function renderLanding() {
                   <span class="live-radar-dot"></span>
                   <span>LIVE COCKPIT FEED</span>
                 </div>
-                <span class="dossier-stage-code" id="dossierEventCode">STAGE 01</span>
+                <span class="dossier-event-code" id="dossierEventCode">EVENT</span>
               </div>
 
               <div class="dossier-event-header">
@@ -426,7 +426,7 @@ function renderLanding() {
         if (topEvent.access_pin_required) {
           dossierCode.innerHTML = '<span style="color:#FCA5A5;font-weight:900">DIBATASI (PIN)</span>';
         } else {
-          dossierCode.textContent = topEvent.active ? 'LIVE EVENT' : 'STAGE 01';
+          dossierCode.textContent = topEvent.active ? 'LIVE EVENT' : 'EVENT';
         }
       }
       if (dossierLaunch) {
