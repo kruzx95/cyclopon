@@ -15,7 +15,7 @@ NC='\033[0m' # No Color
 
 # Default Configuration
 VPS_USER="${VPS_USER:-ubuntu}"
-VPS_IP="${VPS_IP:-43.173.51.161}"
+VPS_IP="${VPS_IP:-43.163.6.21}"
 VPS_PORT="${VPS_PORT:-22}"
 VPS_DIR="${VPS_DIR:-/home/ubuntu/cyclopon}"
 BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "master")

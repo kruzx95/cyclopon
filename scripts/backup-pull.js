@@ -22,9 +22,9 @@ const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 require('dotenv').config();
 
-const VPS_HOST = process.env.VPS_HOST || process.env.DEPLOY_HOST || '';
+const VPS_HOST = process.env.VPS_HOST || process.env.DEPLOY_HOST || 'ubuntu@43.163.6.21';
 const VPS_PORT = String(process.env.VPS_PORT || process.env.DEPLOY_PORT || '22');
-const VPS_BACKUP_DIR = process.env.VPS_BACKUP_DIR || '/root/cyclopon/backups';
+const VPS_BACKUP_DIR = process.env.VPS_BACKUP_DIR || '/var/backups/cyclopon';
 const LOCAL_PULL_DIR = path.resolve(process.env.LOCAL_PULL_DIR || './backups/pulled');
 const PULL_KEEP_LOCAL = Math.max(1, Number(process.env.PULL_KEEP_LOCAL || 30));
 

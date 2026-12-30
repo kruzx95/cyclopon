@@ -9,7 +9,7 @@ const path = require('path');
 const { spawnSync, spawn } = require('child_process');
 
 const VPS_USER = process.env.VPS_USER || 'ubuntu';
-const VPS_IP   = process.env.VPS_IP   || '43.173.51.161';
+const VPS_IP   = process.env.VPS_IP   || '43.163.6.21';
 const VPS_PORT = process.env.VPS_PORT || '22';
 const VPS_DIR  = process.env.VPS_DIR  || '/home/ubuntu/cyclopon';
 
@@ -71,13 +71,14 @@ const remoteCommands = [
   `cd ${VPS_DIR}`,
   'echo "→ Menarik update terbaru dari GitHub..."',
   'git -c core.fileMode=false pull origin master',
-  'COMPOSE_FILE="docker-compose.yml"',
-  'if [ -f "docker-compose.prod.yml" ]; then COMPOSE_FILE="docker-compose.prod.yml"; fi',
-  'echo "→ Menggunakan compose file: $COMPOSE_FILE"',
+  'COMPOSE_ARGS="-f docker-compose.yml"',
+  'if [ -f "docker-compose.prod.yml" ]; then COMPOSE_ARGS="-f docker-compose.prod.yml"; fi',
+  'if echo "$COMPOSE_ARGS" | grep -q "docker-compose.prod.yml" && [ -f "docker-compose.16gb.yml" ]; then COMPOSE_ARGS="$COMPOSE_ARGS -f docker-compose.16gb.yml"; fi',
+  'echo "→ Menggunakan compose args: $COMPOSE_ARGS"',
   'echo "→ Membangun ulang (rebuild) container CycloPon..."',
-  'docker compose -f $COMPOSE_FILE up -d --build --force-recreate',
+  'docker compose $COMPOSE_ARGS up -d --build --force-recreate',
   'echo "→ Status container aktif:"',
-  'docker compose -f $COMPOSE_FILE ps'
+  'docker compose $COMPOSE_ARGS ps'
 ].join(' && ');
 
 const sshArgs = ['-p', VPS_PORT, `${VPS_USER}@${VPS_IP}`, remoteCommands];
