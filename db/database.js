@@ -5,7 +5,10 @@ const fs = require('fs');
 const dbDir = path.join(__dirname, '..', 'data');
 if (!fs.existsSync(dbDir)) fs.mkdirSync(dbDir, { recursive: true });
 
-const db = new Database(path.join(dbDir, 'cyclopon.db'));
+const dbPath = process.env.DB_PATH || path.join(dbDir, 'cyclopon.db');
+const dbParentDir = path.dirname(dbPath);
+if (!fs.existsSync(dbParentDir)) fs.mkdirSync(dbParentDir, { recursive: true });
+const db = new Database(dbPath);
 
 // Enable WAL mode for better concurrent reads
 db.pragma('journal_mode = WAL');

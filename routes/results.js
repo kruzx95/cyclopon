@@ -727,3 +727,4 @@ router.get('/events/:id/export/csv', requireEventAccessForResults, (req, res) =>
 
 module.exports = router;
 module.exports.invalidateResultsCache = invalidateResultsCache;
+module.exports.calculateEventResults = calculateEventResults;
