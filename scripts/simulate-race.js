@@ -8,6 +8,7 @@
  *   node scripts/simulate-race.js
  *   node scripts/simulate-race.js --speed 5x
  *   node scripts/simulate-race.js --event 21 --interval 1000
+ *   node scripts/simulate-race.js --event 11917 --speed 90x --transport history
  */
 
 const fs = require('fs');
@@ -21,12 +22,14 @@ let eventId = 21;
 let speedMultiplier = 3.0; // 3x faster than real-time for dynamic demo feel
 let tickIntervalMs = 1500;  // Update every 1.5s
 let serverPort = process.env.PORT || 3000;
+let transport = 'osmand';
 
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--event' && args[i + 1]) eventId = Number(args[i + 1]);
   if (args[i] === '--speed' && args[i + 1]) speedMultiplier = parseFloat(args[i + 1].replace('x', ''));
   if (args[i] === '--interval' && args[i + 1]) tickIntervalMs = Number(args[i + 1]);
   if (args[i] === '--port' && args[i + 1]) serverPort = Number(args[i + 1]);
+  if (args[i] === '--transport' && args[i + 1]) transport = String(args[i + 1]).toLowerCase();
 }
 
 // Fallback to active event if --event argument was not passed
@@ -98,6 +101,7 @@ const totalRouteKm = computeTrackCumulativeKm(trackpoints);
 // 4. Load Riders & Checkpoints
 const riders = event ? db.getRidersByEvent.all(eventId) : [];
 const checkpoints = event ? db.getCheckpointsByEvent.all(eventId) : [];
+const riderTokensById = new Map(riders.map(r => [Number(r.id), r.token]));
 
 // Track splits to avoid duplicate recordings within a race loop
 const existingSplits = event ? db.db.prepare('SELECT rider_id, checkpoint_id FROM rider_splits WHERE event_id = ?').all(eventId) : [];
@@ -157,10 +161,50 @@ let isStopping = false;
 const RESET_COOLDOWN_TICKS = 4;
 let resetCooldown = RESET_COOLDOWN_TICKS;
 
-// Kirim posisi lewat endpoint ingest produksi (/api/osmand), satu request per rider.
-// Dengan begitu simulasi menguji jalur yang sama dengan Traccar Client sungguhan:
-// filter akurasi, validasi fisika, akumulasi jarak, dan deteksi idle.
+function fallbackInsertPosition(p) {
+  try {
+    const insertStmt = db.db.prepare(`
+      INSERT INTO position_history (event_id, rider_id, latitude, longitude, speed, distance_km, recorded_at, accuracy, moved_m, is_idle)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    insertStmt.run(
+      eventId, p.rider_id, p.latitude, p.longitude, p.speed,
+      p.distance_km, p.recorded_at, null, null, 0
+    );
+  } catch (e) {}
+}
+
+// Default mengirim lewat /api/osmand seperti Traccar Client. Mode --transport history
+// mempercepat demo rute panjang tanpa terkena validasi kecepatan fisika server.
 function postPositions(batch) {
+  if (transport === 'history') {
+    for (const p of batch) {
+      const body = JSON.stringify({
+        rider_id: p.rider_id,
+        latitude: p.latitude,
+        longitude: p.longitude,
+        speed: p.speed || 0,
+        distance_km: p.distance_km,
+        battery: p.battery,
+        recorded_at: p.recorded_at
+      });
+      const req = http.request({
+        hostname: '127.0.0.1',
+        port: serverPort,
+        path: `/api/events/${eventId}/history`,
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(body),
+          'x-rider-token': riderTokensById.get(Number(p.rider_id)) || ''
+        }
+      }, res => { res.resume(); });
+      req.on('error', () => fallbackInsertPosition(p));
+      req.end(body);
+    }
+    return;
+  }
+
   for (const p of batch) {
     const params = new URLSearchParams({
       id: String(p.rider_id),
@@ -181,21 +225,7 @@ function postPositions(batch) {
       res.resume();
     });
 
-    req.on('error', () => {
-      // Fallback: simpan langsung ke SQLite bila server HTTP tidak berjalan.
-      // Kolom baru diisi agar perilakunya sejalan dengan jalur ingest normal.
-      try {
-        const insertStmt = db.db.prepare(`
-          INSERT INTO position_history (event_id, rider_id, latitude, longitude, speed, distance_km, recorded_at, accuracy, moved_m, is_idle)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `);
-        insertStmt.run(
-          eventId, p.rider_id, p.latitude, p.longitude, p.speed,
-          p.distance_km, p.recorded_at, null, null, 0
-        );
-      } catch (e) {}
-    });
-
+    req.on('error', () => fallbackInsertPosition(p));
     req.end();
   }
 }
@@ -392,7 +422,7 @@ function renderDashboard(tick, states, recentCpHits, allFinished, cooldownTicks)
   } else if (recentCpHits.length > 0) {
     console.log(`\x1b[33m🔔 ${recentCpHits.join(' | ')}\x1b[0m`);
   } else {
-    console.log('💡 Buka browser di \x1b[1mhttp://localhost:3000/watch/21\x1b[0m untuk memantau pergerakan live!');
+    console.log(`💡 Buka browser di \x1b[1mhttp://localhost:${serverPort}/watch/${eventId}\x1b[0m untuk memantau pergerakan live!`);
   }
   console.log('\x1b[90mTekan Ctrl+C untuk menghentikan simulator race kapan saja.\x1b[0m');
 }
