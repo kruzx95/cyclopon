@@ -19,7 +19,7 @@ Panduan ringkas operasional untuk memantau **CycloPon Live Tracker** (`https://c
   - `cyclopon-app`: `1536MiB` (Node heap maksimal 1024 MB)
   - `cyclopon-traccar`: `1536MiB` (JVM `-Xms128m -Xmx1024m`)
 
-  > Catatan: limit RAM baru (`1536MiB`/`384MiB`) hanya diterapkan setelah VPS 8 vCPU / 16 GB aktif. Selama masih memakai VPS 2 GB lama, pertahankan limit lama (`192MiB`/`384MiB`/`700MiB`).
+  > Catatan: limit RAM baru (`1536MiB`/`384MiB`) hanya diterapkan setelah VPS 8 vCPU / 16 GB aktif lewat override `docker-compose.16gb.yml` (`docker compose -f docker-compose.prod.yml -f docker-compose.16gb.yml up -d`). Selama masih memakai VPS 2 GB lama, `docker-compose.prod.yml` tetap memakai limit lama (`192MiB`/`384MiB`/`700MiB`).
 - [ ] **Pastikan perlindungan aktif:**
   - Cloudflare `Security → Security rules` → rule **`Block HTTP Flood (Allow OsmAnd)`** berstatus **`Active`** (`60 req / 10 detik`, Action: `Block`, pengecualian path `/api/osmand`).
   - `fail2ban` SSH aktif (`sudo fail2ban-client status sshd`).

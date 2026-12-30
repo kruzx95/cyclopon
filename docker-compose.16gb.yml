@@ -1,0 +1,13 @@
+services:
+  caddy:
+    mem_limit: 384m
+
+  cyclopon:
+    mem_limit: 1536m
+    environment:
+      - NODE_OPTIONS=--max-old-space-size=1024
+
+  traccar:
+    mem_limit: 1536m
+    environment:
+      - JAVA_TOOL_OPTIONS=-Xms128m -Xmx1024m
