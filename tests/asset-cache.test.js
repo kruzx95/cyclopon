@@ -4,6 +4,7 @@ const http = require('node:http');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../db/database');
+const rootDir = path.join(__dirname, '..');
 const app = require('../server');
 
 test('HTTP cache policy for versioned assets', async (t) => {
@@ -82,6 +83,25 @@ test('HTTP cache policy for versioned assets', async (t) => {
     assert.equal(csp.includes('unpkg.com'), false);
     const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'pages', 'live-map.js'), 'utf8');
     assert.equal(src.includes('unpkg.com'), false);
+  });
+
+  await t.test('no application JS loads assets from unpkg', () => {
+    const jsRoot = path.join(__dirname, '..', 'public', 'js');
+    const files = [];
+    const walk = (dir) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name === 'libs') continue;
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.isFile() && entry.name.endsWith('.js')) files.push(full);
+      }
+    };
+    walk(jsRoot);
+    assert.ok(files.length > 0);
+    for (const file of files) {
+      const text = fs.readFileSync(file, 'utf8');
+      assert.equal(text.includes('unpkg.com'), false, `unexpected unpkg dependency in ${path.relative(rootDir, file)}`);
+    }
   });
 
   await t.test('teardown', async () => {

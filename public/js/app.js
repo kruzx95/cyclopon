@@ -225,7 +225,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Router.register('/winata/event-reports', async (params) => {
     await loadPageDeps(
-      ['/js/pages/admin-dashboard.js?v=105', '/js/pages/admin-event-reports.js?v=89'],
+      ['/js/pages/admin-dashboard.js?v=105', '/js/pages/admin-event-reports.js?v=90'],
       ['/css/admin.css?v=105']
     );
     renderAdminEventReports(params);

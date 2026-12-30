@@ -17,10 +17,10 @@ async function renderAdminEventReports(params = {}) {
 
   // 2. Load Leaflet & GPX dependencies dynamically
   await loadScripts([
-    'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
-    '/js/lib/gpx-utils.js'
+    '/js/libs/leaflet/leaflet.js?v=1',
+    '/js/lib/gpx-utils.js?v=9'
   ]);
-  loadCss('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
+  loadCss('/js/libs/leaflet/leaflet.css?v=1');
 
   const app = document.getElementById('app');
   app.innerHTML = `

@@ -16,6 +16,7 @@ const { calculateEventResults } = require('../routes/results');
 const RIDERS = 50;
 const POINTS_PER_RIDER = 960;
 const TOTAL_POINTS = RIDERS * POINTS_PER_RIDER;
+const gpxDir = path.join(__dirname, '..', 'public', 'gpx');
 
 function round2(value) {
   return Math.round(value * 100) / 100;
@@ -29,83 +30,89 @@ function summarize(times) {
 }
 
 async function main() {
-  const todayWib = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
-  const eventRes = db.createEvent.run({ name: 'Profile Synthetic Event', date: todayWib });
-  const eventId = Number(eventRes.lastInsertRowid);
-  const startMs = Date.now() - 60 * 60 * 1000;
-  db.db.prepare(
-    "UPDATE events SET cot_mode='live', cot_start_time='00:00', cot_start_ms=?, cot_pace=?, gpx_path=? WHERE id=?"
-  ).run(startMs, 15, `/gpx/${eventId}.gpx`, eventId);
-
-  const gpxDir = path.join(__dirname, '..', 'public', 'gpx');
-  fs.mkdirSync(gpxDir, { recursive: true });
-  const gpxPath = path.join(gpxDir, `${eventId}.gpx`);
-  fs.writeFileSync(gpxPath, `<?xml version="1.0"?><gpx version="1.1"><trk><trkseg><trkpt lat="0" lon="0"></trkpt><trkpt lat="-1.496" lon="0"></trkpt></trkseg></trk></gpx>`);
-
-  const riders = [];
-  for (let i = 0; i < RIDERS; i++) {
-    const result = db.createRider.run({
-      event_id: eventId,
-      bib: String(i + 1).padStart(3, '0'),
-      name: `Profile Rider ${i + 1}`,
-      pin: '1234',
-      traccar_device_id: 900000 + i,
-      color: '#00E5FF'
-    });
-    riders.push(Number(result.lastInsertRowid));
-  }
-
-  const insert = db.db.prepare(`
-    INSERT INTO position_history
-      (event_id, rider_id, latitude, longitude, speed, distance_km, recorded_at, accuracy, moved_m, is_idle)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  const now = Date.now();
-  const insertAll = db.db.transaction(() => {
-    for (let i = 0; i < RIDERS; i++) {
-      const riderId = riders[i];
-      for (let k = 0; k < POINTS_PER_RIDER; k++) {
-        const distanceKm = (k / (POINTS_PER_RIDER - 1)) * 150;
-        const recordedAt = new Date(now - (POINTS_PER_RIDER - 1 - k) * 45000).toISOString();
-        insert.run(
-          eventId,
-          riderId,
-          -(distanceKm / 111) - 0.001 * (i + 1),
-          0.001 * (i + 1),
-          25,
-          round2(distanceKm),
-          recordedAt,
-          5,
-          35,
-          0
-        );
-      }
-    }
-  });
-  insertAll();
-
-  let maxEventLoopLagMs = 0;
-  let expectedAt = Date.now() + 10;
-  const lagTimer = setInterval(() => {
-    const nowMs = Date.now();
-    const lag = nowMs - expectedAt;
-    if (lag > maxEventLoopLagMs) maxEventLoopLagMs = lag;
-    expectedAt = nowMs + 10;
-  }, 10);
-
-  const measureRuns = async (fn, runs = 3) => {
-    const times = [];
-    for (let i = 0; i < runs; i++) {
-      await new Promise(resolve => setTimeout(resolve, 25));
-      const started = performance.now();
-      fn();
-      times.push(performance.now() - started);
-      await new Promise(resolve => setTimeout(resolve, 25));
-    }
-    return summarize(times);
-  };
-
+  let gpxPath = null;
+  let lagTimer = null;
   try {
+    fs.mkdirSync(gpxDir, { recursive: true });
+    let eventId = 800000000 + Math.floor(Math.random() * 100000000);
+    while (db.getEventById.get(eventId) || fs.existsSync(path.join(gpxDir, `${eventId}.gpx`))) {
+      eventId++;
+    }
+
+    const todayWib = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+    const insertEvent = db.db.prepare('INSERT INTO events (id, name, date, gpx_path) VALUES (?, ?, ?, ?)');
+    insertEvent.run(eventId, 'Profile Synthetic Event', todayWib, `/gpx/${eventId}.gpx`);
+    const startMs = Date.now() - 60 * 60 * 1000;
+    db.db.prepare(
+      "UPDATE events SET cot_mode='live', cot_start_time='00:00', cot_start_ms=?, cot_pace=? WHERE id=?"
+    ).run(startMs, 15, eventId);
+
+    gpxPath = path.join(gpxDir, `${eventId}.gpx`);
+    fs.writeFileSync(gpxPath, `<?xml version="1.0"?><gpx version="1.1"><trk><trkseg><trkpt lat="0" lon="0"></trkpt><trkpt lat="-1.496" lon="0"></trkpt></trkseg></trk></gpx>`);
+
+    const riders = [];
+    for (let i = 0; i < RIDERS; i++) {
+      const result = db.createRider.run({
+        event_id: eventId,
+        bib: String(i + 1).padStart(3, '0'),
+        name: `Profile Rider ${i + 1}`,
+        pin: '1234',
+        traccar_device_id: 900000 + i,
+        color: '#00E5FF'
+      });
+      riders.push(Number(result.lastInsertRowid));
+    }
+
+    const insert = db.db.prepare(`
+      INSERT INTO position_history
+        (event_id, rider_id, latitude, longitude, speed, distance_km, recorded_at, accuracy, moved_m, is_idle)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const now = Date.now();
+    const insertAll = db.db.transaction(() => {
+      for (let i = 0; i < RIDERS; i++) {
+        const riderId = riders[i];
+        for (let k = 0; k < POINTS_PER_RIDER; k++) {
+          const distanceKm = (k / (POINTS_PER_RIDER - 1)) * 150;
+          const recordedAt = new Date(now - (POINTS_PER_RIDER - 1 - k) * 45000).toISOString();
+          insert.run(
+            eventId,
+            riderId,
+            -(distanceKm / 111) - 0.001 * (i + 1),
+            0.001 * (i + 1),
+            25,
+            round2(distanceKm),
+            recordedAt,
+            5,
+            35,
+            0
+          );
+        }
+      }
+    });
+    insertAll();
+
+    let maxEventLoopLagMs = 0;
+    let expectedAt = Date.now() + 10;
+    lagTimer = setInterval(() => {
+      const nowMs = Date.now();
+      const lag = nowMs - expectedAt;
+      if (lag > maxEventLoopLagMs) maxEventLoopLagMs = lag;
+      expectedAt = nowMs + 10;
+    }, 10);
+
+    const measureRuns = async (fn, runs = 3) => {
+      const times = [];
+      for (let i = 0; i < runs; i++) {
+        await new Promise(resolve => setTimeout(resolve, 25));
+        const started = performance.now();
+        fn();
+        times.push(performance.now() - started);
+        await new Promise(resolve => setTimeout(resolve, 25));
+      }
+      return summarize(times);
+    };
+
     const resultsMs = await measureRuns(() => calculateEventResults(eventId));
     const virtualCotMs = await measureRuns(() => virtualCot.evaluateVirtualCot(eventId, { force: true }));
 
@@ -117,9 +124,11 @@ async function main() {
       maxEventLoopLagMs: Math.round(maxEventLoopLagMs)
     }));
   } finally {
-    clearInterval(lagTimer);
+    if (lagTimer) clearInterval(lagTimer);
     try { db.db.close(); } catch {}
-    try { fs.unlinkSync(gpxPath); } catch {}
+    if (gpxPath) {
+      try { fs.unlinkSync(gpxPath); } catch {}
+    }
     for (const ext of ['', '-wal', '-shm']) {
       try { fs.unlinkSync(dbPath + ext); } catch {}
     }

@@ -36,4 +36,7 @@ test('event checklist documents new VPS and container limits', () => {
   assert.match(checklist, /1536MiB/);
   assert.match(checklist, /384MiB/);
   assert.match(checklist, /hanya diterapkan setelah VPS/i);
+  assert.match(checklist, /SESSION_SECRET/);
+  assert.match(checklist, /ADMIN_PASSWORD/);
+  assert.match(checklist, /TRACCAR_PASS/);
 });

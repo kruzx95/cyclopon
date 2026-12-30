@@ -7,6 +7,8 @@ const { validateProductionConfig } = require('../lib/runtime-config');
 test('production config validation', () => {
   assert.ok(validateProductionConfig({ SESSION_SECRET: '', ADMIN_PASSWORD: 'x' }).errors.length > 0);
   assert.ok(validateProductionConfig({ SESSION_SECRET: 'change_this_to_a_random_32char_secret', ADMIN_PASSWORD: 'x' }).errors.length > 0);
+  assert.ok(validateProductionConfig({ SESSION_SECRET: 'abc', ADMIN_PASSWORD: 'x' }).errors.length > 0);
+  assert.ok(validateProductionConfig({ SESSION_SECRET: ' '.repeat(40), ADMIN_PASSWORD: 'x' }).errors.length > 0);
   assert.ok(validateProductionConfig({ SESSION_SECRET: 'a'.repeat(32), ADMIN_PASSWORD: 'ganti_dengan_password_admin_yang_sangat_kuat' }).errors.length > 0);
   assert.equal(validateProductionConfig({ SESSION_SECRET: 'a'.repeat(32), ADMIN_PASSWORD: 'x', TRACCAR_PASS: 'admin' }).errors.length, 0);
   assert.equal(validateProductionConfig({ SESSION_SECRET: 'a'.repeat(32), ADMIN_PASSWORD: 'x', TRACCAR_PASS: 'admin' }).warnings.length, 1);

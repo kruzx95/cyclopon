@@ -7,6 +7,7 @@ Panduan ringkas operasional untuk memantau **CycloPon Live Tracker** (`https://c
 ## 1. Persiapan H-1 (Sabtu, 16 Januari 2027)
 
 - [ ] **Backup database** sekali dari panel admin agar ada cadangan aman sebelum hari-H.
+- [ ] **Siapkan `.env` produksi sebelum deploy aplikasi:** pastikan `SESSION_SECRET` acak minimal 32 karakter (bukan nilai contoh), `ADMIN_PASSWORD` kuat (bukan placeholder), dan `TRACCAR_PASS` bukan `admin`/`changeme`. Server production menolak start jika `SESSION_SECRET` atau `ADMIN_PASSWORD` belum valid, dan memberi peringatan jika kredensial Traccar masih default.
 - [ ] **Nonaktifkan event lama yang sudah selesai** (`active = 0`) agar daftar event tetap rapi dan tidak mengganggu peserta.
 - [ ] **Bersihkan / reset data uji coba** pada event aktif supaya leaderboard dan peta mulai dari `0 km`.
 - [ ] **Pastikan container sehat** lewat SSH VPS:
