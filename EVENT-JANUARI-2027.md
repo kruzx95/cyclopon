@@ -13,10 +13,12 @@ Panduan ringkas operasional untuk memantau **CycloPon Live Tracker** (`https://c
   ```bash
   cd ~/cyclopon && docker compose -f docker-compose.prod.yml ps && docker stats --no-stream
   ```
-  Target batas RAM (`LIMIT`) aktif:
-  - `cyclopon-proxy`: `192MiB`
-  - `cyclopon-app`: `384MiB`
-  - `cyclopon-traccar`: `700MiB` (JVM `-Xms128m -Xmx512m`)
+  Target batas RAM (`LIMIT`) aktif untuk VPS 8 vCPU / 16 GB:
+  - `cyclopon-proxy`: `384MiB`
+  - `cyclopon-app`: `1536MiB` (Node heap maksimal 1024 MB)
+  - `cyclopon-traccar`: `1536MiB` (JVM `-Xms128m -Xmx1024m`)
+
+  > Catatan: limit RAM baru (`1536MiB`/`384MiB`) hanya diterapkan setelah VPS 8 vCPU / 16 GB aktif. Selama masih memakai VPS 2 GB lama, pertahankan limit lama (`192MiB`/`384MiB`/`700MiB`).
 - [ ] **Pastikan perlindungan aktif:**
   - Cloudflare `Security → Security rules` → rule **`Block HTTP Flood (Allow OsmAnd)`** berstatus **`Active`** (`60 req / 10 detik`, Action: `Block`, pengecualian path `/api/osmand`).
   - `fail2ban` SSH aktif (`sudo fail2ban-client status sshd`).
@@ -32,7 +34,7 @@ Cukup buka **3 layar** ini selama acara berlangsung (terutama saat jam **Start**
 | Metrik | Normal | Waspada |
 | :--- | :--- | :--- |
 | **CPU & Load Avg** | `< 50%` (Load `< 1.5`) | `> 80%` terus selama 2+ menit |
-| **RAM** | `< 65%` (`< 1.2 GB`) | `> 80%` (`> 1.5 GB`) |
+| **RAM** | `< 65%` (`< 10.4 GB` dari 16 GB) | `> 80%` (`> 12.8 GB`) |
 | **Engine GPS Traccar** | Aktif menerima titik GPS | `STANDBY` padahal peserta sudah start |
 | **Alerts / SOS** | Kosong / terkendali | Ada laporan medis atau mekanik dari rider |
 
@@ -50,7 +52,7 @@ Jalankan live monitor (tekan `Ctrl + C` untuk keluar):
 docker stats
 ```
 Arti singkat kolom penting:
-- **`CPU %`:** pemakaian prosesor (VPS 2 vCPU, maksimal `200%`). Normal jauh di bawah `100%`.
+- **`CPU %`:** pemakaian prosesor (VPS 8 vCPU, maksimal `800%`). Normal jauh di bawah `400%`.
 - **`MEM USAGE / LIMIT` & `MEM %`:** pemakaian RAM terhadap batas container. Normal `< 80%`.
 
 ---
