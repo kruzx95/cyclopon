@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const express = require('express');
 const router = express.Router();
 const db = require('../db/database');
@@ -13,7 +14,7 @@ const virtualCot = require('../lib/virtual-cot');
 const requireEventAccessForHistory = requireEventAccess();
 
 // In-memory micro-cache to mitigate high spectator concurrency spikes (TTL: 2s)
-const latestPositionsCache = new Map(); // eventId -> { timestamp: number, data: Array }
+const latestPositionsCache = new Map(); // eventId -> { timestamp: number, json: string, etag: string, data: Array }
 const LATEST_POSITIONS_TTL_MS = 2000;
 
 function invalidateLatestPositionsCache(eventId) {
@@ -29,10 +30,15 @@ router.get('/events/:id/positions/latest', requireEventAccessForHistory, (req, r
   const eventId = Number(req.params.id);
   const now = Date.now();
 
-  // Fast-path: serve from in-memory cache if fresh (< 2s old)
+  // Fast-path: serve serialized cache if fresh (< 2s old)
   const cached = latestPositionsCache.get(eventId);
   if (cached && (now - cached.timestamp < LATEST_POSITIONS_TTL_MS)) {
-    return res.json(cached.data);
+    res.set('ETag', cached.etag);
+    res.set('Cache-Control', 'no-cache');
+    if (String(req.headers['if-none-match'] || '').trim() === cached.etag) {
+      return res.status(304).end();
+    }
+    return res.type('application/json').send(cached.json);
   }
 
   const event = db.getEventById.get(eventId);
@@ -53,15 +59,16 @@ router.get('/events/:id/positions/latest', requireEventAccessForHistory, (req, r
     const totalCps = officialCps.length;
 
     const latestRows = db.db.prepare(`
-      SELECT 
-        h.*, 
-        r.bib as rider_bib, 
-        r.name as rider_name, 
-        r.color as rider_color, 
-        r.traccar_device_id,
+      SELECT
+        h.rider_id,
+        h.latitude,
+        h.longitude,
+        h.recorded_at,
+        h.moved_m,
+        h.is_idle,
+        h.distance_km,
         agg.max_distance_km
       FROM position_history h
-      JOIN riders r ON h.rider_id = r.id
       JOIN (
         SELECT rider_id, MAX(id) AS max_id, MAX(distance_km) AS max_distance_km
         FROM position_history
@@ -165,7 +172,12 @@ router.get('/events/:id/positions/latest', requireEventAccessForHistory, (req, r
       }
 
       return {
-        ...row,
+        rider_id: row.rider_id,
+        latitude: row.latitude,
+        longitude: row.longitude,
+        recorded_at: row.recorded_at,
+        moved_m: row.moved_m != null ? row.moved_m : null,
+        is_idle: row.is_idle != null ? row.is_idle : null,
         max_distance_km: maxKm,
         has_passed_start: hasPassedStart,
         is_finished: isFinished,
@@ -173,8 +185,13 @@ router.get('/events/:id/positions/latest', requireEventAccessForHistory, (req, r
       };
     });
 
-    latestPositionsCache.set(eventId, { timestamp: now, data: enriched || [] });
-    res.json(enriched || []);
+    const payload = enriched || [];
+    const json = JSON.stringify(payload);
+    const etag = `"${crypto.createHash('sha256').update(json).digest('hex').slice(0, 32)}"`;
+    latestPositionsCache.set(eventId, { timestamp: now, json, etag, data: payload });
+    res.set('ETag', etag);
+    res.set('Cache-Control', 'no-cache');
+    res.type('application/json').send(json);
   } catch (err) {
     console.error('[History] Gagal mengambil posisi terbaru:', err.message);
     res.status(500).json({ error: 'Gagal mengambil posisi terbaru.' });
