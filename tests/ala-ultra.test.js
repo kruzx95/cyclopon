@@ -296,6 +296,41 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
     });
     assert.equal(missingOccupation.status, 400);
 
+    const numericName = await fetch(`${baseUrl}/api/ala-ultra/register`, {
+      method: 'POST',
+      body: buildValidFormData({ full_name: '3274050810950003' })
+    });
+    assert.equal(numericName.status, 400);
+    assert.match((await numericName.json()).error, /tidak boleh berisi angka/i);
+
+    const mixedNumericName = await fetch(`${baseUrl}/api/ala-ultra/register`, {
+      method: 'POST',
+      body: buildValidFormData({ full_name: 'Reza 123' })
+    });
+    assert.equal(mixedNumericName.status, 400);
+    assert.match((await mixedNumericName.json()).error, /tidak boleh berisi angka/i);
+
+    const symbolOnlyName = await fetch(`${baseUrl}/api/ala-ultra/register`, {
+      method: 'POST',
+      body: buildValidFormData({ full_name: '...' })
+    });
+    assert.equal(symbolOnlyName.status, 400);
+    assert.match((await symbolOnlyName.json()).error, /harus berisi huruf/i);
+
+    const numericEmergencyName = await fetch(`${baseUrl}/api/ala-ultra/register`, {
+      method: 'POST',
+      body: buildValidFormData({ emergency_name: '08123456789' })
+    });
+    assert.equal(numericEmergencyName.status, 400);
+    assert.match((await numericEmergencyName.json()).error, /tidak boleh berisi angka/i);
+
+    const numericPayerName = await fetch(`${baseUrl}/api/ala-ultra/register`, {
+      method: 'POST',
+      body: buildValidFormData({ payer_account_name: '123456789' })
+    });
+    assert.equal(numericPayerName.status, 400);
+    assert.match((await numericPayerName.json()).error, /tidak boleh berisi angka/i);
+
     const infoPayload = await (await fetch(`${baseUrl}/api/ala-ultra/info`)).json();
     if (infoPayload.early_bid_active) {
       const missingJersey = await fetch(`${baseUrl}/api/ala-ultra/register`, {
@@ -441,7 +476,7 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
     for (let count = infoBefore.registered_count; count < targetQuota; count++) {
       const regMore = await fetch(`${baseUrl}/api/ala-ultra/register`, {
         method: 'POST',
-        body: buildValidFormData({ full_name: `Siti Aminah ${count}`, whatsapp: `0812000000${String(count).padStart(2, '0')}` })
+        body: buildValidFormData({ full_name: `Siti Aminah ${String.fromCharCode(65 + count)}`, whatsapp: `0812000000${String(count).padStart(2, '0')}` })
       });
       assert.equal(regMore.status, 201);
       createdRegIds.push((await regMore.json()).registration.id);

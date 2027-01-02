@@ -301,6 +301,12 @@ function cleanStr(val, maxLen = 500) {
   return String(val).trim().slice(0, maxLen);
 }
 
+function isValidPersonName(val) {
+  const s = cleanStr(val, 120);
+  if (!s || /\d/.test(s)) return false;
+  return /\p{L}/u.test(s);
+}
+
 function normalizePhoneDigits(val) {
   return String(val || '').replace(/\D/g, '');
 }
@@ -399,6 +405,8 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
       const jerseyRequired = earlyState.jerseyActive && validJerseySizes.length > 0;
 
       if (!fullName) return fail(400, 'Nama lengkap sesuai KTP wajib diisi.');
+      if (/\d/.test(fullName)) return fail(400, 'Nama lengkap tidak boleh berisi angka.');
+      if (!isValidPersonName(fullName)) return fail(400, 'Nama lengkap harus berisi huruf.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return fail(400, 'Tanggal lahir tidak valid.');
       if (!['Laki-laki', 'Perempuan'].includes(gender)) return fail(400, 'Jenis kelamin wajib dipilih.');
       const waDigits = normalizePhoneDigits(whatsapp);
@@ -419,6 +427,8 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
       const emergencyWhatsapp = cleanStr(body.emergency_whatsapp, 30);
 
       if (!emergencyName) return fail(400, 'Nama kontak darurat wajib diisi.');
+      if (/\d/.test(emergencyName)) return fail(400, 'Nama kontak darurat tidak boleh berisi angka.');
+      if (!isValidPersonName(emergencyName)) return fail(400, 'Nama kontak darurat harus berisi huruf.');
       if (!emergencyRelation) return fail(400, 'Hubungan dengan peserta wajib diisi.');
       const emgDigits = normalizePhoneDigits(emergencyWhatsapp);
       if (emgDigits.length < 9 || emgDigits.length > 16) return fail(400, 'Nomor WhatsApp kontak darurat tidak valid.');
@@ -485,6 +495,8 @@ publicRouter.post('/register', submitRateLimiter, (req, res) => {
       const paymentDate = cleanStr(body.payment_date, 20);
 
       if (!payerAccountName) return fail(400, 'Nama pemilik rekening pengirim wajib diisi.');
+      if (/\d/.test(payerAccountName)) return fail(400, 'Nama pemilik rekening tidak boleh berisi angka.');
+      if (!isValidPersonName(payerAccountName)) return fail(400, 'Nama pemilik rekening harus berisi huruf.');
       const paymentAmount = parsePaymentAmount(paymentAmountRaw);
       if (!Number.isFinite(paymentAmount) || paymentAmount < 1000) {
         return fail(400, 'Nominal pembayaran harus diisi lengkap dalam Rupiah tanpa titik atau singkatan (minimal Rp 1.000, contoh: 250000).');

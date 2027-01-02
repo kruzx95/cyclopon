@@ -1026,6 +1026,11 @@ function renderAlaUltraRegisterPage() {
     }
   }
 
+  function isValidPersonName(value) {
+    const s = String(value || '').trim();
+    return Boolean(s) && !/\d/.test(s) && /\p{L}/u.test(s);
+  }
+
   function validateCurrentSection() {
     syncInputsFromDom();
     const f = state.form;
@@ -1034,6 +1039,8 @@ function renderAlaUltraRegisterPage() {
 
     if (state.step === 1) {
       if (!f.full_name.trim()) return 'Nama lengkap sesuai KTP wajib diisi.';
+      if (/\d/.test(f.full_name)) return 'Nama lengkap tidak boleh berisi angka.';
+      if (!isValidPersonName(f.full_name)) return 'Nama lengkap harus berisi huruf.';
       if (!f.birth_date) return 'Tanggal lahir wajib diisi.';
       if (!f.gender) return 'Jenis kelamin wajib dipilih.';
       const waDigits = f.whatsapp.replace(/\D/g, '');
@@ -1049,6 +1056,8 @@ function renderAlaUltraRegisterPage() {
       }
     } else if (state.step === 2) {
       if (!f.emergency_name.trim()) return 'Nama kontak darurat wajib diisi.';
+      if (/\d/.test(f.emergency_name)) return 'Nama kontak darurat tidak boleh berisi angka.';
+      if (!isValidPersonName(f.emergency_name)) return 'Nama kontak darurat harus berisi huruf.';
       if (!f.emergency_relation.trim()) return 'Hubungan dengan peserta wajib diisi.';
       const emgDigits = f.emergency_whatsapp.replace(/\D/g, '');
       if (emgDigits.length < 9 || emgDigits.length > 16) return 'Nomor WhatsApp kontak darurat tidak valid (minimal 9 digit angka).';
@@ -1080,6 +1089,8 @@ function renderAlaUltraRegisterPage() {
       if (!f.partner_data_consent) return 'Pilih konfirmasi persetujuan penggunaan dan pembagian data peserta terlebih dahulu.';
     } else if (state.step === 6) {
       if (!f.payer_account_name.trim()) return 'Nama pemilik rekening pengirim wajib diisi.';
+      if (/\d/.test(f.payer_account_name)) return 'Nama pemilik rekening tidak boleh berisi angka.';
+      if (!isValidPersonName(f.payer_account_name)) return 'Nama pemilik rekening harus berisi huruf.';
       const amtDigits = String(f.payment_amount || '').replace(/\D/g, '');
       const amt = Number(amtDigits);
       if (!Number.isFinite(amt) || amt < 1000) return 'Nominal pembayaran harus diisi lengkap dalam Rupiah (minimal Rp 1.000, contoh: 350.000).';
