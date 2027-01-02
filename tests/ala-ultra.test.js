@@ -668,6 +668,9 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
     assert.match(regPage, /bindPersonNameInput\('aauEmergencyName'\)/);
     assert.match(regPage, /bindPersonNameInput\('aauPayerName'\)/);
     assert.match(regPage, /test\(e\.key\)\) e\.preventDefault\(\)/);
+    assert.match(regPage, /matchedInactiveTier/);
+    assert.match(regPage, /f\.payment_amount = feeExampleDigits/);
+    assert.match(regPage, /tierDigitsFallback/);
 
     const adminSidebarSrc = fs.readFileSync(path.join(ROOT, 'public/js/pages/admin-dashboard.js'), 'utf8');
     assert.match(adminSidebarSrc, /href="\/winata\/ala-ultra"[\s\S]*?ALA-ALA ULTRA/);

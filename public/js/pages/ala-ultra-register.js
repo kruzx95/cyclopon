@@ -895,11 +895,17 @@ function renderAlaUltraRegisterPage() {
     const feeExampleDigits = String(activePriceRaw).replace(/\D/g, '') || (earlyActive ? '250000' : '350000');
     const feeExpectedNum = Number(feeExampleDigits) || 0;
     const feeDisplay = formatRupiahOrRaw(activePriceRaw);
+    const inactivePriceRaw = earlyActive
+      ? (cfg.regular_bid_price || '350000')
+      : (cfg.early_bid_price || cfg.fee_amount || '250000');
+    const inactiveTierDigits = String(inactivePriceRaw).replace(/\D/g, '');
     const existingPayDigits = String(f.payment_amount || '').replace(/\D/g, '');
-    if (!existingPayDigits && feeExampleDigits) {
+    const matchedInactiveTier = Boolean(inactiveTierDigits) && existingPayDigits === inactiveTierDigits && existingPayDigits !== feeExampleDigits;
+    const shouldAutoFillPayment = !existingPayDigits || existingPayDigits === '0' || matchedInactiveTier;
+    if (shouldAutoFillPayment && feeExampleDigits) {
       f.payment_amount = feeExampleDigits;
     }
-    const payDigits = existingPayDigits || feeExampleDigits;
+    const payDigits = shouldAutoFillPayment ? feeExampleDigits : existingPayDigits;
     const payFormatted = payDigits ? payDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
     const payNum = Number(payDigits) || 0;
     const payHintInfo = (() => {
@@ -1672,6 +1678,12 @@ function renderAlaUltraRegisterPage() {
           }
         }
       });
+      const tierDigitsFallback = payAmountEl.dataset.tierPrice || '';
+      if (!payAmountEl.value.trim() && tierDigitsFallback) {
+        payAmountEl.value = tierDigitsFallback.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        state.form.payment_amount = tierDigitsFallback;
+        payAmountEl.dispatchEvent(new Event('input', { bubbles: true }));
+      }
     }
 
     const scrollToFormSection = () => {
