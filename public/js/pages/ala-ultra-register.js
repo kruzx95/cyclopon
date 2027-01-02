@@ -138,6 +138,11 @@ function renderAlaUltraRegisterPage() {
   ];
 
   const DRAFT_STORAGE_KEY = 'cyclopon_ala_ultra_2027_draft_v1';
+  const PERSON_NAME_FIELDS = ['full_name', 'emergency_name', 'payer_account_name'];
+
+  function stripPersonNameDigits(value) {
+    return String(value || '').replace(/\d/g, '');
+  }
   const isLocalDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
   const urlParams = new URLSearchParams(window.location.search);
   const initialStepParam = Number(urlParams.get('step'));
@@ -235,8 +240,13 @@ function renderAlaUltraRegisterPage() {
       let restoredAny = false;
       Object.keys(state.form).forEach(k => {
         if (typeof formObj[k] === 'string' && formObj[k] !== '') {
-          state.form[k] = formObj[k];
-          restoredAny = true;
+          const value = PERSON_NAME_FIELDS.includes(k)
+            ? stripPersonNameDigits(formObj[k])
+            : formObj[k];
+          if (value !== '') {
+            state.form[k] = value;
+            restoredAny = true;
+          }
         }
       });
       const stepNum = Number(parsed.step);
@@ -570,7 +580,7 @@ function renderAlaUltraRegisterPage() {
         <div class="aau-fields-stack">
           <div class="aau-field">
             <label class="aau-label" for="aauFullName">1. Nama lengkap sesuai KTP <span class="aau-req">*</span></label>
-            <input class="aau-input" id="aauFullName" name="full_name" type="text" required maxlength="120" value="${escapeHtml(f.full_name)}" placeholder="Nama lengkap sesuai KTP">
+            <input class="aau-input" id="aauFullName" name="full_name" type="text" required maxlength="120" value="${escapeHtml(f.full_name)}" placeholder="Nama lengkap sesuai KTP" inputmode="text" autocomplete="name">
           </div>
 
           <div class="aau-fields-grid-2">
@@ -660,7 +670,7 @@ function renderAlaUltraRegisterPage() {
         <div class="aau-fields-stack">
           <div class="aau-field">
             <label class="aau-label" for="aauEmergencyName">1. Nama kontak darurat <span class="aau-req">*</span></label>
-            <input class="aau-input" id="aauEmergencyName" name="emergency_name" type="text" required maxlength="120" value="${escapeHtml(f.emergency_name)}" placeholder="Nama keluarga atau kerabat terdekat">
+            <input class="aau-input" id="aauEmergencyName" name="emergency_name" type="text" required maxlength="120" value="${escapeHtml(f.emergency_name)}" placeholder="Nama keluarga atau kerabat terdekat" inputmode="text" autocomplete="name">
           </div>
 
           <div class="aau-fields-grid-2">
@@ -959,7 +969,7 @@ function renderAlaUltraRegisterPage() {
       <div class="aau-fields-stack">
         <div class="aau-field">
           <label class="aau-label" for="aauPayerName">1. Nama pemilik rekening pengirim <span class="aau-req">*</span></label>
-          <input class="aau-input" id="aauPayerName" name="payer_account_name" type="text" required maxlength="120" value="${escapeHtml(f.payer_account_name)}" placeholder="Nama sesuai rekening pengirim">
+          <input class="aau-input" id="aauPayerName" name="payer_account_name" type="text" required maxlength="120" value="${escapeHtml(f.payer_account_name)}" placeholder="Nama sesuai rekening pengirim" inputmode="text" autocomplete="name">
         </div>
 
         <div class="aau-fields-grid-2">
@@ -1603,6 +1613,31 @@ function renderAlaUltraRegisterPage() {
 
     wireStravaLiveCheck('aauStravaProfile', 'aauStravaProfileErr', 'strava_profile_url', 'profile');
     wireStravaLiveCheck('aauStravaActivity', 'aauStravaActivityErr', 'strava_activity_url', 'activity');
+
+    const bindPersonNameInput = (id) => {
+      const input = document.getElementById(id);
+      if (!input) return;
+      input.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (/^\d$/.test(e.key)) e.preventDefault();
+      });
+      input.addEventListener('input', () => {
+        const original = input.value;
+        const cleaned = stripPersonNameDigits(original);
+        if (cleaned === original) return;
+        const caret = input.selectionStart == null
+          ? cleaned.length
+          : input.selectionStart - (original.slice(0, input.selectionStart).match(/\d/g) || []).length;
+        input.value = cleaned;
+        if (typeof input.setSelectionRange === 'function') {
+          input.setSelectionRange(caret, caret);
+        }
+      });
+    };
+
+    bindPersonNameInput('aauFullName');
+    bindPersonNameInput('aauEmergencyName');
+    bindPersonNameInput('aauPayerName');
 
     const payAmountEl = document.getElementById('aauPayAmount');
     const payAmountHintEl = document.getElementById('aauPayAmountHint');

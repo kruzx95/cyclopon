@@ -663,6 +663,11 @@ test('ALA-ALA ULTRA 2027 Registration & Race Control Flow', async (t) => {
     assert.match(regPage, /name="jersey_size"/);
     assert.match(regPage, /9\. Pekerjaan, profesi, atau bidang usaha <span class="aau-req">\*<\/span>/);
     assert.equal(/rekening tabungan|saldo awal Rp100\.000/i.test(regPage), false, 'ala-ultra-register.js must not show legacy Regular Bid savings benefit');
+    assert.match(regPage, /function stripPersonNameDigits/);
+    assert.match(regPage, /bindPersonNameInput\('aauFullName'\)/);
+    assert.match(regPage, /bindPersonNameInput\('aauEmergencyName'\)/);
+    assert.match(regPage, /bindPersonNameInput\('aauPayerName'\)/);
+    assert.match(regPage, /test\(e\.key\)\) e\.preventDefault\(\)/);
 
     const adminSidebarSrc = fs.readFileSync(path.join(ROOT, 'public/js/pages/admin-dashboard.js'), 'utf8');
     assert.match(adminSidebarSrc, /href="\/winata\/ala-ultra"[\s\S]*?ALA-ALA ULTRA/);
