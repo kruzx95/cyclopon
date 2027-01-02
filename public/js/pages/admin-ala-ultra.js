@@ -60,9 +60,9 @@ async function renderAdminAlaUltra() {
               Verifikasi data peserta, tautan Strava, bukti transfer, undangan grup WhatsApp, serta pengaturan formulir &amp; pembayaran.
             </p>
           </div>
-          <div class="page-header-actions" style="display:flex;gap:8px;flex-wrap:wrap">
+          <div class="page-header-actions aau-page-actions">
             <a href="/ala-ala-ultra" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Lihat Formulir Publik</a>
-            <button type="button" id="btnAauQrShare" class="btn btn-outline" style="min-height:44px">QR Link Pendaftaran</button>
+            <button type="button" id="btnAauQrShare" class="btn btn-outline">QR Link Pendaftaran</button>
             <button type="button" id="btnAauRefresh" class="btn btn-outline">Muat Ulang</button>
             <button type="button" id="btnAauExportExcel" class="btn btn-primary" title="Unduh laporan pendaftaran dalam format Excel (.xlsx)">Export Excel</button>
           </div>

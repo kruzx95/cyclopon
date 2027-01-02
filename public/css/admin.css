@@ -3588,3 +3588,35 @@ input[type="time"].input {
   .sos-response-header, .sos-response-body, .sos-response-footer { padding-left: 16px; padding-right: 16px; }
   .sos-response-footer .btn { flex: 1; }
 }
+
+/* ALA-ALA ULTRA header actions: equal button size across the row */
+.page-header-actions.aau-page-actions {
+  display: inline-grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  align-items: stretch;
+}
+.aau-page-actions .btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+@media (max-width: 1150px) {
+  .page-header-actions.aau-page-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(100%, 520px);
+  }
+}
+@media (max-width: 768px) {
+  .page-header-actions.aau-page-actions {
+    width: 100%;
+  }
+}
+@media (max-width: 520px) {
+  .page-header-actions.aau-page-actions {
+    grid-template-columns: 1fr;
+  }
+}
